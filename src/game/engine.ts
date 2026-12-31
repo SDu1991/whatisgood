@@ -1,0 +1,289 @@
+/** Сердце игры: камера, кадр, старт и пауза. */
+import * as T from 'three';
+import { ambience, SFX, wakeAudio } from './audio';
+import { lerp } from './core/math';
+import { lodTick } from './core/lod';
+import { uT } from './core/paint';
+import { cam, canvas, coarse, quality, ren, sc } from './core/render';
+import { effectsTick } from './effects';
+import { buildHero, callDonkey, hideHero, moveHero, poseHero, view } from './hero';
+import { light } from './light';
+import { drawMini, live } from './minimap';
+import { g, load, P, RT, S, save } from './state';
+import { hud, setUi, toast, ui } from './store';
+import { animalsTick } from './story/animals';
+import { newDay, refresh } from './story/day';
+import { ravenTick, robbery } from './story/encounters';
+import { followers } from './story/followers';
+import { quest } from './story/quests';
+import { villagersTick } from './story/villagers';
+import { closePanel, say } from './talk';
+import { findTarget, type Target } from './target';
+import { bell, sails, upper } from './world/buildings';
+import { gy, inNave, solid, zoneOf } from './world/layout';
+import { grassAt } from './world/nature';
+import { clouds, sky } from './world/sky';
+
+let target: Target | null = null;
+export function act() {
+  if (P.lock || !target) return;
+  wakeAudio();
+  if (P.ride) callDonkey();
+  target.act();
+}
+
+let dist = 0;
+let dip = 0;
+function camera(dt: number) {
+  const inside = inNave(P.x, P.z);
+  const want = inside ? Math.min(view.zoom, 6.5) : P.ride ? view.zoom + 1.5 : view.zoom;
+  const pitch = inside ? Math.max(view.pitch, 0.5) : view.pitch;
+  const ty = P.y + 1.45 + (P.ride ? 0.7 : 0);
+  const fx = Math.sin(view.yaw) * Math.cos(pitch);
+  const fz = Math.cos(view.yaw) * Math.cos(pitch);
+  const fy = Math.sin(pitch);
+  let d = want;
+  // стена за спиной: подойти ближе
+  if (!inside)
+    for (let k = 1; k <= 10; k++) {
+      const r = (want * k) / 10;
+      if (solid(P.x - fx * r, ty + fy * r, P.z - fz * r)) {
+        d = Math.max(1.6, r - want / 10);
+        break;
+      }
+    }
+  dist = dist ? lerp(dist, d, d < dist ? 0.5 : Math.min(1, dt * 4)) : d;
+  dip = lerp(dip, ui().dialog ? dist * 0.2 : 0, Math.min(1, dt * 5));
+  const x = P.x - fx * dist;
+  const z = P.z - fz * dist;
+  cam.position.set(x, Math.max(ty + fy * dist, gy(x, z) + 0.4), z);
+  cam.lookAt(P.x, ty - dip, P.z);
+  upper.visible = !inside;
+}
+
+function clock(dt: number) {
+  S.t += dt / 540;
+  if (S.t >= 1) {
+    S.t -= 1;
+    S.day++;
+    S.d = {};
+    newDay();
+    toast('Полночь. Наступил день ' + S.day);
+    save();
+  }
+  if (S.t > 0.76 && !S.d.eve) {
+    S.d.eve = 1;
+    toast('Стемнело. Можно лечь спать дома, у площади Липовки');
+    SFX.bell(1);
+  }
+  if (S.t > 0.5 && !S.d.noon) {
+    S.d.noon = 1;
+    SFX.bell(3);
+  }
+  P.fed = Math.max(0, P.fed - dt);
+  P.freeT = Math.max(0, P.freeT - dt);
+  view.hold -= dt;
+}
+function fishing(dt: number) {
+  const f = RT.fish;
+  if (!f) return;
+  f.t -= dt;
+  if (Math.hypot(P.x, P.z - 143) > 3.4) RT.fish = null;
+  else if (f.t < 0) {
+    if (f.bite) {
+      RT.fish = null;
+      toast('Сорвалась. Попробуй ещё');
+    } else {
+      f.bite = true;
+      f.t = 1.7;
+      SFX.pick();
+      toast('Клюёт!', 'good');
+    }
+  }
+}
+
+const mark = new T.Vector3();
+function questMarker() {
+  const el = live.marker;
+  if (!el) return;
+  const q = quest();
+  let show = false;
+  if (q.x !== undefined && q.z !== undefined && !P.lock) {
+    const d = Math.hypot(q.x - P.x, q.z - P.z);
+    mark.set(q.x, gy(q.x, q.z) + 2.9, q.z).project(cam);
+    show = mark.z < 1 && Math.abs(mark.x) < 0.94 && Math.abs(mark.y) < 0.9 && d > 5;
+    if (show) {
+      el.textContent = Math.round(d) + ' м';
+      const x = (mark.x * 0.5 + 0.5) * innerWidth;
+      const y = (-mark.y * 0.5 + 0.5) * innerHeight;
+      el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
+    }
+  }
+  el.style.visibility = show ? 'visible' : 'hidden';
+}
+const dayPart = (h: number) => (h < 5 || h >= 22 ? 'ночь' : h < 11 ? 'утро' : h < 17 ? 'день' : 'вечер');
+function refreshHud() {
+  target = P.lock ? null : findTarget();
+  const prompt = target?.label ?? null;
+  const zone = zoneOf(P.x, P.z) + ', ' + dayPart(S.t * 24);
+  const now = ui();
+  if (now.prompt !== prompt || now.zone !== zone) setUi({ prompt, zone });
+  drawMini();
+  questMarker();
+}
+
+/** Вид на долину под главным меню. */
+function menuFrame(dt: number) {
+  const a = RT.time * 0.05 + 0.6;
+  P.x = P.z = P.y = 0;
+  S.t = 0.335;
+  cam.position.set(Math.sin(a) * 8 + 24, 13, Math.cos(a) * 6 + 34);
+  cam.lookAt(-2, 7, -34);
+  upper.visible = true;
+  villagersTick(dt);
+  animalsTick(dt);
+  light();
+  hideHero();
+  grassAt(12, 8);
+}
+function playFrame(dt: number) {
+  if (!P.lock) clock(dt);
+  moveHero(dt);
+  poseHero(dt);
+  villagersTick(dt);
+  animalsTick(dt);
+  fishing(dt);
+  if (!P.lock) {
+    ravenTick(dt);
+    robbery();
+  }
+  light();
+  camera(dt);
+  grassAt(P.x, P.z);
+  effectsTick(dt);
+  ambience(dt);
+}
+
+let last = 0;
+let hudIn = 0;
+let saveIn = 6;
+let fps = 60;
+let fpsIn = 6;
+/** Если устройство не успевает, снижаем чёткость, а не плавность. */
+function adapt(dt: number, raw: number) {
+  fps = lerp(fps, 1000 / Math.max(raw, 1), 0.04);
+  if ((fpsIn -= dt) > 0) return;
+  fpsIn = 4;
+  if (fps < 33 && quality.ratio > 0.8) {
+    quality.ratio = Math.max(0.75, quality.ratio * 0.82);
+    ren.setPixelRatio(quality.ratio);
+    resize();
+  }
+}
+export function frame(ms: number) {
+  const raw = ms - last;
+  const dt = Math.min(0.05, raw / 1000 || 0.016);
+  last = ms;
+  RT.time += dt;
+  uT.value = RT.time;
+  adapt(dt, raw);
+  if (RT.playing) playFrame(dt);
+  else menuFrame(dt);
+  sails.rotation.z = RT.time * (RT.rain ? 1.4 : 0.5);
+  bell.rotation.x = Math.sin(RT.time * 2.4) * 0.05;
+  for (const c of clouds) {
+    c.position.x += dt * 1.3;
+    if (c.position.x > 320) c.position.x = -320;
+  }
+  sky.position.copy(cam.position);
+  lodTick();
+  ren.render(sc, cam);
+  if (!RT.playing) return;
+  if ((hudIn -= dt) < 0) {
+    hudIn = 0.12;
+    refreshHud();
+  }
+  if ((saveIn -= dt) < 0) {
+    saveIn = 6;
+    save();
+  }
+}
+
+export function resize() {
+  ren.setSize(innerWidth, innerHeight, false);
+  cam.aspect = innerWidth / innerHeight;
+  cam.fov = innerWidth < innerHeight ? 68 : 58;
+  cam.updateProjectionMatrix();
+}
+
+let ready = false;
+/** Вставить холст в страницу и запустить кадры. */
+export function mount(host: HTMLElement) {
+  host.append(canvas);
+  if (!ready) {
+    ready = true;
+    load();
+    S.lost ??= [];
+    refresh();
+    hud();
+    addEventListener('pagehide', save);
+    document.addEventListener('visibilitychange', () => document.hidden && save());
+  }
+  resize();
+  addEventListener('resize', resize);
+  ren.setAnimationLoop(frame);
+  return () => {
+    removeEventListener('resize', resize);
+    ren.setAnimationLoop(null);
+    canvas.remove();
+  };
+}
+
+export function start(name: string) {
+  wakeAudio();
+  const fresh = !S.on;
+  if (!RT.playing) {
+    if (fresh) {
+      S.name = name.trim() || g('Марк', 'Вера');
+      S.on = 1;
+      S.t = 0.3;
+      Object.assign(P, { x: -14, z: 15, yaw: 2.2, ride: false, carry: null });
+      newDay();
+      RT.rain = 0;
+    } else {
+      refresh();
+      if (S.pos) [P.x, P.z, P.yaw] = S.pos;
+    }
+    P.y = gy(P.x, P.z);
+    view.yaw = P.yaw;
+    buildHero();
+    followers.length = 0;
+    RT.playing = true;
+  }
+  P.lock = false;
+  setUi({ screen: 'play' });
+  hud();
+  if (fresh)
+    say(
+      'Утро в Липовке',
+      S.name +
+        ', тебе достался от дедушки дом у площади, пять монет и пустой мешок.\n\nВ мешок сами собой ложатся камни, когда поступаешь плохо. А когда хорошо, вокруг становится светлее. Больше никто ничего объяснять не будет: выбирать тебе.',
+      [
+        [
+          'Выйти на площадь',
+          () =>
+            toast(
+              coarse
+                ? 'Левый круг: ходить. Проведи пальцем: осмотреться'
+                : 'WASD ходить, мышь с зажатой кнопкой: осмотреться, E: действие',
+            ),
+        ],
+      ],
+    );
+}
+export function pause() {
+  save();
+  closePanel();
+  P.lock = true;
+  setUi({ screen: 'menu' });
+}

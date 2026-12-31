@@ -1,0 +1,314 @@
+import { useEffect, useRef, type ReactNode } from 'react';
+import { Box, Button, IconButton, Paper, Stack, Typography, type SxProps, type Theme } from '@mui/material';
+import AutoStories from '@mui/icons-material/AutoStories';
+import Backpack from '@mui/icons-material/Backpack';
+import Church from '@mui/icons-material/Church';
+import Pause from '@mui/icons-material/Pause';
+import { clamp } from '../game/core/math';
+import { GOODS, type Good } from '../game/data';
+import { act, pause } from '../game/engine';
+import { live } from '../game/minimap';
+import { cap, coins, filled, soul, stonesText } from '../game/state';
+import { useUi, type Tone } from '../game/store';
+import { quest } from '../game/story/quests';
+import { bigMap, journal, prayers } from '../game/talk';
+import { TouchControls } from './TouchControls';
+import { useSave } from './useSave';
+
+const Pane = ({ children, sx }: { children: ReactNode; sx?: SxProps<Theme> }) => (
+  <Paper
+    sx={[
+      { bgcolor: 'glass', borderRadius: 3.5, px: 1.5, py: 0.6, boxShadow: '0 4px 14px rgba(90,110,150,.18)' },
+      ...(Array.isArray(sx) ? sx : [sx]),
+    ]}
+  >
+    {children}
+  </Paper>
+);
+
+function SoulBar() {
+  const s = useSave();
+  const value = soul();
+  const n = s.stones.length;
+  return (
+    <Stack sx={{ alignItems: 'center', gap: 0.75 }}>
+      <Pane sx={{ display: 'flex', alignItems: 'center', gap: 1.25, width: '100%', py: 1 }}>
+        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+          Грех
+        </Typography>
+        <Box
+          role="img"
+          aria-label={`Состояние души: ${value} от −100 до 100`}
+          sx={{
+            position: 'relative',
+            flex: 1,
+            height: 14,
+            borderRadius: 7,
+            background: 'linear-gradient(90deg,#8a6a9c,#c79bbf 26%,#c9d4ec 50%,#ffdc8c 76%,#fff6d4)',
+            boxShadow: 'inset 0 1px 3px rgba(80,80,120,.3)',
+          }}
+        >
+          <Box
+            sx={{
+              position: 'absolute',
+              top: '50%',
+              left: `${50 + value * 0.47}%`,
+              width: 24,
+              height: 24,
+              m: '-12px',
+              borderRadius: '50%',
+              bgcolor: '#fff',
+              border: '5px solid',
+              borderColor: value < 0 ? '#a57fb6' : '#ffcf5c',
+              boxShadow: '0 2px 6px rgba(80,80,120,.35)',
+              transition: 'left .7s cubic-bezier(.3,1.4,.5,1), border-color .7s',
+            }}
+          />
+        </Box>
+        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+          Святость
+        </Typography>
+      </Pane>
+      {n > 0 && (
+        <Pane sx={{ display: 'flex', gap: 0.75, alignItems: 'center', bgcolor: 'sin.main', color: 'sin.contrastText' }}>
+          <Backpack fontSize="small" />
+          <Typography variant="body2">{stonesText(n)} в мешке</Typography>
+        </Pane>
+      )}
+    </Stack>
+  );
+}
+
+function Pocket() {
+  const s = useSave();
+  const items = (Object.entries(s.inv) as [Good, number][])
+    .filter(([, n]) => n > 0)
+    .map(([k, n]) => GOODS[k][0].toLowerCase() + ' ' + n)
+    .join(', ');
+  const q = quest();
+  return (
+    <Stack sx={{ alignItems: 'flex-start', gap: 0.75 }}>
+      <Pane>
+        <Typography variant="h3" component="p" sx={{ fontSize: 22, color: '#a8741a' }}>
+          {coins(s.money)}
+        </Typography>
+      </Pane>
+      <Pane>
+        <Typography variant="body2">
+          Корзина {filled()}/{cap()}
+          {items && ': ' + items}
+        </Typography>
+      </Pane>
+      <Pane sx={{ py: 1, '@media (max-height:480px)': { display: 'none' } }}>
+        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+          {q.n}
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          {q.t}
+        </Typography>
+      </Pane>
+    </Stack>
+  );
+}
+
+function MiniMap() {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const zone = useUi((s) => s.zone);
+  const touch = useUi((s) => s.touch);
+  useEffect(() => {
+    live.mini = ref.current;
+    return () => {
+      live.mini = null;
+    };
+  }, []);
+  const button = {
+    bgcolor: 'glass',
+    '&:hover': { bgcolor: 'background.paper' },
+    boxShadow: '0 4px 14px rgba(90,110,150,.18)',
+  };
+  return (
+    <Stack sx={{ alignItems: 'flex-end', gap: 0.75, pointerEvents: 'auto' }}>
+      <Box
+        component="button"
+        onClick={bigMap}
+        aria-label="Открыть карту"
+        sx={{
+          p: 0,
+          border: '5px solid #fffbf3',
+          borderRadius: '50%',
+          overflow: 'hidden',
+          width: { xs: 94, md: 120 },
+          height: { xs: 94, md: 120 },
+          bgcolor: '#a9cf8c',
+          cursor: 'pointer',
+          boxShadow: '0 4px 14px rgba(90,110,150,.28)',
+        }}
+      >
+        <canvas ref={ref} width={220} height={220} style={{ width: '100%', height: '100%' }} />
+      </Box>
+      <Pane sx={{ py: 0.3, maxWidth: 160 }}>
+        <Typography variant="body2" sx={{ fontSize: 13, textAlign: 'center' }}>
+          {zone}
+        </Typography>
+      </Pane>
+      <Stack direction={touch ? 'column' : 'row'} sx={{ gap: 0.75 }}>
+        <IconButton sx={button} onClick={() => prayers()} aria-label="Молитва">
+          <Church />
+        </IconButton>
+        <IconButton sx={button} onClick={() => journal()} aria-label="Журнал">
+          <AutoStories />
+        </IconButton>
+        <IconButton sx={button} onClick={pause} aria-label="Пауза">
+          <Pause />
+        </IconButton>
+      </Stack>
+    </Stack>
+  );
+}
+
+const TOAST: Record<Tone, SxProps<Theme>> = {
+  info: { bgcolor: 'glass' },
+  good: { bgcolor: 'primary.light', color: 'primary.contrastText' },
+  sin: { bgcolor: 'sin.main', color: 'sin.contrastText' },
+};
+function Toasts() {
+  const toasts = useUi((s) => s.toasts);
+  return (
+    <Stack
+      aria-live="polite"
+      sx={{
+        position: 'absolute',
+        left: '50%',
+        top: { xs: '36%', md: '20%' },
+        transform: 'translateX(-50%)',
+        alignItems: 'center',
+        gap: 0.75,
+        width: 'min(90vw, 480px)',
+      }}
+    >
+      {toasts.map((t) => (
+        <Paper
+          key={t.id}
+          sx={[
+            {
+              px: 2,
+              py: 1,
+              borderRadius: 3.5,
+              textAlign: 'center',
+              boxShadow: '0 6px 18px rgba(90,110,150,.24)',
+              animation: 'pop .28s ease-out',
+              '@keyframes pop': { from: { transform: 'translateY(12px)', opacity: 0 } },
+            },
+            TOAST[t.tone] as object,
+          ]}
+        >
+          <Typography variant="body2">{t.text}</Typography>
+        </Paper>
+      ))}
+    </Stack>
+  );
+}
+
+function ActButton() {
+  const prompt = useUi((s) => s.prompt);
+  const touch = useUi((s) => s.touch);
+  if (!prompt) return null;
+  return (
+    <Button
+      onClick={act}
+      sx={{
+        position: 'absolute',
+        left: '50%',
+        transform: 'translateX(-50%)',
+        bottom: touch ? 'calc(170px + env(safe-area-inset-bottom))' : { xs: 108, md: 34 },
+        maxWidth: 'min(80vw, 430px)',
+        pointerEvents: 'auto',
+        boxShadow: '0 6px 18px rgba(150,110,30,.3)',
+        '@media (max-height:480px)': { bottom: 18, maxWidth: '40vw' },
+      }}
+    >
+      {!touch && (
+        <Box component="kbd" sx={{ font: 'inherit', bgcolor: 'rgba(120,80,0,.14)', borderRadius: 1.5, px: 1, mr: 1 }}>
+          E
+        </Box>
+      )}
+      {prompt}
+    </Button>
+  );
+}
+
+export function Hud() {
+  useSave();
+  const touch = useUi((s) => s.touch);
+  const marker = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    live.marker = marker.current;
+    return () => {
+      live.marker = null;
+    };
+  }, []);
+  const side = 'calc(12px + env(safe-area-inset-left))';
+  const top = 'calc(12px + env(safe-area-inset-top))';
+  return (
+    <Box sx={{ position: 'fixed', inset: 0, pointerEvents: 'none' }}>
+      {/* когда на душе тяжело, края мира темнеют */}
+      <Box
+        sx={{
+          position: 'absolute',
+          inset: 0,
+          background: 'radial-gradient(transparent 40%, #4b3a63)',
+          opacity: clamp(-soul() / 110, 0, 0.7),
+          transition: 'opacity 1.5s',
+        }}
+      />
+      <Paper
+        ref={marker}
+        sx={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          visibility: 'hidden',
+          bgcolor: 'primary.main',
+          px: 1.25,
+          py: 0.25,
+          borderRadius: 2.5,
+          fontSize: 13,
+          fontWeight: 600,
+          whiteSpace: 'nowrap',
+        }}
+      />
+      <Box
+        sx={
+          touch
+            ? { position: 'absolute', top, left: side, width: 'min(400px, calc(100vw - 140px))' }
+            : {
+                position: 'absolute',
+                left: '50%',
+                transform: 'translateX(-50%)',
+                width: { xs: 'min(320px, 80vw)', md: 'min(400px, 36vw)' },
+                top: { xs: 'auto', md: 12 },
+                bottom: { xs: 12, md: 'auto' },
+              }
+        }
+      >
+        <SoulBar />
+      </Box>
+      <Box
+        sx={{
+          position: 'absolute',
+          left: side,
+          top: touch ? 'calc(100px + env(safe-area-inset-top))' : top,
+          width: { xs: 'min(230px, 52vw)', md: 'min(290px, 30vw)' },
+        }}
+      >
+        <Pocket />
+      </Box>
+      <Box sx={{ position: 'absolute', right: 'calc(12px + env(safe-area-inset-right))', top }}>
+        <MiniMap />
+      </Box>
+      <Toasts />
+      <ActButton />
+      {touch && <TouchControls />}
+    </Box>
+  );
+}

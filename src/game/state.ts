@@ -1,0 +1,202 @@
+/** Состояние игры и сохранение в браузере. */
+import type { Good, Vice } from './data';
+import { clamp } from './core/math';
+
+export type Outcome = 'good' | 'bad' | 'fixed';
+export interface Stone {
+  i: number;
+  k: Vice;
+  t: string;
+  /** Вес камня. */
+  w: number;
+  d: number;
+  ref?: string;
+  /** Утаён на исповеди. */
+  hid?: number;
+}
+export interface Penance {
+  id: string;
+  t: string;
+  done?: number;
+}
+export interface Lost {
+  x: number;
+  z: number;
+  g: number;
+}
+type Marks = Record<string, number>;
+export interface Save {
+  v: 1;
+  name: string;
+  sex: 'm' | 'f';
+  /** Игра начата. */
+  on: number;
+  money: number;
+  inv: Partial<Record<Good, number>>;
+  grace: number;
+  stones: Stone[];
+  /** g: 1 доброе дело, 0 грех, 2 ни то ни другое. */
+  log: { d: number; g: 0 | 1 | 2; t: string }[];
+  good: number;
+  sins: number;
+  conf: number;
+  /** Шаг истории. */
+  q: Marks;
+  /** Чем кончилась история. */
+  r: Record<string, Outcome | undefined>;
+  up: Marks;
+  saints: Marks;
+  th: { d: number; q: string; a: string }[];
+  day: number;
+  /** Время суток от 0 до 1. */
+  t: number;
+  pos: number[] | null;
+  /** Отметки одного дня. */
+  d: Marks;
+  pen: Penance | null;
+  ros: number;
+  lost: Lost[] | null;
+  wheat: Marks;
+  dry: Marks;
+  mush: Marks;
+  seen: Marks;
+  wolf: number;
+  flag: Marks;
+  mute: number;
+  sid: number;
+  sacks?: number;
+  robbed?: number;
+  robDay?: number;
+  rv?: number;
+  pies?: number;
+  ate?: number;
+  pn?: number;
+  gave?: number;
+  brd?: number;
+  fin0?: number;
+  fin1?: number;
+}
+
+export const KEY = 'uzkiy-put-1';
+export const DEF = (): Save => ({
+  v: 1,
+  name: 'Марк',
+  sex: 'm',
+  on: 0,
+  money: 5,
+  inv: {},
+  grace: 8,
+  stones: [],
+  log: [],
+  good: 0,
+  sins: 0,
+  conf: 0,
+  q: {},
+  r: {},
+  up: {},
+  saints: {},
+  th: [],
+  day: 1,
+  t: 0.3,
+  pos: null,
+  d: {},
+  pen: null,
+  ros: 0,
+  lost: null,
+  wheat: {},
+  dry: {},
+  mush: {},
+  seen: {},
+  wolf: 0,
+  flag: {},
+  mute: 0,
+  sid: 1,
+});
+/** Всё, что сохраняется между заходами. */
+export const S: Save = DEF();
+export function resetState(next: Partial<Save> = {}) {
+  for (const k of Object.keys(S)) delete (S as unknown as Record<string, unknown>)[k];
+  Object.assign(S, DEF(), next);
+}
+
+export type Carry = 'water' | 'sack' | 'pies';
+/** Герой прямо сейчас. */
+export const P = {
+  x: -14,
+  z: 14,
+  y: 0,
+  vy: 0,
+  yaw: 2.4,
+  ride: false,
+  carry: null as Carry | null,
+  /** Открыт разговор или окно: герой стоит. */
+  lock: false,
+  /** Анимация работы, сытость, лёгкость после исповеди, покой. */
+  act: 0,
+  fed: 0,
+  freeT: 0,
+  /** Фаза шага и доля движения. */
+  ph: 0,
+  mv: 0,
+};
+/** Временное: не сохраняется. */
+export const RT = {
+  playing: false,
+  /** 0 сухо, 1 тучи, 2 дождь. */
+  rain: 0,
+  fish: null as { t: number; bite: boolean } | null,
+  raven: null as { x: number; z: number; h: number; t: number; i: number } | null,
+  ravenIn: 70,
+  birds: 0,
+  time: 0,
+};
+
+export function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Save | null;
+    if (s && s.v === 1) {
+      resetState(s);
+      // пироги, взятые со стола перед закрытием страницы, возвращаются на стол
+      if (S.q.pie === 1 && !S.r.pie && S.pies === 0 && S.pn && !S.gave) S.pies = S.pn;
+    }
+  } catch {
+    /* повреждённое сохранение: начинаем заново */
+  }
+}
+export function save() {
+  if (!S.on) return;
+  S.pos = [P.x, P.z, P.yaw];
+  try {
+    localStorage.setItem(KEY, JSON.stringify(S));
+  } catch {
+    /* хранилище закрыто: играем без сохранения */
+  }
+}
+export function wipe() {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    /* нечего стирать */
+  }
+  resetState({ mute: S.mute });
+  RT.playing = false;
+}
+
+/** Слово по роду героя. */
+export const g = (m: string, f: string) => (S.sex === 'f' ? f : m);
+export const plural = (n: number, a: string, b: string, c: string) => {
+  const x = n % 100;
+  const y = n % 10;
+  return x > 10 && x < 20 ? c : y === 1 ? a : y > 1 && y < 5 ? b : c;
+};
+export const coins = (n: number) => n + ' ' + plural(n, 'монета', 'монеты', 'монет');
+export const stonesText = (n: number) => n + ' ' + plural(n, 'камень', 'камня', 'камней');
+export const burden = () => S.stones.reduce((a, s) => a + s.w, 0);
+/** Шкала души: от −100 до 100. */
+export const soul = () => clamp(Math.round(S.grace - burden()), -100, 100);
+/** Помощь святого действует, пока на душе не темно. */
+export const gift = (id: string) => !!S.saints[id] && soul() >= 0;
+export const cap = () => (S.up.basket ? 24 : 12) + (gift('jos') ? 10 : 0);
+export const filled = () => Object.values(S.inv).reduce((a, b) => a + (b ?? 0), 0);
+export const has = (k: Good, n = 1) => (S.inv[k] ?? 0) >= n;
+export const q = (id: string) => S.q[id] ?? 0;
