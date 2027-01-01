@@ -11,6 +11,7 @@ import * as chapelModel from './game/world/chapel';
 import * as homestead from './game/world/homestead';
 import * as chapel from './game/story/chapel';
 import * as home from './game/story/home';
+import * as fair from './game/story/fair';
 import * as memory from './game/story/memory';
 import * as presence from './game/story/presence';
 import * as dog from './game/story/dog';
@@ -31,6 +32,9 @@ import * as director from './game/scene/director';
 import * as scenes from './game/scene';
 import * as strangers from './game/story/strangers';
 import * as layout from './game/world/layout';
+import * as lod from './game/core/lod';
+import * as post from './game/core/post';
+import * as nature from './game/world/nature';
 
 Object.assign(window, {
   game: {
@@ -38,6 +42,7 @@ Object.assign(window, {
     ...homestead,
     ...chapel,
     ...home,
+    ...fair,
     ...memory,
     ...presence,
     ...audio,
@@ -66,5 +71,8 @@ Object.assign(window, {
     ...director,
     ...scenes,
     ...layout,
+    ...lod,
+    ...post,
+    ...nature,
   },
 });

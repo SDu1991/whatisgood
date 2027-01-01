@@ -1,8 +1,9 @@
 /** Звери, птицы и пироги на столе. */
 import * as T from 'three';
+import { PI } from '../core/math';
 import { sc } from '../core/render';
 import { V3 } from '../core/shapes';
-import { P, q, RT, S, soul } from '../state';
+import { cap, filled, P, q, RT, S, soul } from '../state';
 import { gain, good } from '../soul';
 import { BEAST, part, trotAnim, type Model, type Paws } from '../world/creatures';
 import { gy, hAt, inNave } from '../world/layout';
@@ -14,6 +15,108 @@ const put = (m: T.Object3D, x: number, z: number, ry = 0) => {
   sc.add(m);
 };
 export const donkey = BEAST.donkey();
+/** Повозка на двух колёсах. Начало координат на оси, на земле. */
+export const cart = new T.Group();
+const wheels = [-1, 1].map((s) => {
+  const w = part(
+    (b) => {
+      b.torus(0.55, 0.06, 0, 0, 0, 0x8a5c3a, 0, PI / 2);
+      b.torus(0.6, 0.025, 0, 0, 0, 0x7c8290, 0, PI / 2);
+      b.cyl(0.11, 0.11, 0.26, 0, 0, 0, 0xb98a5c, 16, 0, 0, PI / 2);
+      for (let k = 0; k < 8; k++)
+        b.tube(
+          [
+            [0, 0, 0],
+            [0, Math.cos(k * 0.785) * 0.54, Math.sin(k * 0.785) * 0.54],
+          ],
+          0.04,
+          0.03,
+          0xb98a5c,
+          { n: 6, m: 1 },
+        );
+    },
+    s * 0.82,
+    0.62,
+    0,
+  );
+  cart.add(w);
+  return w;
+});
+cart.add(
+  part((b) => {
+    b.cyl(0.05, 0.05, 1.6, 0, 0.62, 0, 0x7c8290, 10, 0, 0, PI / 2);
+    for (let k = 0; k < 5; k++)
+      b.box(0.27, 0.07, 2, -0.56 + k * 0.28, 0.76, -0.1, k % 2 ? 0xb98a5c : 0xa97c50, 0, 0, 0, 0.03, 0.02);
+    for (const s of [-1, 1]) {
+      for (let k = 0; k < 2; k++) b.box(0.06, 0.18, 2, s * 0.71, 0.93 + k * 0.23, -0.1, 0xb07f50, 0, 0, 0, 0.03, 0.03);
+      for (const z of [-1, -0.1, 0.8]) b.box(0.08, 0.55, 0.09, s * 0.75, 0.98, z, 0x8a5c3a, 0, 0, 0, 0.02, 0.03);
+      // оглобли до ошейника ослика
+      b.tube(
+        [
+          [s * 0.5, 0.72, 0.8],
+          [s * 0.46, 0.8, 1.6],
+          [s * 0.36, 0.86, 2.75],
+        ],
+        0.045,
+        0.035,
+        0x8a5c3a,
+        { n: 8 },
+      );
+    }
+    b.box(1.42, 0.5, 0.06, 0, 1.02, -1.1, 0xb07f50, 0, 0, 0, 0.03, 0.03);
+    b.box(1.5, 0.08, 0.42, 0, 1.06, 0.62, 0xc99a66, 0, 0, 0, 0.03, 0.03);
+  }),
+);
+/** Поклажа: чем полнее корзина, тем выше гора. */
+const load = Array.from({ length: 5 }, (_, i) => {
+  const m = part(
+    (b) =>
+      i === 2
+        ? b.box(0.5, 0.42, 0.5, 0, 0.2, 0, 0xb98a5c, 0, 0.2, 0, 0.03, 0.05)
+        : b.blob(0.3, 0, 0.22, 0, [0xe2c896, 0xd9b57e, 0, 0xefdcb4, 0xd2ab74][i], {
+            s: V3(1, 0.95, 0.85),
+            a: 0.06,
+            sd: i,
+          }),
+    [-0.35, 0.33, -0.3, 0.3, 0][i],
+    [0.8, 0.8, 0.8, 0.8, 1.2][i],
+    [-0.75, -0.75, -0.15, -0.1, -0.5][i],
+  );
+  cart.add(m);
+  return m;
+});
+cart.visible = false;
+sc.add(cart);
+const hitch = { x: 0, z: 0 };
+/** Повозка тянется за осликом, как прицеп. */
+export function cartTick() {
+  cart.visible = !!S.up.cart;
+  if (!cart.visible) return;
+  const d = donkey.position;
+  const yaw = donkey.rotation.y;
+  hitch.x = d.x + Math.sin(yaw) * 0.35;
+  hitch.z = d.z + Math.cos(yaw) * 0.35;
+  let dx = hitch.x - cart.position.x;
+  let dz = hitch.z - cart.position.z;
+  const l = Math.hypot(dx, dz);
+  // далеко или впереди ослика: поставить ровно позади
+  if (l > 7 || l < 0.1 || (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / l < -0.2) {
+    dx = Math.sin(yaw);
+    dz = Math.cos(yaw);
+  } else {
+    dx /= l;
+    dz /= l;
+  }
+  const x = hitch.x - dx * 2.9;
+  const z = hitch.z - dz * 2.9;
+  const moved = (x - cart.position.x) * dx + (z - cart.position.z) * dz;
+  const y = gy(x, z);
+  cart.position.set(x, y, z);
+  cart.rotation.set(Math.atan2(y - d.y, 2.9) * 0.9, Math.atan2(dx, dz), 0, 'YXZ');
+  for (const w of wheels) w.rotation.x += Math.max(-1, Math.min(1, moved)) / 0.6;
+  const n = Math.ceil((filled() / cap()) * load.length);
+  load.forEach((m, i) => (m.visible = i < n));
+}
 export const goat = BEAST.goat();
 const wolf = BEAST.wolf();
 const hare = BEAST.hare();

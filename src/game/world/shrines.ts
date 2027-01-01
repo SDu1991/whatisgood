@@ -1,10 +1,10 @@
 /** Статуи святых, грот, кладбище, узкие и широкие врата. */
-import { lerp, PI, sg } from '../core/math';
+import { PI, sg } from '../core/math';
 import { SAINTS } from '../data';
 import { C } from '../core/paint';
 import { V3 } from '../core/shapes';
 import { B, FLW, GL, W } from './kit';
-import { circ, FY, GROT, hAt, obb } from './layout';
+import { circ, FY, GROT, hAt, obb, roadD } from './layout';
 import { r0 } from '../core/math';
 import { beard, face, hair, ROBE } from './faces';
 
@@ -242,25 +242,23 @@ function statue(x: number, z: number, ry: number, robe: number, o: Saint = {}) {
       vin: [0x6a6478, { b: 0xe6e0d8, h: 0xe6e0d8 }],
       roc: [0x9fb37c, { b: 0x8a6242 }],
     },
-    ry: Record<string, number> = {
-      nik: -1.2,
-      fra: 0.2,
-      isi: -1.6,
-      chr: 0.2,
-      ant: -0.8,
-      jos: -1,
-      ter: -0.6,
-      mar: PI,
-      mic: 0.6,
-      sta: PI / 2,
-      lou: PI,
-      don: PI / 2,
-      geo: -0.9,
-      vin: -PI / 2,
-      roc: PI,
+    // образ смотрит на тропу, которая к нему ведёт
+    look = (x: number, z: number) => {
+      let best = 0,
+        m = 99;
+      for (let k = 0; k < 48; k++)
+        for (const r of [3, 6, 9]) {
+          const a = (k * PI) / 24,
+            d = Math.max(0, roadD(x + Math.sin(a) * r, z + Math.cos(a) * r)) + r * 0.3;
+          if (d < m) {
+            m = d;
+            best = a;
+          }
+        }
+      return best;
     };
   for (const s of SAINTS)
-    statue(s.x, s.z, ry[s.id], st[s.id][0], {
+    statue(s.x, s.z, s.id === 'jos' ? -1 : look(s.x, s.z), st[s.id][0], {
       ...st[s.id][1],
       signs: SIGNS[s.id],
       in: s.id === 'jos',
@@ -461,32 +459,5 @@ function statue(x: number, z: number, ry: number, robe: number, o: Saint = {}) {
       0.3,
     );
   }
-  GL.box(14, 13, 0.1, 190, g + 6.5, -150, 0xffc2de, 0, 0, 0, 0.02, 0.02);
-  for (let k = 0; k < 12; k++)
-    for (const s of sg) {
-      const t = k / 12,
-        x = lerp(152, 190, Math.min(1, t * 1.1)) + s * 8,
-        z = lerp(-20, -140, t);
-      if (k > 1) {
-        const q = hAt(x, z);
-        B.lathe(
-          [
-            [0, 0],
-            [0.24, 0],
-            [0.2, 0.18],
-            [0.08, 0.35],
-            [0.07, 2.7],
-            [0.16, 2.86],
-            [0, 2.88],
-          ],
-          x,
-          q,
-          z,
-          0xb0607a,
-          { n: 16, k: 1 },
-        );
-        W.ball(0.36, x, q + 3.2, z, [0xffe2a0, 0xffc2de][k % 2]);
-        B.cyl(0.03, 0.22, 0.2, x, q + 3.6, z, 0xb0607a);
-      }
-    }
+  B.cyl(0.3, 0.3, 13.6, 190, g + 11.6, -146, 0xffdc8c, 0, 0, 0, PI / 2);
 }

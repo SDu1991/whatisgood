@@ -5,13 +5,13 @@ import { clamp, lerp, PI } from './core/math';
 import { sc } from './core/render';
 import { V3 } from './core/shapes';
 import { flowerPrint } from './effects';
-import { burden, gift, P, S, RT, soul, type Carry } from './state';
+import { burden, gift, P, S, RT, soul, towing, type Carry } from './state';
 import { toast } from './store';
-import { donkey } from './story/animals';
+import { cart, cartTick, donkey } from './story/animals';
 import { turn, villagers } from './story/villagers';
 import { dress, part, person, trotAnim, walkAnim, type Gear, type Look, type Model, type Rig } from './world/creatures';
 import { FLW } from './world/kit';
-import { deckAt, gy, inNave, LIM, push, STAGE_X } from './world/layout';
+import { beyond, deckAt, gy, inNave, LIM, push, STAGE_X } from './world/layout';
 
 /** Ввод: клавиши и экранный джойстик. */
 export const input = { up: false, down: false, left: false, right: false, run: false, jump: false, joyX: 0, joyY: 0 };
@@ -166,16 +166,22 @@ export const hideHero = () => {
 };
 
 export function callDonkey() {
+  if (RT.trip) return;
   if (RT.stage) return toast('Ослик подождёт снаружи истории');
   if (!S.up.donkey) return toast('Ослик продаётся на рынке');
   if (inNave(P.x, P.z)) return toast('Огурец ждёт снаружи');
-  if (P.carry) return toast('Руки заняты');
+  if (P.carry && !S.up.cart) return toast('Руки заняты');
   P.ride = !P.ride;
-  if (!P.ride) donkey.position.set(P.x + 1, gy(P.x + 1, P.z), P.z);
+  if (!P.ride) {
+    // встать рядом с осликом, а не внутри него
+    const side = { x: P.x + Math.cos(P.yaw) * 1.3, z: P.z - Math.sin(P.yaw) * 1.3 };
+    push(side, 0.38);
+    if (walkable(side.x, side.z)) Object.assign(P, side);
+  }
   tone(P.ride ? 300 : 240, 0.3, 0.08, 'sawtooth', 0, P.ride ? 190 : 300);
 }
 
-const walkable = (x: number, z: number) => gy(x, z) > -1.45 && gy(x, z) - P.y < 1.15;
+const walkable = (x: number, z: number) => gy(x, z) > -1.45 && gy(x, z) - P.y < 1.15 && !beyond(x, z);
 let stride = 0;
 export function moveHero(dt: number) {
   const run = input.run || Math.hypot(input.joyX, input.joyY) > 0.93;
@@ -196,8 +202,8 @@ export function moveHero(dt: number) {
     (P.fed > 0 ? 1.12 : 1) *
     (P.freeT > 0 ? 1.25 : 1) *
     (1 - Math.min(0.48, b / 130));
-  if (P.ride) speed = Math.max(speed, (gift('geo') ? 16.5 : 13) * (1 - Math.min(0.35, b / 200)));
-  if (P.carry === 'sack') speed *= 0.62;
+  if (P.ride) speed = Math.max(speed, (gift('geo') ? 16.5 : 13) * (1 - Math.min(0.35, b / (S.up.cart ? 400 : 200))));
+  if (P.carry === 'sack' && !P.ride) speed *= 0.62;
   if (stage) speed = (run ? 7.6 : 4.8) * stage.slow;
 
   if (l > 0.05) {
@@ -226,7 +232,7 @@ export function moveHero(dt: number) {
       P.z = clamp(nz, z0, z1);
     } else {
       P.x = clamp(nx, -LIM, LIM);
-      P.z = clamp(nz, -196.4, LIM);
+      P.z = clamp(nz, -LIM, LIM);
     }
     push(P, 0.38);
     for (const n of villagers) {
@@ -274,7 +280,7 @@ export function poseHero(dt: number) {
   const b = stage ? 0 : burden();
   model.visible = true;
   model.position.set(P.x, P.y + (P.ride ? 0.78 : 0), P.z);
-  model.rotation.y = P.yaw;
+  model.rotation.set(0, P.yaw, 0);
   walkAnim(model, P.ph, P.mv * (P.ride ? 0 : 1), !!P.carry);
   if (P.ride) {
     u.lL.rotation.x = u.lR.rotation.x = -1.1;
@@ -284,9 +290,20 @@ export function poseHero(dt: number) {
     trotAnim(donkey, P.ph, P.mv);
   }
   donkey.visible = !!S.up.donkey;
+  cartTick();
+  if (towing()) {
+    // возница на скамейке
+    model.position.set(0, 0.62, 0.62).applyEuler(cart.rotation).add(cart.position);
+    model.rotation.copy(cart.rotation);
+  }
   if (P.act > 0) {
     P.act -= dt;
     u.aR.rotation.x = -2.2 + Math.sin(P.act * 18) * 1.1;
+  }
+  if (RT.trip) {
+    u.lL.rotation.x = u.lR.rotation.x = -1.35;
+    u.aL.rotation.x = u.aR.rotation.x = RT.trip.id === 'coaster' ? -2.8 : -0.9;
+    model.position.y -= 0.2;
   }
   if (stage?.kneel) {
     model.position.y -= 0.34;

@@ -91,7 +91,7 @@ export function Buy() {
     S.up[u.id] = 1;
     SFX.good();
     toast(u.name + ': теперь твоё', 'good');
-    if (u.id === 'donkey') callDonkey();
+    if (u.id === 'donkey' || (u.id === 'cart' && !P.ride)) callDonkey();
     save();
     hud();
   };
@@ -120,6 +120,8 @@ export function Buy() {
             <Note>
               <b>Куплено</b>
             </Note>
+          ) : u.need && !s.up[u.need] ? (
+            <Note>Сначала купи ослика</Note>
           ) : (
             <Button onClick={() => buy(u)}>{coins(u.pr)}</Button>
           )}

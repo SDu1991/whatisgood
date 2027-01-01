@@ -1,11 +1,14 @@
 /** Декорации сцен. Координаты местные: ноль в середине сцены. */
 import * as T from 'three';
 import { lerp, mul, PI, sg, ss } from '../core/math';
-import { C, mat, matW, paint } from '../core/paint';
+import { matB } from '../core/solid';
+import { C, mat, paint } from '../core/paint';
+import { leafM } from '../core/foliage';
 import { GB, M4, V3 } from '../core/shapes';
 import { circ, hAt, obb, STAGE_X as SX } from '../world/layout';
+import { earth } from '../world/ground';
 import { winM } from '../world/buildings';
-import { TRG } from '../world/nature';
+import { TRG, uSown } from '../world/nature';
 import { fence, house } from '../world/villages';
 import { FLW } from '../world/kit';
 
@@ -53,7 +56,31 @@ export function floorOf(g: Ground, [x0, z0, x1, z1]: number[]) {
     return (g.h?.(x, z) ?? 0) + ss(3, 46, out) * up * wave;
   };
 }
-const groundM = paint({ roughness: 0.92, rim: 0, em: 0.8 });
+const sown = earth('w.x=vSoil.x;', {}, 'varying vec2 vSoil;', 'vSoil.y');
+const groundM = paint({
+  roughness: 0.95,
+  rim: 0,
+  em: 0.25,
+  key: 'sown',
+  ...sown,
+  patch: (s) => {
+    sown.patch(s);
+    s.vertexShader =
+      'attribute vec2 soil;varying vec2 vSoil;\n' +
+      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvSoil=soil;');
+  },
+});
+const hsl = { h: 0, s: 0, l: 0 };
+/** Цвет сцены в тонах настоящей земли: трава темнее, песок глуше, снег почти белый. */
+const natural = (c: T.Color) => {
+  c.getHSL(hsl, T.SRGBColorSpace);
+  const snow = hsl.l > 0.84 && c.b > c.r * 0.96;
+  const green = !snow && hsl.h > 0.17 && hsl.h < 0.45;
+  if (green) c.setHSL(Math.max(0.215, hsl.h), Math.min(0.38, hsl.s), hsl.l * 0.5, T.SRGBColorSpace);
+  else if (!snow) c.setHSL(hsl.h, hsl.s * 0.6, hsl.l * 0.74, T.SRGBColorSpace);
+  else c.multiplyScalar(0.86);
+  return [green ? 0 : 1, snow ? 0.2 : 1];
+};
 export function groundMesh(g: Ground, area: number[], f: (x: number, z: number) => number) {
   const N = 190;
   const cx = (area[0] + area[2]) / 2;
@@ -62,12 +89,17 @@ export function groundMesh(g: Ground, area: number[], f: (x: number, z: number) 
   const hz = (area[3] - area[1]) / 2 + 125;
   const pos = new Float32Array((N + 1) ** 2 * 3);
   const col = new Float32Array((N + 1) ** 2 * 3);
+  const soil = new Float32Array((N + 1) ** 2 * 2);
   const ix: number[] = [];
   // клетки мельче в середине, крупнее у горизонта
   const warp = (u: number) => u * (0.42 + 0.58 * u * u);
   const A = C(g.c);
   const A2 = C(g.c2 ?? g.c);
   const road = C(g.rc ?? 0xe8d2aa);
+  const way = natural(road);
+  // трава светлее на траве и суше на песке
+  uSown.value.copy(A);
+  if (natural(uSown.value)[0]) uSown.value.lerp(C(0x7c8a4c), A.b > A.r ? 0 : 0.5);
   const c = C(0);
   for (let j = 0; j <= N; j++)
     for (let i = 0; i <= N; i++) {
@@ -78,13 +110,20 @@ export function groundMesh(g: Ground, area: number[], f: (x: number, z: number) 
       c.copy(A).lerp(A2, 0.5 + 0.5 * Math.sin(x * 0.19 + Math.sin(z * 0.13) * 2));
       const t = g.tint?.(x, z);
       if (t !== null && t !== undefined) c.set(t);
-      if (g.roads) c.lerp(road, 1 - ss(-0.5, 0.7, roadDist(g, x, z) + Math.sin(x * 1.3 + z) * 0.2));
+      const kind = natural(c);
+      if (g.roads) {
+        const w = 1 - ss(-0.5, 0.7, roadDist(g, x, z) + Math.sin(x * 1.3 + z) * 0.2);
+        c.lerp(road, w);
+        for (const q of [0, 1]) kind[q] += (way[q] - kind[q]) * w;
+      }
       col.set([c.r, c.g, c.b], k * 3);
+      soil.set(kind, k * 2);
       if (i < N && j < N) ix.push(k, k + N + 1, k + 1, k + 1, k + N + 1, k + N + 2);
     }
   const geo = new T.BufferGeometry();
   geo.setAttribute('position', new T.BufferAttribute(pos, 3));
   geo.setAttribute('color', new T.BufferAttribute(col, 3));
+  geo.setAttribute('soil', new T.BufferAttribute(soil, 2));
   geo.setIndex(ix);
   geo.computeVertexNormals();
   const m = new T.Mesh(geo, groundM);
@@ -565,7 +604,7 @@ export class Kit {
     const b = this.at(x, z, ry);
     b.box(1.2, 0.35, 2.2, 0, 0.3, 0, 0xb98a5c, 0, 0, 0, 0.03, 0.1);
     b.box(1.1, 0.16, 2.05, 0, 0.53, 0, 0xfffaf0, 0, 0, 0, 0.01, 0.07);
-    b.box(1.15, 0.14, 1.3, 0, 0.62, 0.35, c, 0, 0, 0, 0.01, 0.07);
+    b.box(1.16, 0.12, 1.45, 0, 0.6, 0.32, c, 0, 0, 0, 0.01, 0.06);
     b.box(0.8, 0.18, 0.42, 0, 0.66, -0.8, 0xffffff, 0, 0, 0, 0.01, 0.08);
     b.box(1.2, 0.9, 0.12, 0, 0.5, -1.1, 0xa8784e, 0, 0, 0, 0.03, 0.06);
     this.done();
@@ -677,13 +716,13 @@ export class Kit {
   /** Собрать всё в одну группу. */
   group() {
     const g = new T.Group();
-    if (this.b.q.length) g.add(this.b.mesh());
+    if (this.b.q.length) g.add(this.b.mesh(true, matB));
     if (this.lit.q.length) g.add(this.lit.mesh(false, winM));
     const sets = new Map<string, typeof this.trees>();
     for (const t of this.trees) sets.set(t[0] + t[4], [...(sets.get(t[0] + t[4]) ?? []), t]);
     for (const list of sets.values()) {
       const [k, , , , q] = list[0];
-      const m = new T.InstancedMesh(treeGeo(k, q), q ? matW : mat, list.length);
+      const m = new T.InstancedMesh(treeGeo(k, q), k in OWN ? mat : leafM, list.length);
       list.forEach(([, x, z, s], i) => m.setMatrixAt(i, M4(SX + x, hAt(SX + x, z) - 0.05, z, 0, x * 3 + z, 0, s)));
       if (q) list.forEach(([, x, z, s], i) => this.crowns.push({ m, i, x: SX + x, z, s, ry: x * 3 + z, k: 1 }));
       m.castShadow = !!q;

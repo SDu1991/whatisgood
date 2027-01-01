@@ -1,10 +1,11 @@
 /** Сердце игры: камера, кадр, старт и пауза. */
 import * as T from 'three';
 import { ambience, SFX, wakeAudio } from './audio';
-import { lerp } from './core/math';
+import { clamp, lerp } from './core/math';
 import { lodTick } from './core/lod';
 import { uT } from './core/paint';
-import { cam, canvas, coarse, quality, ren, sc } from './core/render';
+import { cam, canvas, coarse, quality, ren } from './core/render';
+import { paintFrame } from './core/post';
 import { effectsTick } from './effects';
 import { buildHero, callDonkey, hideHero, moveHero, poseHero, view } from './hero';
 import { light } from './light';
@@ -16,16 +17,17 @@ import { newDay, refresh } from './story/day';
 import { dogTick } from './story/dog';
 import { planStrangers } from './story/strangers';
 import { dropStage, stageTarget, stageTick } from './scene/director';
+import { fairTick, tripTick } from './story/fair';
 import { ravenTick, robbery } from './story/encounters';
 import { followers } from './story/followers';
 import { quest } from './story/quests';
 import { villagersTick } from './story/villagers';
 import { closePanel, say } from './talk';
 import { findTarget, type Target } from './target';
-import { bell, sails, upper } from './world/buildings';
+import { bell, hallView, sails } from './world/buildings';
 import { gy, inNave, solid, STAGE_X, zoneOf } from './world/layout';
 import { grassAt } from './world/nature';
-import { clouds, sky } from './world/sky';
+import { sky, skyU } from './world/sky';
 
 let target: Target | null = null;
 export function act() {
@@ -40,8 +42,8 @@ let dip = 0;
 let swing = 0;
 function camera(dt: number) {
   const inside = inNave(P.x, P.z);
-  const want = inside ? Math.min(view.zoom, 6.5) : P.ride ? view.zoom + 1.5 : view.zoom;
-  const pitch = inside ? Math.max(view.pitch, 0.5) : view.pitch;
+  const want = inside ? Math.min(view.zoom, 7.5) : P.ride ? view.zoom + 1.5 : view.zoom;
+  const pitch = inside ? clamp(view.pitch, 0.16, 1.15) : view.pitch;
   const ty = P.y + 1.45 + (P.ride ? 0.7 : 0);
   // внутри истории во время разговора смотрим сбоку, чтобы видеть обоих
   swing = lerp(swing, RT.stage && ui().dialog ? 0.7 : 0, Math.min(1, dt * 3));
@@ -50,7 +52,7 @@ function camera(dt: number) {
   const fy = Math.sin(pitch);
   let d = want;
   // стена за спиной: подойти ближе
-  if (!inside)
+  if (!inside && !RT.trip)
     for (let k = 1; k <= 10; k++) {
       const r = (want * k) / 10;
       if (solid(P.x - fx * r, ty + fy * r, P.z - fz * r)) {
@@ -62,9 +64,11 @@ function camera(dt: number) {
   dip = lerp(dip, ui().dialog ? dist * 0.2 : 0, Math.min(1, dt * 5));
   const x = P.x - fx * dist;
   const z = P.z - fz * dist;
-  cam.position.set(x, Math.max(ty + fy * dist, gy(x, z) + 0.4), z);
+  // под сводом камера не поднимается выше карниза, и потолок остаётся на месте
+  const y = Math.max(ty + fy * dist, gy(x, z) + 0.4);
+  cam.position.set(x, inside ? Math.min(y, P.y + 6.5) : y, z);
   cam.lookAt(P.x, ty - dip, P.z);
-  upper.visible = !inside;
+  hallView(inside, cam.position, skyU.n.value > 0.5 ? 0 : 1 - skyU.n.value);
 }
 
 function clock(dt: number) {
@@ -144,8 +148,9 @@ function menuFrame(dt: number) {
   const a = RT.time * 0.05 + 0.6;
   P.x = P.z = P.y = 0;
   cam.position.set(Math.sin(a) * 8 + 24, 13, Math.cos(a) * 6 + 34);
-  cam.lookAt(-2, 7, -34);
-  upper.visible = true;
+  // на широком экране меню слева, поэтому костёл держим справа
+  cam.lookAt(cam.aspect > 1.2 ? -25 : -2, 7, -34);
+  hallView(false, cam.position, 0);
   villagersTick(dt);
   animalsTick(dt);
   dogTick(dt);
@@ -168,13 +173,15 @@ function stageFrame(dt: number) {
 function playFrame(dt: number) {
   if (RT.stage) return stageFrame(dt);
   if (!P.lock) clock(dt);
-  moveHero(dt);
+  if (RT.trip) tripTick(dt);
+  else moveHero(dt);
   poseHero(dt);
+  fairTick(dt);
   villagersTick(dt);
   animalsTick(dt);
   dogTick(dt);
   fishing(dt);
-  if (!P.lock) {
+  if (!P.lock && !RT.trip) {
     ravenTick(dt);
     robbery();
   }
@@ -195,7 +202,8 @@ function adapt(dt: number, raw: number) {
   fps = lerp(fps, 1000 / Math.max(raw, 1), 0.04);
   if ((fpsIn -= dt) > 0) return;
   fpsIn = 4;
-  if (fps < 33 && quality.ratio > 0.8) {
+  if (fps < 24 && quality.post && quality.ratio < 1.1) quality.post = false;
+  else if (fps < 33 && quality.ratio > 0.8) {
     quality.ratio = Math.max(0.75, quality.ratio * 0.82);
     ren.setPixelRatio(quality.ratio);
     resize();
@@ -211,16 +219,10 @@ export function frame(ms: number) {
   if (RT.playing) playFrame(dt);
   else menuFrame(dt);
   sails.rotation.z = RT.time * (RT.rain ? 1.4 : 0.5);
-  bell.rotation.x = Math.sin(RT.time * 2.4) * 0.05;
-  // облака идут над тем местом, где сейчас герой
-  const over = RT.stage ? STAGE_X : 0;
-  for (const c of clouds) {
-    c.position.x += dt * 1.3;
-    if (Math.abs(c.position.x - over) > 330) c.position.x = over + (((c.position.x % 640) + 640) % 640) - 320;
-  }
+  bell.children.forEach((b, i) => (b.rotation.x = Math.sin(RT.time * 2.4 + i) * 0.07));
   sky.position.copy(cam.position);
   lodTick();
-  ren.render(sc, cam);
+  paintFrame(RT.time);
   if (!RT.playing) return;
   if ((hudIn -= dt) < 0) {
     hudIn = 0.12;

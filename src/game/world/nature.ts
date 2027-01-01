@@ -1,316 +1,139 @@
-/** Деревья, кусты, камни, пшеница, трава. */
+/** Расстановка природы: лес, вырубки, луга, камыш, валуны, пшеница, трава под ногами. */
 import * as T from 'three';
+import { leafM, Plant, stillM, uHero } from '../core/foliage';
 import { Lod, type LodOptions } from '../core/lod';
-import { ns, R0, r0, rr, sg } from '../core/math';
-import { mat, matW, paint, soft } from '../core/paint';
+import { mul, ns, R0, r0, rr, sg } from '../core/math';
+import { paint } from '../core/paint';
 import { coarse, sc } from '../core/render';
 import { GB, M4, V3 } from '../core/shapes';
+import { BARK, CELL } from '../core/textures';
 import { SAINTS } from '../data';
 import { RT } from '../state';
+import { mapT } from './ground';
 import { FLW } from './kit';
-import { bare, circ, FLAT, GROT, hAt, inCh, roadD, STAGE_X, YARD } from './layout';
+import {
+  bare,
+  CHAPEL,
+  circ,
+  FAIR,
+  FLAT,
+  GROT,
+  HALF,
+  hAt,
+  inCh,
+  inField,
+  LIM,
+  obb,
+  PITS,
+  roadD,
+  STAGE_X,
+  woods,
+  YARD,
+} from './layout';
+import { TRG, type TreeKind } from './trees';
+import { BUSH, clump, fallen, fern, logs, mushrooms, reeds, rockM, ROCKS, snag, stump, twigs } from './undergrowth';
 
-// q=1: подробная модель, q=0: та же форма издалека
-const crown = (b: GB, L: number[][], q: number, cc: number[], y0: number, y1: number, s = V3(1, 1, 1), k = 0.32) =>
-  L.forEach(([x, y, z, r, c], i) =>
-    b.blob(r, x, y, z, c, {
-      d: q ? 4 : r > 1.5 ? 2 : 1,
-      a: 0.17,
-      f: 3.3,
-      sd: i * 7.3 + 1,
-      s,
-      j: 0.03,
-      g: [y0, y1, 0.8, 1.1],
-      cc: [...cc, k],
-    }),
-  );
-const bark = (b: GB, q: number, p: number[][], a: number, c: number, col: number) =>
-  b.tube(p, a, c, col, { n: q ? 14 : 5, m: q ? undefined : 2 });
-export const TRG = {
-  broad(q: number) {
-    const b = new GB();
-    bark(
-      b,
-      q,
-      [
-        [0, -0.2, 0],
-        [0.06, 1, 0],
-        [-0.05, 2.2, 0.05],
-        [0.05, 3.6, 0],
-      ],
-      0.42,
-      0.2,
-      0xa98062,
-    );
-    if (q) {
-      for (let k = 0; k < 5; k++)
-        b.tube(
-          [
-            [Math.cos(k * 1.26) * 0.2, 0.35, Math.sin(k * 1.26) * 0.2],
-            [Math.cos(k * 1.26) * 0.62, -0.08, Math.sin(k * 1.26) * 0.62],
-          ],
-          0.16,
-          0.08,
-          0xa98062,
-        );
-      bark(
-        b,
-        q,
-        [
-          [0, 2.3, 0],
-          [0.5, 2.9, 0.2],
-          [1, 3.5, 0.4],
-        ],
-        0.14,
-        0.08,
-        0xa98062,
-      );
-      bark(
-        b,
-        q,
-        [
-          [0, 2.5, 0],
-          [-0.5, 3, -0.2],
-          [-1, 3.6, -0.4],
-        ],
-        0.14,
-        0.08,
-        0xa98062,
-      );
-    }
-    crown(
-      b,
-      [
-        [0, 4.8, 0, 1.75, 0x92cc70],
-        [1.35, 4.1, 0.4, 1.25, 0xa3d67e],
-        [-1.3, 4.2, -0.4, 1.3, 0x86c268],
-        [0.3, 4, -1.35, 1.2, 0x86c268],
-        [-0.35, 4, 1.35, 1.22, 0xa3d67e],
-        [0.45, 5.95, 0.25, 1.2, 0xb6e08c],
-        [-0.65, 5.7, -0.35, 1.1, 0xa3d67e],
-        [1.05, 5.1, -0.8, 1, 0x9bd078],
-        [-1.05, 5.05, 0.85, 1.05, 0xacdb84],
-      ],
-      q,
-      [0, 4.5, 0],
-      3,
-      6.6,
-    );
-    return b.geo();
-  },
-  lime(q: number) {
-    const b = new GB();
-    bark(
-      b,
-      q,
-      [
-        [0, -0.2, 0],
-        [0.08, 1.4, 0],
-        [-0.04, 2.8, 0],
-        [0.03, 4.6, 0],
-      ],
-      0.28,
-      0.13,
-      0xfbf8f0,
-    );
-    if (q)
-      for (let k = 0; k < 8; k++)
-        b.ball(
-          0.1,
-          Math.sin(k * 2.1) * 0.17,
-          0.5 + k * 0.36,
-          Math.cos(k * 2.1) * 0.17,
-          0x8d8682,
-          V3(1.3, 0.42, 0.7),
-          2,
-          0.05,
-          { ry: k * 2.1 },
-        );
-    crown(
-      b,
-      [
-        [0, 5, 0, 1.35, 0xb4dd86],
-        [0.8, 4.2, 0.35, 1, 0xc2e694],
-        [-0.8, 4.35, -0.3, 1.05, 0xa8d57a],
-        [0.1, 4.1, -0.85, 0.95, 0xa8d57a],
-        [-0.15, 4.2, 0.9, 0.95, 0xc2e694],
-        [0.15, 6.15, 0.1, 1, 0xcdeca0],
-        [-0.4, 5.6, 0.5, 0.8, 0xbfe490],
-        [0.55, 5.5, -0.45, 0.8, 0xb4dd86],
-      ],
-      q,
-      [0, 4.9, 0],
-      3.2,
-      7,
-      V3(1, 1.16, 1),
-    );
-    return b.geo();
-  },
-  fir(q: number) {
-    const b = new GB();
-    bark(
-      b,
-      q,
-      [
-        [0, -0.2, 0],
-        [0, 2.6, 0],
-      ],
-      0.34,
-      0.22,
-      0x9a7458,
-    );
-    for (let k = 0; k < 6; k++) {
-      const R = 2.15 - k * 0.32,
-        y = 1.35 + k * 1.02;
-      b.lathe(
-        [
-          [R * 0.12, 0.42],
-          [R * 0.62, 0.12],
-          [R * 0.96, -0.06],
-          [R * 1.02, 0.1],
-          [R * 0.72, 0.52],
-          [R * 0.36, 1.15],
-          [R * 0.1, 1.75],
-          [0, 1.8],
-        ],
-        0,
-        y,
-        0,
-        [0x6fb08a, 0x7cbb94][k % 2],
-        {
-          n: q ? 30 : 9,
-          k: q ? 2 : 1,
-          fold: q ? [7 + (k % 2), 0.09] : undefined,
-          all: false,
-          ry: k * 0.7,
-          j: 0.02,
-          g: [-0.1, 1.3, 0.84, 1.12],
-          cc: [0, 3.4, 0, 0.18],
-        },
-      );
-    }
-    return b.geo();
-  },
-  apple(q: number) {
-    const b = new GB();
-    bark(
-      b,
-      q,
-      [
-        [0, -0.2, 0],
-        [0.06, 0.9, 0],
-        [-0.03, 2.2, 0],
-      ],
-      0.32,
-      0.18,
-      0xa98062,
-    );
-    const L = [
-      [0, 3.05, 0, 1.35, 0x92cc70],
-      [1, 2.65, 0.35, 1, 0xa3d67e],
-      [-0.95, 2.75, -0.35, 1.02, 0x86c268],
-      [0.15, 2.65, -1, 0.95, 0x86c268],
-      [-0.2, 2.7, 1, 0.95, 0xa3d67e],
-      [0.2, 3.9, 0.1, 0.9, 0xb6e08c],
-    ];
-    crown(b, L, q, [0, 2.9, 0], 1.7, 4.6);
-    for (let k = 0; k < 18; k++) {
-      const t = k * 2.4,
-        u = 2.25 + (k % 5) * 0.42,
-        r = 1.75 - Math.abs(u - 2.8) * 0.55;
-      b.ball(0.15, Math.cos(t) * r, u, Math.sin(t) * r, 0xf27563, V3(1, 0.93, 1), q ? 3 : 1, 0.05);
-    }
-    return b.geo();
-  },
-  dry(q: number) {
-    const b = new GB();
-    bark(
-      b,
-      q,
-      [
-        [0, -0.2, 0],
-        [0.1, 1.2, 0.05],
-        [-0.08, 2.6, 0],
-        [0.12, 4.2, 0.05],
-      ],
-      0.34,
-      0.09,
-      0xbfae9c,
-    );
-    for (let k = 0; k < 7; k++) {
-      const a = k * 2.2,
-        X = Math.cos(a),
-        Z = Math.sin(a),
-        y = 1.7 + k * 0.34;
-      bark(
-        b,
-        q,
-        [
-          [0, y, 0],
-          [X * 0.6, y + 0.35, Z * 0.6],
-          [X * 1.05, y + 0.95, Z * 1.05],
-        ],
-        0.11,
-        0.035,
-        0xbfae9c,
-      );
-      if (q)
-        bark(
-          b,
-          q,
-          [
-            [X * 0.6, y + 0.35, Z * 0.6],
-            [X * 1 + Z * 0.2, y + 0.45, Z * 1 - X * 0.2],
-          ],
-          0.055,
-          0.025,
-          0xbfae9c,
-        );
-    }
-    return b.geo();
-  },
-};
-const treeP: Record<'broad' | 'lime' | 'fir', number[][]> = { broad: [], lime: [], fir: [] };
-const okT = (x: number, z: number) => {
+export { TRG };
+const far = (x: number, z: number, a: number, b: number, r: number) => Math.hypot(x - a, z - b) > r;
+/** Где лес уже рубили: [x, z, радиус]. */
+export const CUTS = [
+  [-97, 72, 11],
+  [-148, -74, 13],
+  [-212, 34, 15],
+  [-246, -128, 14],
+  [262, 168, 14],
+  [-128, 206, 14],
+  [-292, 168, 15],
+];
+const inCut = (x: number, z: number, e = 0) => CUTS.some((c) => !far(x, z, c[0], c[1], c[2] + e));
+/** Свободно ли место: не дорога, не деревня, не святыня. */
+const okT = (x: number, z: number, road = 2.4) => {
   const h = hAt(x, z);
-  if (h < 0.15 || roadD(x, z) < 2.4) return false;
-  for (const f of FLAT) if (Math.hypot(x - f[0], z - f[1]) < f[2] - 3) return false;
+  if (h < 0.15 || Math.abs(x) > LIM + 14 || Math.abs(z) > LIM + 14 || roadD(x, z) < road) return false;
+  for (const f of FLAT) if (!far(x, z, f[0], f[1], f[2] - 3)) return false;
   if (
-    Math.hypot(x, z + 72) < 37 ||
-    Math.hypot(x - GROT[0], z - GROT[1]) < 8 ||
-    (z < -168 && Math.abs(x) < 16) ||
-    (z < -190 && Math.abs(x) < 30)
+    !far(x, z, 0, -72, 37) ||
+    !far(x, z, GROT[0], GROT[1], 8) ||
+    (z < -168 && z > -232 && Math.abs(x) < 16) ||
+    (z < -190 && z > -215 && Math.abs(x) < 30)
   )
     return false;
   if (x > YARD[0] - 3 && x < YARD[2] + 3 && z > YARD[1] - 2 && z < YARD[3] + 3) return false;
-  for (const s of SAINTS) if (Math.hypot(x - s.x, z - s.z) < 7.5) return false;
-  for (const d of DRY) if (Math.hypot(x - d[0], z - d[1]) < 4) return false;
-  return Math.hypot(x + 118, z - 62) > 10 && Math.hypot(x + 44, z - 30) > 16 && Math.hypot(x + 100, z + 58) > 7;
+  if (inField(x, z, 3) || !far(x, z, FAIR[0], FAIR[1], 70) || !far(x, z, CHAPEL[0], CHAPEL[1], 13)) return false;
+  for (const s of SAINTS) if (!far(x, z, s.x, s.z, 7.5)) return false;
+  for (const d of DRY) if (!far(x, z, d[0], d[1], 4)) return false;
+  return (
+    far(x, z, -118, 62, 10) &&
+    far(x, z, -44, 30, 16) &&
+    far(x, z, -100, -58, 7) &&
+    far(x, z, -104, 36, 5) &&
+    far(x, z, -70, -22, 4) &&
+    far(x, z, 36, -36, 5)
+  );
 };
+/** Сухие деревья, которые можно рубить. */
 export const DRY: number[][] = [];
-while (DRY.length < 16) {
-  const x = r0(-170, -60),
-    z = r0(-85, 95);
+while (DRY.length < 22) {
+  const x = r0(-200, -60),
+    z = r0(-95, 120);
   if (
     roadD(x, z) > 3 &&
-    roadD(x, z) < 18 &&
+    roadD(x, z) < 20 &&
     hAt(x, z) > 0.2 &&
-    DRY.every((d) => Math.hypot(d[0] - x, d[1] - z) > 9) &&
-    Math.hypot(x + 118, z - 62) > 12 &&
-    Math.hypot(x + 88, z + 34) > 6 &&
-    Math.hypot(x + 168, z + 34) > 14
+    DRY.every((d) => far(d[0], d[1], x, z, 9)) &&
+    far(x, z, -118, 62, 12) &&
+    far(x, z, -168, -34, 14) &&
+    !SAINTS.some((s) => !far(x, z, s.x, s.z, 7))
   )
     DRY.push([x, z]);
 }
-for (let k = 0; k < 5200; k++) {
-  const x = r0(-228, 228),
-    z = r0(-190, 228),
-    f = x < -60 && z > -150,
-    p = f ? 0.36 : 0.052 + (ns(x * 0.03 + 50, z * 0.03) > 0.66 ? 0.16 : 0);
-  if (R0() < p && okT(x, z)) {
-    const t = z < -100 ? 'fir' : f ? (R0() < 0.62 ? 'fir' : 'broad') : R0() < 0.5 ? 'broad' : 'lime',
-      L = treeP[t];
-    if (L.every((q) => Math.hypot(q[0] - x, q[1] - z) > 3)) L.push([x, z]);
+
+/* ---------- деревья ---------- */
+const treeP: Partial<Record<TreeKind, number[][]>> = {},
+  put = (k: TreeKind, x: number, z: number, s = 0) => (treeP[k] ??= []).push([x, z, s]);
+const STUMPS: number[][] = [],
+  SNAGS: number[][] = [],
+  FALLEN: number[][] = [],
+  LOGS: number[][] = [];
+{
+  const G = coarse ? 6.2 : 4.9;
+  for (let a = -HALF; a < HALF; a += G)
+    for (let b = -HALF; b < HALF; b += G) {
+      const x = a + R0() * G * 0.86,
+        z = b + R0() * G * 0.86,
+        dice = R0(),
+        pick = R0();
+      const w = woods(x, z),
+        hill = z < -100 && Math.abs(x) < 110,
+        p = hill
+          ? z < -260
+            ? 0
+            : 0.2
+          : w > 0.4
+            ? 0.4 + w * 0.36
+            : 0.022 + (ns(x * 0.03 + 50, z * 0.03) > 0.68 ? 0.16 : 0);
+      if (dice > p || !okT(x, z)) continue;
+      if (inCut(x, z)) {
+        if (pick < 0.62) STUMPS.push([x, z]);
+        else if (pick < 0.72) put('young', x, z);
+        continue;
+      }
+      const mix = ns(x * 0.017 + 60, z * 0.017 + 9);
+      if (hill) put('fir', x, z);
+      else if (w > 0.4) {
+        if (pick > 0.965) SNAGS.push([x, z]);
+        else if (pick > 0.93) STUMPS.push([x, z]);
+        else if (pick > 0.9) FALLEN.push([x, z]);
+        else if (pick > 0.82) put('young', x, z);
+        else if (mix < 0.44) put(pick < 0.56 ? 'fir' : pick < 0.72 ? 'pine' : 'broad', x, z);
+        else if (mix < 0.6) put(pick < 0.3 ? 'fir' : pick < 0.58 ? 'broad' : pick < 0.66 ? 'oak' : 'birch', x, z);
+        else put(pick < 0.52 ? 'birch' : pick < 0.7 ? 'pine' : 'broad', x, z);
+      } else
+        put(pick < 0.3 ? 'broad' : pick < 0.5 ? 'lime' : pick < 0.74 ? 'birch' : pick < 0.86 ? 'oak' : 'young', x, z);
+    }
+  for (const [x, z, r] of CUTS) {
+    LOGS.push([x + r * 0.3, z - r * 0.2], [x - r * 0.45, z + r * 0.35]);
+    FALLEN.push([x - r * 0.1, z - r * 0.55]);
   }
 }
 for (const [x, z] of [
@@ -318,179 +141,333 @@ for (const [x, z] of [
   [10, -10],
   [-10, 9],
   [140, -2],
-  [158, 8],
   [-16, -46],
   [16, -42],
-  [-14, -52],
   [-34, 10],
   [34, -8],
   [-34, -20],
   [14, 36],
   [-24, 39],
 ])
-  treeP.lime.push([x, z]);
+  put('lime', x, z, 0.78);
+const R1 = mul(808);
 const iM = (
   f: (q: number) => T.BufferGeometry,
   L: number[][],
-  m: T.Material = matW,
+  m: T.Material,
   sc0 = [0.8, 1.3],
   col = 0.35,
   o?: LodOptions,
+  sink = 0.05,
 ) => {
   const q = new Lod(f(1), f(0), L.length, m, o);
-  L.forEach(([x, z], i) => {
-    const s = r0(sc0[0], sc0[1]);
-    q.setMatrixAt(i, M4(x, hAt(x, z) - 0.05, z, 0, r0(0, 6.3), 0, s));
+  L.forEach(([x, z, fix], i) => {
+    const s = fix || sc0[0] + R1() * (sc0[1] - sc0[0]);
+    q.setMatrixAt(i, M4(x, hAt(x, z) - sink * s, z, 0, R1() * 6.3, 0, s));
     if (col) circ(x, z, col * s);
   });
   return q;
 };
-for (const t of ['broad', 'lime', 'fir'] as const) iM(TRG[t], treeP[t]);
+const TREES: LodOptions = { R: coarse ? 20 : 33, max: coarse ? 170 : 330 };
+const SIZE: Record<string, [number[], number]> = {
+  broad: [[0.85, 1.4], 0.5],
+  oak: [[0.85, 1.25], 0.85],
+  lime: [[0.8, 1.2], 0.4],
+  birch: [[0.8, 1.35], 0.3],
+  young: [[0.7, 1.3], 0],
+  fir: [[0.6, 1.45], 0.42],
+  pine: [[0.9, 1.4], 0.4],
+};
+for (const k in treeP) iM(TRG[k as TreeKind], treeP[k as TreeKind]!, leafM, ...SIZE[k], TREES);
 export const APPL = [
   [-42, 26],
   [-37, 31],
   [-44, 33],
   [-39, 37],
 ];
-iM(TRG.apple, APPL, matW, [0.9, 1.05]);
-export const dryM = iM(TRG.dry, DRY, mat, [1, 1.01]);
-{
-  const f = (q: number) => {
-      const b = new GB();
-      b.blob(1, 0, 0.4, 0, 0xbfb8b0, { s: V3(1.2, 0.82, 1), d: q ? 5 : 2, sd: 3, a: 0.2, g: [-0.4, 1.2, 0.86, 1.06] });
-      if (q) b.blob(0.45, 0.75, 0.1, 0.55, 0xccc5bc, { s: V3(1.1, 0.8, 1), sd: 9 });
-      b.blob(0.55, -0.2, 0.92, -0.1, 0xa9d488, { s: V3(1.3, 0.4, 1.1), d: q ? 4 : 1, sd: 5 });
-      return b.geo();
-    },
-    L: number[][] = [];
-  while (L.length < 150) {
-    const x = r0(-220, 220),
-      z = r0(-195, 220);
-    if (okT(x, z) && (z < -100 || R0() < 0.35)) L.push([x, z]);
-  }
-  iM(f, L, mat, [0.4, 1.5], 0.95);
-}
-// кусты по опушкам
-{
-  const f = (q: number) => {
-      const b = new GB();
-      crown(
-        b,
-        [
-          [0, 0.55, 0, 0.75, 0x9bd078],
-          [0.6, 0.42, 0.2, 0.55, 0xacdb84],
-          [-0.55, 0.45, -0.15, 0.58, 0x8cc870],
-          [0.05, 0.42, 0.6, 0.5, 0xb6e08c],
-          [-0.1, 0.45, -0.55, 0.52, 0x92cc70],
-        ],
-        q,
-        [0, 0.3, 0],
-        0,
-        1.3,
-      );
-      if (q)
-        for (let k = 0; k < 9; k++)
-          b.flower(
-            Math.cos(k * 2.4) * 0.75,
-            0.75 + (k % 3) * 0.2,
-            Math.sin(k * 2.4) * 0.7,
-            k % 2 ? 0xfff4fb : 0xffb3c6,
-            1.5,
-          );
-      return b.geo();
-    },
-    L: number[][] = [];
-  for (let k = 0; k < 900 && L.length < 170; k++) {
-    const x = r0(-215, 215),
-      z = r0(-100, 215);
-    if (okT(x, z) && roadD(x, z) < 13) L.push([x, z]);
-  }
-  iM(f, L, matW, [0.7, 1.25], 0, { max: 170 });
-}
-// пшеница: 80 участков
-const WHEAT: number[][] = [];
-for (let i = 0; i < 8; i++) for (let j = 0; j < 10; j++) WHEAT.push([47.5 + i * 4.6, 17 + j * 4.7]);
-export const WSET = WHEAT.filter((p) => Math.hypot(p[0] - 80, p[1] - 40) > 4);
-export const wheatM = (() => {
+iM(TRG.apple, APPL, leafM, [0.9, 1.05], 0.35, TREES);
+export const dryM = iM(TRG.dry, DRY, leafM, [1, 1.01], 0.4, TREES);
+/** Пни на месте срубленных сухих деревьев. */
+export const dryStumpM = iM(stump, DRY, stillM, [0.8, 0.81], 0);
+iM(stump, STUMPS, stillM, [0.7, 1.25], 0.42);
+iM(snag, SNAGS, stillM, [0.8, 1.3], 0.4);
+/** Лежачее: препятствие повторяет длину ствола. */
+const lying = (f: (q: number) => T.BufferGeometry, L: number[][], l: number, d: number, sx = 0) => {
+  const q = new Lod(f(1), f(0), L.length, stillM, { max: 190 });
+  L.forEach(([x, z], i) => {
+    const a = R1() * 6.3,
+      c = Math.cos(a),
+      s = Math.sin(a),
+      e = 2.6,
+      k = 0.85 + R1() * 0.3,
+      h1 = hAt(x + c * e, z - s * e),
+      h0 = hAt(x - c * e, z + s * e);
+    q.setMatrixAt(i, M4(x, (h0 + h1) / 2 - 0.06, z, 0, a, Math.atan2(h1 - h0, e * 2), k));
+    obb(x + c * sx, z - s * sx, l * k, d * k, a, 0.9);
+  });
+};
+lying(fallen, FALLEN, 7.6, 0.9);
+lying(logs, LOGS, 3.6, 2.1);
+
+/* ---------- кусты, камни, берег ---------- */
+const scatter = (n: number, tries: number, ok: (x: number, z: number) => boolean, road = 2.2) => {
   const L: number[][] = [];
-  for (let k = 0; k < 44; k++) L.push([r0(-2, 2), r0(-2.05, 2.05), r0(0.9, 1.25), r0(0, 6.3)]);
-  return iM(
-    (q) => {
-      const b = new GB();
-      for (const [x, z, h, a] of L) {
-        const u = Math.cos(a) * 0.16,
-          v = Math.sin(a) * 0.16;
-        b.tube(
+  for (let k = 0; k < tries && L.length < n; k++) {
+    const x = r0(-LIM, LIM),
+      z = r0(-LIM, LIM);
+    if (ok(x, z) && okT(x, z, road)) L.push([x, z]);
+  }
+  return L;
+};
+const some = coarse ? 0.5 : 1,
+  low = (x: number, z: number) => z > -100 || Math.abs(x) > 112,
+  edge = (x: number, z: number) => {
+    const w = woods(x, z);
+    return w > 0.08 && w < 0.95;
+  },
+  SHRUB: LodOptions = { R: coarse ? 16 : 26, max: coarse ? 90 : 170 };
+iM(
+  BUSH.hazel,
+  scatter(620 * some, 9000, (x, z) => low(x, z) && (edge(x, z) || R0() < 0.14)),
+  leafM,
+  [0.7, 1.5],
+  0,
+  SHRUB,
+);
+iM(
+  BUSH.rose,
+  scatter(260 * some, 7000, (x, z) => low(x, z) && woods(x, z) < 0.5 && (roadD(x, z) < 11 || R0() < 0.12)),
+  leafM,
+  [0.8, 1.4],
+  0,
+  SHRUB,
+);
+iM(
+  BUSH.berry,
+  scatter(300 * some, 5000, (x, z) => low(x, z) && woods(x, z) > 0.2),
+  leafM,
+  [0.7, 1.3],
+  0,
+  SHRUB,
+);
+iM(
+  BUSH.juniper,
+  scatter(260 * some, 5000, (x, z) => hAt(x, z) > 3),
+  leafM,
+  [0.6, 1.3],
+  0,
+  SHRUB,
+);
+iM(
+  mushrooms,
+  scatter(150, 3000, (x, z) => woods(x, z) > 0.5),
+  stillM,
+  [0.8, 1.6],
+  0,
+  { R: 24, max: 60 },
+);
+{
+  // валуны: на склонах, у ям и в горах
+  const slope = (x: number, z: number) => Math.hypot(hAt(x + 2, z) - hAt(x - 2, z), hAt(x, z + 2) - hAt(x, z - 2)) / 4,
+    rim = (x: number, z: number) =>
+      PITS.some((p) => !far(x, z, p[0], p[1], p[2] * 1.5) && far(x, z, p[0], p[1], p[2] * 0.9)),
+    rocky = (x: number, z: number) =>
+      z < -100 && Math.abs(x) < 118 ? R0() < 0.5 : slope(x, z) > 0.34 || rim(x, z) || R0() < 0.06,
+    o: LodOptions = { R: coarse ? 24 : 40, max: 260 };
+  iM(ROCKS.boulder, scatter(330, 9000, rocky), rockM, [0.45, 1.5], 1.1, o, 0.1);
+  iM(ROCKS.slab, scatter(150, 7000, rocky), rockM, [0.5, 1.5], 1.5, o, 0.1);
+  iM(ROCKS.tall, scatter(110, 7000, rocky), rockM, [0.5, 1.7], 1, o, 0.1);
+  // камыш у воды
+  const L: number[][] = [];
+  for (let k = 0; k < 60000 && L.length < 460; k++) {
+    const x = r0(-LIM, LIM),
+      z = k % 3 ? r0(110, 236) : r0(-140, LIM),
+      X = k % 3 ? r0(-50, 62) : k % 3 === 0 && k % 2 ? r0(70, 120) : x,
+      h = hAt(X, z);
+    if (h < -0.75 && h > -1.5 && roadD(X, z) > 5 && far(X, z, 0, 136, 9) && ns(X * 0.09, z * 0.09) > 0.42)
+      L.push([X, z]);
+  }
+  iM(reeds, L, leafM, [0.7, 1.25], 0, { ...SHRUB, max: 150 }, 0);
+}
+
+/* ---------- пшеница ---------- */
+export const WSET: number[][] = [];
+for (let i = 0; i < 8; i++) for (let j = 0; j < 10; j++) WSET.push([-46 + i * 4.55, 44.9 + j * 4.3]);
+export const wheatM = iM(
+  (q) => {
+    const b = new Plant(),
+      R = mul(66),
+      gold = new T.Color();
+    for (let k = 0; k < (q ? 30 : 11); k++) {
+      const x = (((k * 0.618) % 1) - 0.5) * 4.4,
+        z = (R() - 0.5) * 4.1;
+      gold.setRGB(1.75, 1.15, 0.9).multiplyScalar(0.85 + R() * 0.25);
+      b.card(V3(x, -0.05, z), V3((R() - 0.5) * 0.3, 1, (R() - 0.5) * 0.3), q ? 1.3 : 2, 1.05 + R() * 0.25, CELL.grass, {
+        roll: R() * 3.1,
+        flat: 1,
+        tint: gold,
+      });
+    }
+    for (let k = 0; k < (q ? 130 : 26); k++) {
+      const x = (R() - 0.5) * 4.5,
+        z = (R() - 0.5) * 4.2,
+        a = R() * 6.3,
+        h = 1 + R() * 0.3,
+        u = Math.cos(a) * 0.14,
+        v = Math.sin(a) * 0.14;
+      if (q)
+        b.limb(
           [
             [x, 0, z],
-            [x + u * 0.25, h * 0.6, z + v * 0.25],
+            [x + u * 0.3, h * 0.7, z + v * 0.3],
             [x + u, h, z + v],
           ],
-          0.022,
-          0.016,
-          0xeed07e,
-          { n: 3, m: q ? 2 : 1, j: 0.04 },
+          [0.011, 0.009, 0.007],
+          { n: 3, bark: BARK.birch, tint: 0.7 },
         );
-        b.ball(1, x + u * 1.25, h + 0.14, z + v * 1.25, 0xffdc82, V3(0.07, 0.2, 0.07), q ? 1 : 0, 0.05, {
-          rx: 0.3 * Math.sin(a),
-          rz: -0.3 * Math.cos(a),
-        });
-      }
-      return b.geo();
-    },
-    WSET,
-    matW,
-    [1, 1.02],
-    0,
-    { R: coarse ? 20 : 32 },
-  );
-})();
-// трава и цветы переезжают вместе с героем
-const TILE = 56,
-  tuft = (n: number, geo: T.BufferGeometry, m: T.Material) => {
-    const q = new T.InstancedMesh(geo, m, n);
-    q.frustumCulled = false;
-    q.receiveShadow = true;
-    const d: number[][] = [];
-    for (let i = 0; i < n; i++)
-      d.push([Math.random() * TILE, Math.random() * TILE, rr(0.45, 0.95), rr(0, 6), 1e9, 1e9]);
-    sc.add(q);
-    return { q, d };
-  };
-const gG = (() => {
+      b.bead(x + u * 1.2, h + 0.06, z + v * 1.2, q ? 0.034 : 0.07, 0.12, k % 3 ? 0xe2b452 : 0xd09a3c, q ? 5 : 3);
+    }
+    return b.geo();
+  },
+  WSET,
+  leafM,
+  [1, 1.02],
+  0,
+  { R: coarse ? 16 : 26 },
+);
+
+/* ---------- то, что растёт под ногами и переезжает вместе с героем ---------- */
+/** Цвет травы внутри сцены. */
+export const uSown = { value: new T.Color(0.125, 0.2, 0.045) };
+/** Травинки берут цвет у земли, поэтому луг не распадается на пятна. */
+const bladeM = paint({
+  side: T.DoubleSide,
+  roughness: 1,
+  rim: 0,
+  em: 0.3,
+  key: 'blade',
+  uniforms: { uMap: { value: mapT }, uHero, uSown },
+  patch: (s) => {
+    s.vertexShader =
+      'uniform sampler2D uMap;uniform vec3 uHero,uSown;varying vec3 vG;varying float vH;\n' +
+      s.vertexShader.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+ {vec3 wo=instanceMatrix[3].xyz;vH=uv.y;
+ vec2 mu=vec2(wo.x/${HALF * 2}.+.5,.5-wo.z/${HALF * 2}.);vG=wo.x>1000.?uSown:texture2D(uMap,mu).rgb;
+ transformed*=1.-smoothstep(uv.x*.34,uv.x*.48,distance(wo.xz,uHero.xz));
+ float g=sin(uT*1.3+wo.x*.16+wo.z*.11)+.5*sin(uT*3.1+wo.x*.7);transformed.x+=g*.07*uv.y*uv.y;transformed.z+=cos(uT*1.1+wo.z*.2)*.05*uv.y*uv.y;
+ // трава расступается под ногами
+ vec2 aw=wo.xz-uHero.xz;float ad=length(aw);transformed.y*=mix(.35,1.,smoothstep(.1,.9,ad));}`,
+      );
+    s.fragmentShader =
+      'varying vec3 vG;varying float vH;\n' +
+      s.fragmentShader
+        .replace(
+          '#include <color_fragment>',
+          'diffuseColor.rgb=mix(vG*.62,vG*vec3(1.45,1.4,1.1)+vec3(.035,.04,.0),vH*vH*.5+vH*.5)*vColor.rgb;',
+        )
+        .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);')
+        .replace(
+          '#include <emissivemap_fragment>',
+          `#include <emissivemap_fragment>
+ {vec3 sd=normalize((viewMatrix*vec4(uSun,0.)).xyz);totalEmissiveRadiance+=diffuseColor.rgb*uSunC*pow(saturate(dot(normalize(vViewPosition),-sd)*.5+.5),4.)*.13*vH;}`,
+        );
+  },
+});
+/** Пучок травинок. tile кладём в uv.x: по нему трава сходит на нет у края. */
+const blades = (n: number, spread: number, high: number, wide: number, tile: number) => {
   const p: number[] = [],
-    n: number[] = [],
+    nn: number[] = [],
+    u: number[] = [],
     c: number[] = [],
     ix: number[] = [],
-    A = soft(0xa2cd78),
-    Z = soft(0xc9ec98);
-  for (let k = 0; k < 9; k++) {
-    const a = k * 0.72,
-      r = 0.05 + (k % 3) * 0.07,
-      h = 0.3 + (k % 4) * 0.07,
+    R = mul(n * 31 + tile);
+  for (let k = 0; k < n; k++) {
+    const a = R() * 6.3,
+      r = Math.sqrt(R()) * spread,
+      o = R() * 6.3,
+      h = high * (0.55 + R() * 0.75),
+      b = h * (0.15 + R() * 0.55),
       X = Math.cos(a),
       Y = Math.sin(a),
-      v = p.length / 3;
-    for (let i = 0; i <= 4; i++) {
-      const t = i / 4,
-        w = 0.038 * (1 - t * t * 0.96),
-        o = r + t * t * 0.17;
-      for (const s of sg) {
-        p.push(X * o - Y * w * s, h * t, Y * o + X * w * s);
-        n.push(X * 0.18, 0.97, Y * 0.18);
-        const q = A.clone().lerp(Z, t);
-        c.push(q.r, q.g, q.b);
+      v = p.length / 3,
+      shade = 0.82 + R() * 0.36,
+      dry = R() < 0.12 ? 1 : 0;
+    for (let i = 0; i <= 3; i++) {
+      const t = i / 3,
+        w = wide * (1 - t * t * 0.97);
+      for (const s of i === 3 ? [0] : sg) {
+        p.push(
+          Math.cos(o) * r + X * b * t * t - Y * w * s,
+          h * t * (1 - t * 0.12),
+          Math.sin(o) * r + Y * b * t * t + X * w * s,
+        );
+        nn.push(X * 0.25, 1, Y * 0.25);
+        u.push(tile, t);
+        c.push(shade * (dry ? 1.5 : 1), shade * (dry ? 1.12 : 1), shade * (dry ? 0.9 : 1));
       }
-      if (i < 4) ix.push(v + i * 2, v + i * 2 + 1, v + i * 2 + 2, v + i * 2 + 1, v + i * 2 + 3, v + i * 2 + 2);
     }
+    ix.push(v, v + 1, v + 2, v + 1, v + 3, v + 2, v + 2, v + 3, v + 4, v + 3, v + 5, v + 4, v + 4, v + 5, v + 6);
   }
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.Float32BufferAttribute(p, 3));
-  g.setAttribute('normal', new T.Float32BufferAttribute(n, 3));
+  g.setAttribute('normal', new T.Float32BufferAttribute(nn, 3));
+  g.setAttribute('uv', new T.Float32BufferAttribute(u, 2));
   g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
   g.setIndex(ix);
   return g;
-})();
+};
+type Where = (x: number, z: number, w: number) => boolean;
+interface Carpet {
+  q: T.InstancedMesh;
+  d: number[][];
+  tile: number;
+  where: Where;
+  /** Растёт и внутри историй. */
+  stage: boolean;
+}
+const carpet = (
+  n: number,
+  tile: number,
+  geo: T.BufferGeometry,
+  m: T.Material,
+  size: number[],
+  where: Where,
+  stage = false,
+  shadow = false,
+): Carpet => {
+  const q = new T.InstancedMesh(geo, m, n);
+  q.frustumCulled = false;
+  q.receiveShadow = true;
+  q.castShadow = shadow;
+  const d = Array.from({ length: n }, () => [
+    Math.random() * tile,
+    Math.random() * tile,
+    rr(size[0], size[1]),
+    rr(0, 6),
+    1e9,
+    1e9,
+  ]);
+  sc.add(q);
+  return { q, d, tile, where, stage };
+};
+/** Пятна: каждый вид растёт своей семьёй. */
+const patch =
+  (k: number, a: number, f = 0.05) =>
+  (x: number, z: number) =>
+    ns(x * f + k * 17, z * f + k * 31) > a;
+const k = coarse ? 0.4 : 1,
+  lawn: Where = (x, z, w) => w < 0.55 || ns(x * 0.11, z * 0.11 + 4) > 0.56,
+  open =
+    (f: (x: number, z: number) => boolean): Where =>
+    (x, z, w) =>
+      w < 0.35 && roadD(x, z) > 1.2 && far(x, z, 0, 0, 30) && f(x, z),
+  wood =
+    (f: (x: number, z: number) => boolean): Where =>
+    (x, z, w) =>
+      w > 0.4 && f(x, z);
+/** Цветы, которые остаются следом за светлым героем. */
 export const gF = (() => {
   const b = new GB();
   for (let k = 0; k < 3; k++) {
@@ -511,33 +488,55 @@ export const gF = (() => {
   }
   return b.geo();
 })();
-const matG = paint({ wind: true, roughness: 0.8, rim: 0, side: T.DoubleSide });
-export const GR = [tuft(coarse ? 1500 : 3000, gG, matG), tuft(coarse ? 130 : 260, gF, matG)],
-  NONE = new T.Matrix4().makeScale(0, 0, 0);
+export const GR: Carpet[] = [
+  carpet(5200 * k, 32, blades(10, 0.25, 0.34, 0.017, 32), bladeM, [0.7, 1.35], lawn, true),
+  carpet(5200 * k, 84, blades(7, 0.45, 0.42, 0.036, 84), bladeM, [0.8, 1.5], lawn, true),
+  carpet(900 * k, 90, clump(CELL.grass, 4, 0.72, 0.62)(1), leafM, [0.6, 1.5], open(patch(1, 0.52)), false),
+  carpet(300 * k, 90, clump(CELL.flowers, 3, 0.66, 0.6, 0)(1), leafM, [0.7, 1.2], open(patch(2, 0.6)), true),
+  carpet(300 * k, 90, clump(CELL.flowers, 3, 0.62, 0.6, 1)(1), leafM, [0.7, 1.2], open(patch(3, 0.56)), true),
+  carpet(340 * k, 90, clump(CELL.flowers, 3, 0.56, 0.6, 2)(1), leafM, [0.7, 1.2], open(patch(4, 0.5)), true),
+  carpet(300 * k, 90, clump(CELL.flowers, 3, 0.95, 0.7, 3)(1), leafM, [0.7, 1.2], open(patch(5, 0.62)), false),
+  carpet(900 * k, 80, fern(1), leafM, [0.55, 1.25], wood(patch(6, 0.42, 0.08)), false, !coarse),
+  carpet(520 * k, 80, BUSH.bilberry(0), leafM, [0.7, 1.4], wood(patch(7, 0.5, 0.09))),
+  carpet(
+    240 * k,
+    80,
+    twigs(1),
+    stillM,
+    [0.7, 1.4],
+    wood(() => true),
+  ),
+  carpet(200 * k, 80, ROCKS.pebbles(0), rockM, [0.6, 2], (x, z, w) => w > 0.3 || roadD(x, z) < 2 || hAt(x, z) > 8),
+];
+export const NONE = new T.Matrix4().makeScale(0, 0, 0);
 export function grassAt(px: number, pz: number) {
   const stage = px > 1000;
-  for (const { q, d } of GR) {
-    let ch = 0;
-    d.forEach((g, i) => {
-      const x = g[0] + Math.round((px - g[0]) / TILE) * TILE,
-        z = g[1] + Math.round((pz - g[1]) / TILE) * TILE;
-      if (x === g[4] && z === g[5]) return;
-      g[4] = x;
-      g[5] = z;
-      ch = 1;
+  for (const { q, d, tile, where, stage: both } of GR) {
+    if (stage && !both) {
+      q.visible = false;
+      continue;
+    }
+    q.visible = true;
+    let ch = false;
+    for (let i = 0; i < d.length; i++) {
+      const e = d[i],
+        x = e[0] + Math.round((px - e[0]) / tile) * tile,
+        z = e[1] + Math.round((pz - e[1]) / tile) * tile;
+      if (x === e[4] && z === e[5]) continue;
+      e[4] = x;
+      e[5] = z;
+      ch = true;
       const h = hAt(x, z),
-        bad = stage
-          ? !RT.stage?.grass?.(x - STAGE_X, z)
-          : h < -0.1 ||
-            roadD(x, z) < 0.6 ||
-            inCh(x, z) ||
-            bare(x, z) ||
-            Math.hypot(x, z) < 13 ||
-            Math.hypot(x - 150, z + 5) < 12 ||
-            (x > 44 && x < 84 && z > 14 && z < 62) ||
-            (h > 18 && z < -90 && z > -199);
-      q.setMatrixAt(i, bad ? NONE : M4(x, h - 0.03, z, 0, g[3], 0, g[2]));
-    });
+        ok = stage
+          ? RT.stage?.grass?.(x - STAGE_X, z)
+          : h > -0.75 &&
+            roadD(x, z) > 0.35 &&
+            !inCh(x, z) &&
+            !bare(x, z) &&
+            !(h > 26 && z < -90) &&
+            where(x, z, woods(x, z));
+      q.setMatrixAt(i, ok ? M4(x, h - 0.03, z, 0, e[3], 0, e[2]) : NONE);
+    }
     if (ch) q.instanceMatrix.needsUpdate = true;
   }
 }

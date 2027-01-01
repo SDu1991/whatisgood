@@ -95,7 +95,7 @@ export function questList() {
   if (q('sheep') && S.lost && S.lost.some((l) => !l.g))
     Q(
       'Потерянная овца',
-      following('sheep') ? 'Отведи овцу в загон у дороги к полям.' : 'Ищи белое пятно у полей и у реки.',
+      following('sheep') ? 'Отведи овцу в загон у дороги к мельнице.' : 'Ищи белое пятно на лугах и у реки.',
       following('sheep') ? { x: 69, z: 8 } : gift('ant') ? S.lost.find((l) => !l.g) : null,
     );
   const bad = Object.entries(r)

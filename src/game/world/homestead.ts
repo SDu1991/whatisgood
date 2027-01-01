@@ -1,6 +1,7 @@
 /** Двор героя: дом, грядки, забор, стол, печь, улей. Видно только то, что построено. */
 import * as T from 'three';
 import { PI, sg } from '../core/math';
+import { matB } from '../core/solid';
 import { mat } from '../core/paint';
 import { sc } from '../core/render';
 import { GB, V3 } from '../core/shapes';
@@ -45,7 +46,7 @@ function buildHome() {
   const w = new GB();
   house(x, z, ry, S.paint ? { ...o, r: S.paint[0], s: S.paint[1] } : o, b, w);
   home = new T.Group();
-  home.add(b.mesh(), w.mesh(false, winM));
+  home.add(b.mesh(true, matB), w.mesh(false, winM));
   sc.add(home);
 }
 
@@ -60,7 +61,7 @@ const item = (f: (b: GB, lit: GB) => Collider[] | void): Item => {
   const lit = new GB();
   const walls = f(b, lit) ?? [];
   const mesh = new T.Group();
-  mesh.add(b.mesh());
+  mesh.add(b.mesh(true, matB));
   if (lit.q.length) mesh.add(lit.mesh(false, winM));
   mesh.visible = false;
   sc.add(mesh);

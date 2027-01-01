@@ -1,17 +1,32 @@
 /** План мира: рельеф, дороги, названия мест, столкновения. */
-import { clamp, lerp, ns, ss } from '../core/math';
+import { clamp, lerp, mul, ns, ss } from '../core/math';
 
-export const HALF = 260,
-  LIM = 236,
+export const HALF = 380,
+  LIM = 352,
   WY = -1;
-const ROADS: [number, number[][]][] = [
+/** Праздник за широкими вратами: середина и радиус. */
+export const FAIR = [196, -234, 62];
+/** Пшеничное поле за домом героя: [x0, z0, x1, z1]. */
+export const FIELD = [-48.5, 42.5, -12, 86];
+/** Широкая дорога: от площади Заречья через врата до праздника. */
+const WIDE = [
+  [158, -5],
+  [180, -8],
+  [197, -28],
+  [201, -60],
+  [192, -96],
+  [190, -128],
+  [190, -160],
+  [194, -195],
+];
+const LINES: [number, number[][]][] = [
   // [полуширина, точки]
   [
     2.6,
     [
       [0, 0],
       [0, -30],
-      [0, -56],
+      [0, -52],
     ],
   ],
   [
@@ -88,26 +103,176 @@ const ROADS: [number, number[][]][] = [
       [27.5, 76],
     ],
   ],
+  [5.4, WIDE],
+  // тропа к полю за домом
   [
-    5.2,
+    1.1,
+    [
+      [-12, 13],
+      [-16.5, 14.5],
+    ],
+  ],
+  // дальние тропы к образам святых
+  [
+    0.95,
+    [
+      [-118, 60],
+      [-121, 74],
+      [-120, 80],
+    ],
+  ],
+  [
+    0.95,
+    [
+      [-118, 60],
+      [-170, 82],
+      [-232, 98],
+      [-312, 108],
+    ],
+  ],
+  [
+    0.95,
+    [
+      [-166, -30],
+      [-226, -58],
+      [-280, -100],
+      [-314, -118],
+    ],
+  ],
+  [
+    0.95,
+    [
+      [-280, -100],
+      [-242, -190],
+      [-212, -256],
+      [-188, -306],
+    ],
+  ],
+  [
+    0.95,
+    [
+      [-10, 108],
+      [-58, 142],
+      [-84, 212],
+      [-94, 288],
+    ],
+  ],
+  [
+    0.95,
+    [
+      [-94, 288],
+      [-170, 304],
+      [-236, 300],
+      [-300, 316],
+    ],
+  ],
+  [
+    0.95,
+    [
+      [27.5, 76],
+      [50, 98],
+      [69, 122],
+    ],
+  ],
+  [
+    0.95,
     [
       [150, -5],
-      [170, -45],
-      [186, -92],
-      [190, -150],
+      [152, 40],
+      [146, 130],
+      [132, 222],
+      [122, 312],
+    ],
+  ],
+  [
+    0.95,
+    [
+      [132, 222],
+      [200, 256],
+      [254, 262],
+      [312, 286],
+    ],
+  ],
+  [
+    0.95,
+    [
+      [152, 40],
+      [222, 64],
+      [306, 83],
+    ],
+  ],
+  [
+    0.95,
+    [
+      [252, -238],
+      [306, -246],
+    ],
+  ],
+  [
+    0.95,
+    [
+      [188, -288],
+      [164, -308],
+      [138, -317],
     ],
   ],
 ];
+/** Сгладить ломаную в плавную линию. */
+const curve = (p: number[][]) => {
+  if (p.length < 3) return p;
+  const out: number[][] = [];
+  for (let i = 0; i < p.length - 1; i++) {
+    const [a, b, c, d] = [p[Math.max(0, i - 1)], p[i], p[i + 1], p[Math.min(p.length - 1, i + 2)]],
+      n = Math.max(2, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / 7));
+    for (let k = 0; k < n; k++) {
+      const t = k / n,
+        f = (q: number) =>
+          0.5 *
+          (2 * b[q] +
+            (c[q] - a[q]) * t +
+            (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t +
+            (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t * t * t);
+      out.push([f(0), f(1)]);
+    }
+  }
+  out.push(p[p.length - 1]);
+  return out;
+};
+/** Точки широкой дороги для фонарей и бордюра. */
+export const WIDE_ROAD = curve(WIDE);
+/** Отрезки дорог разложены по клеткам, чтобы быстро находить ближайший. */
+const REACH = 26,
+  CELL = 20,
+  SEGS = new Map<number, number[][]>(),
+  sk = (x: number, z: number) => Math.floor(x / CELL) * 999 + Math.floor(z / CELL);
+for (const [w, p] of LINES) {
+  const q = curve(p);
+  for (let i = 0; i < q.length - 1; i++) {
+    const s = [...q[i], ...q[i + 1], w],
+      e = REACH + w;
+    for (let a = Math.floor((Math.min(s[0], s[2]) - e) / CELL); a <= Math.floor((Math.max(s[0], s[2]) + e) / CELL); a++)
+      for (
+        let b = Math.floor((Math.min(s[1], s[3]) - e) / CELL);
+        b <= Math.floor((Math.max(s[1], s[3]) + e) / CELL);
+        b++
+      ) {
+        const k = a * 999 + b,
+          l = SEGS.get(k);
+        if (l) l.push(s);
+        else SEGS.set(k, [s]);
+      }
+  }
+}
+/** Расстояние до края ближайшей дороги: на дороге меньше нуля, далеко от дорог 26. */
 export function roadD(x: number, z: number) {
-  let m = 99;
-  for (const [w, p] of ROADS)
-    for (let i = 0; i < p.length - 1; i++) {
-      const a = p[i],
-        b = p[i + 1],
-        dx = b[0] - a[0],
-        dz = b[1] - a[1],
-        t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1),
-        d = Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) - w;
+  let m = REACH;
+  const l = SEGS.get(sk(x, z));
+  if (l)
+    for (const [ax, az, bx, bz, w] of l) {
+      const dx = bx - ax,
+        dz = bz - az,
+        t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1),
+        d = Math.hypot(x - ax - dx * t, z - az - dz * t) - w;
       if (d < m) m = d;
     }
   return m;
@@ -116,64 +281,149 @@ export const FLAT = [
   [0, 0, 34],
   [150, -5, 34],
   [-8, 106, 24],
-  [62, 34, 34],
+  [62, 34, 30],
   [60, -22, 16],
   [-168, -34, 14],
-  [190, -145, 20],
+  [190, -142, 22],
+  [FAIR[0], FAIR[1], 64],
   [34, 76, 12],
+  [-30, 64, 27],
 ];
 /** Двор героя: [x0, z0, x1, z1]. */
 export const YARD = [-19, 24.6, -6, 38.4];
 /** Часовня на лугу. */
 export const CHAPEL = [34, 76];
-/** Где не растёт трава: грядки, стол, стройка. */
+export const inField = (x: number, z: number, e = 0) =>
+  x > FIELD[0] - e && x < FIELD[2] + e && z > FIELD[1] - e && z < FIELD[3] + e;
+/** Где не растёт трава: грядки, стол, стройка, пшеница, площади. */
 export const bare = (x: number, z: number) =>
-  (x > -18.4 && x < -6.6 && z > 29.4 && z < 37.8) || Math.hypot(x - CHAPEL[0], z - CHAPEL[1]) < 6.2;
+  (x > -18.4 && x < -6.6 && z > 29.4 && z < 37.8) ||
+  Math.hypot(x - CHAPEL[0], z - CHAPEL[1]) < 6.2 ||
+  inField(x, z, 0.5) ||
+  Math.hypot(x, z) < 13 ||
+  Math.hypot(x - 150, z + 5) < 12 ||
+  (Math.abs(x) < 11.5 && z > -58 && z < -45) ||
+  Math.hypot(x - FAIR[0], z - FAIR[1]) < 44;
 const riverX = (z: number) => 95 + Math.sin(z * 0.02) * 10,
   CH = [0, -72];
+/** Лес: 0 открытое место, 1 чаща. */
+export const woods = (x: number, z: number) => {
+  const west = ss(-50, -70, x + ns(x * 0.04, z * 0.04) * 18),
+    r = Math.hypot(x, z),
+    grove = ss(0.56, 0.66, ns(x * 0.013 + 7, z * 0.013 + 3)) * ss(150, 200, r);
+  let w = Math.max(west, grove);
+  if (Math.abs(x) < 130) w *= ss(-176, -130, z + ss(40, 110, Math.abs(x)) * -60);
+  return w * ss(70, 92, Math.hypot(x - FAIR[0], z - FAIR[1]));
+};
+const near = (x: number, z: number, a: number, b: number, r: number) => Math.hypot(x - a, z - b) < r;
 export const zoneOf = (x: number, z: number) =>
-  z < -108 && Math.abs(x) < 90
-    ? 'Гора'
-    : Math.hypot(x, z + 72) < 38
-      ? 'Храм Доброго Пастыря'
-      : Math.hypot(x, z) < 42
-        ? 'Липовка'
-        : Math.hypot(x - 150, z + 5) < 44
-          ? 'Заречье'
-          : Math.hypot(x + 8, z - 108) < 30
-            ? 'Рыбачье'
-            : Math.hypot(x - CHAPEL[0], z - CHAPEL[1]) < 15
-              ? 'Часовня на лугу'
-              : Math.hypot(x - 5, z - 172) < 54
-                ? 'Озеро'
-                : x > 142 && z < -40
-                  ? 'Широкая дорога'
-                  : x < -58
-                    ? 'Тёмный лес'
-                    : x > 36 && x < 92
-                      ? 'Поля'
-                      : 'Луга';
-function hRaw(x: number, z: number) {
+  near(x, z, FAIR[0], FAIR[1], 70)
+    ? 'Город Довольства'
+    : z < -108 && Math.abs(x) < 90
+      ? 'Гора'
+      : near(x, z, 0, -72, 38)
+        ? 'Храм Доброго Пастыря'
+        : inField(x, z, 1)
+          ? 'Пшеничное поле'
+          : near(x, z, 0, 0, 42)
+            ? 'Липовка'
+            : near(x, z, 150, -5, 44)
+              ? 'Заречье'
+              : near(x, z, -8, 108, 30)
+                ? 'Рыбачье'
+                : near(x, z, CHAPEL[0], CHAPEL[1], 15)
+                  ? 'Часовня на лугу'
+                  : near(x, z, 5, 172, 54)
+                    ? 'Озеро'
+                    : x > 142 && x < 240 && z < -40 && z > -172
+                      ? 'Широкая дорога'
+                      : x < -215
+                        ? 'Глухая чаща'
+                        : x < -58
+                          ? 'Тёмный лес'
+                          : woods(x, z) > 0.5
+                            ? 'Роща'
+                            : x > 215
+                              ? 'Восточные холмы'
+                              : z > 215
+                                ? 'Южные луга'
+                                : x > 36 && x < 92
+                                  ? 'Мельничный луг'
+                                  : 'Луга';
+/** Ямы и овраги: [x, z, радиус, глубина, вытянутость, поворот]. Пруды глубже воды. */
+export const PITS: number[][] = [];
+function hBase(x: number, z: number) {
   let k = 1;
-  for (const f of FLAT) k *= ss(f[2], f[2] + 26, Math.hypot(x - f[0], z - f[1]));
-  let h = 0.5 + (ns(x * 0.013 + 3, z * 0.013) * 9 + ns(x * 0.05, z * 0.05 + 9) * 2.2 - 2.6) * k;
-  h = Math.max(h, 0.35);
-  const m = ss(-98, -200, z) * ss(105, 60, Math.abs(x));
+  for (const f of FLAT) k *= ss(f[2], f[2] + 24, Math.hypot(x - f[0], z - f[1]));
+  const off = ss(0.5, 15, roadD(x, z)),
+    wild = ss(60, 190, Math.hypot(x, z)),
+    // крупные холмы, средние бугры, мелкие кочки
+    big = ns(x * 0.013 + 3, z * 0.013) * 9 + ns(x * 0.0075 + 21, z * 0.0075 + 5) * 13 * wild,
+    mid = ns(x * 0.031 + 8, z * 0.031 + 2) * 4.2 * (0.35 + 0.65 * off),
+    low = ns(x * 0.085, z * 0.085 + 9) * 1.5 * off + ns(x * 0.21 + 5, z * 0.21) * 0.45 * off,
+    // уступы: крутой склон и ровная полка наверху
+    step = ss(0.6, 0.69, ns(x * 0.021 + 40, z * 0.021 + 17)) * 4.6 * off * ss(45, 85, Math.hypot(x, z));
+  let h = 0.5 + (big + mid + low + step - 4.4 - 3 * wild) * k;
+  h = Math.max(h, 0.35 + 0.3 * low * k);
+  const m = ss(-98, -200, z) * ss(112, 62, Math.abs(x));
   h = lerp(h, 5, ss(46, 27, Math.hypot(x - CH[0], z - CH[1])));
   if (m > 0) {
     const p = Math.max(0, roadD(x, z));
     h += m * 40 * ss(-98, -200, z) + Math.min(1, p / 11) * m * (6 + ns(x * 0.07, z * 0.07) * 17);
+    // за вратами встают вершины
+    h += m * ss(-215, -300, z) * (20 + ns(x * 0.03, z * 0.03 + 4) * 46 + ns(x * 0.11, z * 0.11) * 9);
   }
-  if (z < -176 && Math.abs(x) < 30) h = lerp(h, 44, ss(-176, -191, z) * ss(16, 8, Math.abs(x)));
-  h += ss(214, 258, Math.max(Math.abs(x), Math.abs(z))) * 16 * (1 - m);
+  if (z < -176 && z > -230 && Math.abs(x) < 30) h = lerp(h, 44, ss(-176, -191, z) * ss(16, 8, Math.abs(x)));
+  h += ss(HALF - 46, HALF - 3, Math.max(Math.abs(x), Math.abs(z))) * (18 + ns(x * 0.02, z * 0.02) * 16) * (1 - m);
   const rv = Math.abs(x - riverX(z)),
     dr = z > -112 ? ss(17, 5, rv) : ss(17, 5, rv) * ss(-150, -112, z);
   h = lerp(h, -3.4, dr);
   h = lerp(h, -5, ss(56, 38, Math.hypot(x - 5, z - 174)));
   return h;
 }
-export const N = 360,
-  CL = 520 / 360,
+{
+  const R = mul(77);
+  for (let i = 0; i < 1400 && PITS.length < 46; i++) {
+    const x = R() * 660 - 330,
+      z = R() * 660 - 330,
+      r = 3.6 + R() * 5.5,
+      h = hBase(x, z);
+    if (
+      h < 1.6 ||
+      (z < -95 && Math.abs(x) < 125) ||
+      roadD(x, z) < r + 4 ||
+      FLAT.some((f) => Math.hypot(x - f[0], z - f[1]) < f[2] + r + 5) ||
+      Math.hypot(x, z + 72) < 48 + r ||
+      PITS.some((p) => Math.hypot(x - p[0], z - p[1]) < 34)
+    )
+      continue;
+    PITS.push([x, z, r, Math.min(r * 0.42 + R(), h - 0.1), 1 + R() * 0.9, R() * 3.1]);
+  }
+  // три лесных и луговых пруда
+  for (const [x, z, r] of [
+    [-150, 118, 11],
+    [250, 96, 13],
+    [-62, 236, 12],
+  ])
+    PITS.push([x, z, r, -2.4, 1.3, 0.6]);
+}
+function hRaw(x: number, z: number) {
+  let h = hBase(x, z);
+  for (const [a, b, r, d, e, t] of PITS) {
+    const dx = x - a,
+      dz = z - b;
+    if (Math.abs(dx) > 34 || Math.abs(dz) > 34) continue;
+    const u = (dx * Math.cos(t) + dz * Math.sin(t)) / e,
+      v = -dx * Math.sin(t) + dz * Math.cos(t),
+      q = Math.hypot(u, v) / r;
+    if (d < 0) h = lerp(h, d, ss(1.5, 0.55, q));
+    // вал по краю, потом крутой спуск
+    else h += 0.35 * ss(1.9, 1.15, q) - (d + 0.35) * ss(1.12, 0.35, q);
+  }
+  return h;
+}
+export const N = 540,
+  CL = (HALF * 2) / N,
   HG = new Float32Array((N + 1) * (N + 1));
 for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) HG[j * (N + 1) + i] = hRaw(i * CL - HALF, j * CL - HALF);
 /** Сцена историй стоит далеко за краем мира, у неё своя земля. */
@@ -285,3 +535,6 @@ export const GROT = [-27, -64];
 /** Пол храма. */
 export const FY = 5.12;
 export const inCh = (x: number, z: number) => Math.abs(x) < 8.4 && z > -88.4 && z < -55.6;
+
+/** За вершиной горы пути нет: дальше можно только через узкие врата. */
+export const beyond = (x: number, z: number) => z < -196.4 && Math.abs(x) < 118;

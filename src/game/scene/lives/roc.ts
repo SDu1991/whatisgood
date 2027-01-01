@@ -3,6 +3,13 @@ import type { Scene } from '../director';
 import { loaf, staff } from '../looks';
 
 const PILGRIM = { c: 0x9fb07c, c2: 0x8a6a50, hair: 0x8a5a3a, beard: 0x8a5a3a };
+/** Кровати на площади: x, z, изголовье, одеяло. */
+const BEDS: [number, number, number, number][] = [
+  [-5.6, 7, PI / 2, 0x9fc8e8],
+  [-5.6, 3, PI / 2, 0xe8a0a8],
+  [6, 8, -PI / 2, 0xb8d8a0],
+  [6, 3.4, -PI / 2, 0xffd9a0],
+];
 export const roc: Scene = {
   id: 'roc',
   title: 'Собака с хлебом',
@@ -46,10 +53,7 @@ export const roc: Scene = {
     k.house(-12.5, 1, PI / 2, { c: 0xf6dcc0, r: 0xd98a6c });
     k.house(13, 2, -PI / 2, { c: 0xf3e3ee, r: 0xc9785c });
     k.well(0.4, 10.4);
-    k.bed(-5.6, 7, PI / 2, 0x9fc8e8);
-    k.bed(-5.6, 3, PI / 2, 0xe8a0a8);
-    k.bed(6, 8, -PI / 2, 0xb8d8a0);
-    k.bed(6, 3.4, -PI / 2, 0xffd9a0);
+    for (const [x, z, ry, c] of BEDS) k.bed(x, z, ry, c);
     k.lamp(-3, 0);
     k.lamp(3, 0);
     // лесной шалаш
@@ -80,13 +84,8 @@ export const roc: Scene = {
     ]);
   },
   async play(s) {
-    const ill = [
-      [-5.5, 7, 0],
-      [-5.5, 3, 1],
-      [5.9, 8, 2],
-      [5.9, 3.4, 3],
-    ].map(([x, z, i]) => {
-      const m = s.man(
+    const ill = BEDS.map(([x, z, ry, c], i) =>
+      s.sleeper(
         {
           c: 0xfffaf0,
           c2: 0xd9c8b0,
@@ -95,16 +94,10 @@ export const roc: Scene = {
           s: i === 2 ? 0.7 : 0.95,
           long: i === 1 ? 1 : 0,
         },
-        x + (x < 0 ? -0.8 : 0.8),
-        z,
-        x < 0 ? PI / 2 : -PI / 2,
-        { pose: 'lie', fixed: true },
-      );
-      m.up = 0.42;
-      m.yaw = x < 0 ? -PI / 2 : PI / 2;
-      m.put(x + (x < 0 ? 0.9 : -0.9), z, m.yaw);
-      return m;
-    });
+        [x, z, ry],
+        c,
+      ),
+    );
     await s.use('Набери воды в колодце', { x: 0.4, z: 10.4 }, 'Набрать воды', { r: 2.8 });
     s.carry('water');
     const said = [
@@ -116,7 +109,7 @@ export const roc: Scene = {
     const ans = ['Пей спокойно', 'Теперь я здесь', 'Просто пришёл', 'Рох. Спасибо'];
     await s.all(
       'Напои больных и посиди с ними',
-      ill.map((m) => [m.x > 0 ? 4.2 : -3.9, m.z, 'Подойти к больному']),
+      ill.map((m) => [m.x > 0 ? 4.2 : -3.8, m.z, 'Подойти к больному']),
       (i) => s.say('Больной', said[i], ans[i]),
       { r: 2 },
     );
@@ -125,7 +118,7 @@ export const roc: Scene = {
       s.stage.t = 0.34;
       s.stage.rain = 0;
       for (const [i, m] of ill.entries()) {
-        Object.assign(m, { pose: 'stand', fixed: false, up: 0 });
+        Object.assign(m, { pose: 'stand', fixed: false });
         m.put([-3, -1.4, 1.2, 2.8][i], [3.4, 1.8, 2, 3.6][i], 0);
       }
       s.place(0, 7.6, PI);

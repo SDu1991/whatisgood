@@ -234,6 +234,14 @@ export const RT = {
   birds: 0,
   time: 0,
   stage: null as Stage | null,
+  /** Герой катается: где, на каком месте, сколько осталось и где сойдёт. */
+  trip: null as {
+    id: 'carousel' | 'wheel' | 'swing' | 'coaster' | 'ship' | 'slide';
+    seat: number;
+    t: number;
+    zoom: number;
+    end: { x: number; z: number; yaw: number };
+  } | null,
 };
 
 export function load() {
@@ -251,7 +259,7 @@ export function load() {
 export function save() {
   // в главном меню герой ещё не на месте, сохранять нечего
   if (!S.on || !RT.playing) return;
-  const at = RT.stage?.back ?? P;
+  const at = RT.stage?.back ?? RT.trip?.end ?? P;
   S.pos = [at.x, at.z, at.yaw];
   try {
     localStorage.setItem(KEY, JSON.stringify(S));
@@ -268,6 +276,7 @@ export function wipe() {
   resetState({ mute: S.mute });
   RT.playing = false;
   RT.stage = null;
+  RT.trip = null;
 }
 
 /** Слово по роду героя. */
@@ -279,12 +288,14 @@ export const plural = (n: number, a: string, b: string, c: string) => {
 };
 export const coins = (n: number) => n + ' ' + plural(n, 'монета', 'монеты', 'монет');
 export const stonesText = (n: number) => n + ' ' + plural(n, 'камень', 'камня', 'камней');
+/** Повозка везёт мешок вместо героя. */
+export const towing = () => P.ride && !!S.up.cart;
 export const burden = () => S.stones.reduce((a, s) => a + s.w, 0);
 /** Шкала души: от −100 до 100. */
 export const soul = () => clamp(Math.round(S.grace - burden()), -100, 100);
 /** Помощь святого действует, пока на душе не темно. */
 export const gift = (id: string) => !!S.saints[id] && soul() >= 0;
-export const cap = () => (S.up.basket ? 24 : 12) + (S.up.bag ? 4 : 0) + (gift('jos') ? 10 : 0);
+export const cap = () => (S.up.basket ? 24 : 12) + (S.up.bag ? 4 : 0) + (gift('jos') ? 10 : 0) + (S.up.cart ? 30 : 0);
 export const filled = () => Object.values(S.inv).reduce((a, b) => a + (b ?? 0), 0);
 export const has = (k: Good, n = 1) => (S.inv[k] ?? 0) >= n;
 export const q = (id: string) => S.q[id] ?? 0;

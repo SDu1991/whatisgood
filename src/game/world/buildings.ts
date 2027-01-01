@@ -6,16 +6,61 @@ import './shrines';
 import { PI } from '../core/math';
 import { matL } from '../core/paint';
 import { sc } from '../core/render';
+import { matB } from '../core/solid';
 import { GB } from '../core/shapes';
-import { B, GL, UPP, W } from './kit';
+import { B, GL, HALL, W } from './kit';
 import { FY, hAt } from './layout';
 
-/** Верх храма. */
-export const upper = UPP.chunks(),
-  winM = new T.MeshBasicMaterial({ vertexColors: true }),
-  wins = W.mesh(false, winM),
-  glass = GL.mesh(false, matL);
-sc.add(B.chunks(), upper, wins, glass);
+export const winM = new T.MeshBasicMaterial({ vertexColors: true });
+sc.add(B.chunks(40, matB), W.mesh(false, winM), GL.mesh(false, matL));
+/** Костёл по частям. */
+const hall = Object.fromEntries(
+  Object.entries(HALL).map(([k, { b, g }]) => {
+    const q = new T.Group();
+    q.add(b.chunks(60, matB));
+    if (g.q.length) q.add(g.mesh(false, matL));
+    sc.add(q);
+    return [k, q];
+  }),
+) as Record<keyof typeof HALL, T.Group>;
+/** Лучи из окон: видны только внутри, днём. */
+const beamM = new T.MeshBasicMaterial({
+  vertexColors: true,
+  transparent: true,
+  blending: T.AdditiveBlending,
+  depthWrite: false,
+  side: T.DoubleSide,
+  fog: false,
+});
+const beams = (() => {
+  const p: number[] = [],
+    c: number[] = [],
+    ix: number[] = [];
+  for (let k = 0; k < 5; k++)
+    for (let q = 0; q < 4; q++) {
+      const z = -60 - k * 6 - 0.66 + q * 0.44,
+        v = p.length / 3;
+      p.push(-8, FY + 6.8, z, -8, FY + 3.1, z, 2.6, FY + 0.05, z - 2.2, 5.4, FY + 0.05, z - 2.2);
+      c.push(0.2, 0.18, 0.13, 0.2, 0.18, 0.13, 0, 0, 0, 0, 0, 0);
+      ix.push(v, v + 1, v + 2, v, v + 2, v + 3);
+    }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(p, 3));
+  g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
+  g.setIndex(ix);
+  return new T.Mesh(g, beamM);
+})();
+sc.add(beams);
+/** Снаружи костёл целый. Внутри исчезает только та стена, что осталась за камерой. */
+export function hallView(inside: boolean, c: T.Vector3, day: number) {
+  hall.w.visible = !inside || c.x > -7.7;
+  hall.e.visible = !inside || c.x < 7.7;
+  hall.n.visible = !inside || c.z > -87.5;
+  hall.s.visible = !inside || c.z < -59.4;
+  hall.top.visible = !inside || c.y < FY + 7.2;
+  beams.visible = inside && day > 0.05;
+  beamM.color.setScalar(day * 0.3);
+}
 // крылья мельницы и колокол
 export const sails = new T.Group();
 {
@@ -36,8 +81,9 @@ export const sails = new T.Group();
 }
 sc.add(sails);
 export const bell = new T.Group();
-{
-  const b = new GB();
+for (const s of [-1, 1]) {
+  const b = new GB(),
+    one = new T.Group();
   b.lathe(
     [
       [0, 0],
@@ -58,7 +104,8 @@ export const bell = new T.Group();
   );
   b.torus(0.76, 0.05, 0, -1.1, 0, 0xffe09a, PI / 2);
   b.ball(0.2, 0, -1.85, 0, 0xd99a4a);
-  bell.add(b.mesh());
-  bell.position.set(0, FY + 21.2, -53.4);
+  one.add(b.mesh());
+  one.position.set(s * 6.05, FY + 20.4, -53.2);
+  bell.add(one);
 }
 sc.add(bell);

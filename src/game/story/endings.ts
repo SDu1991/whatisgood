@@ -5,6 +5,7 @@ import { P, S, save } from '../state';
 import { hud, setUi, ui } from '../store';
 import { good } from '../soul';
 import { later, say } from '../talk';
+import { view } from '../hero';
 import { gy } from '../world/layout';
 
 /** История: имя, хороший конец, плохой, исправленный. */
@@ -79,8 +80,9 @@ export function leaveEnding() {
     P.z = -190;
   } else {
     S.fin0 = 1;
-    P.x = 176;
-    P.z = -62;
+    P.x = 198;
+    P.z = -72;
+    P.yaw = view.yaw = 0;
     good('home', 'Дорога домой из Города Довольства', 8);
     later(() => say('Дорога', '«' + VERSE.come + '»\n' + VERSE.comeR));
   }

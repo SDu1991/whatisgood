@@ -180,11 +180,7 @@ export const samaritan: Scene = {
       s.place(2.4, -43.6, PI / 2);
       s.stage.role = 'Ты самарянин. Утро';
       man.hide();
-      const well = s.man({ c: 0xfffaf0, c2: 0xe8a0a8, hair: 0x6a4a36 }, 4.1, -43.5, -PI / 2, {
-        pose: 'lie',
-        fixed: true,
-      });
-      well.up = 0.42;
+      s.sleeper({ c: 0xfffaf0, c2: 0xe8a0a8, hair: 0x6a4a36 }, [4.6, -43.5, PI / 2], 0xe8a0a8);
       host.put(-2.2, -43);
     });
     await s.say(

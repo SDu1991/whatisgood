@@ -3,7 +3,7 @@ import * as T from 'three';
 import { SFX } from '../audio';
 import { clamp, lerp, PI } from '../core/math';
 import { cam, sc } from '../core/render';
-import { GB } from '../core/shapes';
+import { GB, V3 } from '../core/shapes';
 import { sparkle } from '../effects';
 import { heroModel, input, view, wear, type Costume } from '../hero';
 import { P, RT, S, save, type Carry } from '../state';
@@ -22,6 +22,7 @@ import {
   type Model,
   type Paws,
   type Rig,
+  part,
 } from '../world/creatures';
 import { water } from '../world/ground';
 import { clearStage, gy, hAt, setFloor, STAGE_X as SX, WY } from '../world/layout';
@@ -67,6 +68,8 @@ export class Actor {
   follow = 0;
   /** Поднять над землёй. */
   up = 0;
+  /** Спит на кровати: x, z, поворот изголовья. */
+  bed: [number, number, number] | null = null;
   speed = 3;
   private path: { x: number; z: number; done: () => void } | null = null;
   private ph = 0;
@@ -142,6 +145,16 @@ export class Actor {
       m.rotation.order = 'YXZ';
       m.rotation.x = -PI / 2;
       m.position.y += 0.28;
+      if (this.bed) {
+        // голова на подушке, ноги под одеялом
+        const k = 1.42 * m.scale.y - 0.72;
+        const [x, z, ry] = this.bed;
+        m.position.set(SX + x + Math.sin(ry) * k, hAt(SX + x, z) + 0.74, z + Math.cos(ry) * k);
+        m.rotation.y = ry;
+        aL.rotation.set(-0.5, 0, -0.1);
+        aR.rotation.set(-0.5, 0, 0.1);
+        lL.rotation.x = lR.rotation.x = 0;
+      }
     } else aR.rotation.x = -0.15 - Math.sin(RT.time * 1.8 + this.x) * 0.12;
   }
 }
@@ -372,6 +385,25 @@ export class Director {
     const m = person(look);
     if (o.gear) dress(m, o.gear);
     return this.add(new Actor(m, x, z, yaw, o));
+  }
+  /** Человек в постели под одеялом. Встанет, когда сменится поза. */
+  sleeper(look: Look, bed: [number, number, number], c: number) {
+    const a = this.man(look, bed[0], bed[1], bed[2], { pose: 'lie', fixed: true });
+    a.bed = bed;
+    const s = a.model.scale.y;
+    const cover = part((b) => {
+      b.ball(0.5, 0, 0.66, 0.3, c, V3(0.98, 0.62, 1.55 * s + 0.1), 5, 0.02);
+      b.box(1.06, 0.1, 0.3, 0, 0.86, -0.34, 0xfffaf0, 0.12, 0, 0, 0.01, 0.05);
+      b.ball(0.16, 0, 0.84, 1.4 * s - 0.62, c, V3(1.5, 1, 0.9), 3, 0.02);
+    });
+    cover.position.set(SX + bed[0], hAt(SX + bed[0], bed[1]), bed[1]);
+    cover.rotation.y = bed[2];
+    set!.add(cover);
+    this.tick(() => {
+      cover.visible = a.pose === 'lie';
+      cover.scale.y = 1 + Math.sin(RT.time * 1.5 + bed[1]) * 0.015;
+    });
+    return a;
   }
   beast(k: 'sheep' | 'goat' | 'wolf' | 'dog' | 'donkey' | 'pig' | 'ox' | 'hare', x: number, z: number, yaw = 0) {
     return this.add(new Actor(BEAST[k](), x, z, yaw, { fixed: true }));

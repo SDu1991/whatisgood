@@ -12,9 +12,10 @@ import { later, market, prayers, say } from '../talk';
 import { LIVES } from '../scene';
 import { playScene } from '../scene/director';
 import './book';
+import './fair';
 import { part } from '../world/creatures';
 import { GROT, hAt, roadD } from '../world/layout';
-import { APPL, DRY, dryM, wheatM, WSET } from '../world/nature';
+import { APPL, DRY, dryM, dryStumpM, wheatM, WSET } from '../world/nature';
 import { birdsUp, hareOff } from './animals';
 import { confess } from './confession';
 import { sleep } from './day';
@@ -215,11 +216,17 @@ function setI(m: Lod, L: number[][], i: number, on: boolean, s = 1) {
     i,
     on
       ? M4(p[0], hAt(p[0], p[1]) - 0.05, p[1], 0, i * 1.7, 0, s)
-      : M4(p[0], hAt(p[0], p[1]) - 0.02, p[1], 0, 0, 0, V3(1, 0.09, 1)),
+      : M4(p[0], hAt(p[0], p[1]) - 0.02, p[1], 0, 0, 0, V3(1, 0.14, 1)),
   );
 }
 export const setWheat = (i: number) => setI(wheatM, WSET, i, wheatUp(i)),
-  setDry = (i: number) => setI(dryM, DRY, i, dryUp(i));
+  setDry = (i: number) => {
+    // срубленное дерево оставляет пень
+    const [x, z] = DRY[i],
+      at = (s: number) => M4(x, hAt(x, z) - 0.05, z, 0, i * 1.7, 0, s);
+    dryM.setMatrixAt(i, at(dryUp(i) ? 1 : 0));
+    dryStumpM.setMatrixAt(i, at(dryUp(i) ? 0 : 0.8));
+  };
 const hits: Record<number, number> = {};
 DRY.forEach((p, i) =>
   it(
@@ -618,23 +625,4 @@ it(
       [['Войти', () => ending('narrow')], ['Вернуться вниз, там меня ждут']],
     );
   },
-);
-it(
-  190,
-  -141,
-  8,
-  () => 'Широкие врата',
-  () =>
-    say(
-      'Широкие врата',
-      'Музыка, огни, запах карамели. Привратник улыбается: «С мешком? Конечно, с мешком! У нас все с мешками. Ничего менять не надо. Никогда».',
-      [
-        ['Войти', () => ending('wide')],
-        [
-          'Повернуть назад',
-          () =>
-            S.stones.length && S.d.turn === undefined && ((S.d.turn = 1), good('turn', 'Шаг назад от широких врат', 4)),
-        ],
-      ],
-    ),
 );

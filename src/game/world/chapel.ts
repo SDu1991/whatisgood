@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { PI, sg } from '../core/math';
 import { sc } from '../core/render';
+import { matB } from '../core/solid';
 import { GB, V3 } from '../core/shapes';
 import { S } from '../state';
 import { winM } from './buildings';
@@ -22,7 +23,7 @@ const layer = (f: (b: GB, lit: GB) => void) => {
   const lit = new GB().at(X, Y, Z, -PI / 2);
   f(b, lit);
   const g = new T.Group();
-  g.add(b.mesh());
+  g.add(b.mesh(true, matB));
   if (lit.q.length) g.add(lit.mesh(false, winM));
   sc.add(g);
   return g;
