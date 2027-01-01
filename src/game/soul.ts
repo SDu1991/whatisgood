@@ -7,6 +7,13 @@ import { cap, filled, gift, S, save, type Outcome } from './state';
 import { hud, toast } from './store';
 import { later, say } from './talk';
 
+/** Чьё сердце теплеет от малого дела. */
+const WARMS: Record<string, string> = { water: 'tek', alms: 'laz', talk: 'laz', word: 'ann', luk: 'luk', sheep: 'gri' };
+/** Отношение жителя меняется понемногу: от −6 до 3. */
+export const bond = (id: string, n: number) => {
+  S.rel[id] = clamp((S.rel[id] ?? 0) + n, -6, 3);
+};
+
 /** id нужен, чтобы одно и то же малое дело светило всё слабее в течение дня. */
 export function good(id: string, text: string, n: number) {
   const c = (S.d['g_' + id] = (S.d['g_' + id] ?? 0) + 1);
@@ -14,6 +21,7 @@ export function good(id: string, text: string, n: number) {
   if (n <= 3 && gift('ter')) k += 1;
   S.grace = clamp(S.grace + k, 0, 100);
   S.good++;
+  if (WARMS[id] && c === 1) bond(WARMS[id], 1);
   S.log.push({ d: S.day, g: 1, t: text });
   if (c < 4) {
     toast(text, 'good');
@@ -66,6 +74,7 @@ export const setq = (id: string, v: number) => {
 };
 export const res = (id: string, v: Outcome) => {
   S.r[id] = v;
+  S.rd[id] = S.day;
   hud();
   save();
 };

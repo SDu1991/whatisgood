@@ -16,21 +16,8 @@ import { birdsUp, hareOff } from './animals';
 import { confess } from './confession';
 import { sleep } from './day';
 import { ending } from './endings';
+import { it } from './spots';
 
-export interface Place {
-  x: number;
-  z: number;
-  /** Радиус, с которого доступно действие. */
-  r: number;
-  /** Надпись на кнопке, null: сейчас делать нечего. */
-  label: () => string | null;
-  act: () => unknown;
-  /** Уступает другим местам рядом. */
-  low?: boolean;
-}
-export const PLACES: Place[] = [];
-const it = (x: number, z: number, r: number, label: () => string | null, act: () => unknown, low = false) =>
-  PLACES.push({ x, z, r, label, act, low });
 it(
   -19.3,
   17.4,
@@ -52,7 +39,7 @@ it(
     else if (!P.carry) {
       P.carry = 'water';
       SFX.pick();
-      toast('Ведро полное. Баба Тёкла живёт в доме с красной крышей');
+      toast('Ведро полное. Можно отнести бабе Тёкле, в дом с красной крышей, или полить грядки у дома');
     }
   },
 );
@@ -129,8 +116,12 @@ it(
   GROT[0],
   GROT[1] + 2,
   3.4,
-  () => 'Грот Марии: розарий',
-  () => prayers(1),
+  () => (P.carry === 'flowers' ? 'Оставить цветы Марии' : 'Грот Марии: розарий'),
+  () => {
+    if (P.carry !== 'flowers') return prayers(1);
+    P.carry = null;
+    good('bouquet', 'Цветы из сада для Марии', 3);
+  },
 );
 it(
   28.5,

@@ -25,6 +25,29 @@ export interface Lost {
   g: number;
 }
 type Marks = Record<string, number>;
+export type Crop = 'carrot' | 'pumpkin' | 'straw';
+export interface Bed {
+  k: Crop;
+  /** Сколько ночей росло. */
+  n: number;
+  /** На сколько ночей хватит воды. */
+  wet: number;
+}
+export interface ChapelSave {
+  /** Сколько частей построено, от 0 до 4. */
+  s: number;
+  stone: number;
+  wood: number;
+  coin: number;
+  /** Прощённые на исповеди камни, которые ещё не легли в стену. */
+  free: number;
+  /** Кто уже помог. */
+  by: Marks;
+  /** Кто сегодня на стройке. */
+  crew: string[];
+  /** Кому посвящена. */
+  name: string;
+}
 export interface Save {
   v: 1;
   name: string;
@@ -73,6 +96,28 @@ export interface Save {
   pn?: number;
   gave?: number;
   brd?: number;
+  /** Двор: что построено. */
+  house: Marks;
+  /** Крыша и ставни, если дом перекрашен. */
+  paint: [number, number] | null;
+  beds: (Bed | null)[];
+  /** Сколько раз за столом сидели гости. */
+  feasts: number;
+  /** День, когда последний раз стучали ночью. */
+  knock: number;
+  /** Мелкое добро и мелкие обиды: id жителя. */
+  rel: Marks;
+  /** День, когда закончилась история. */
+  rd: Marks;
+  /** Кто уже отблагодарил. */
+  gifts: Marks;
+  /** Кто ждёт сегодня у калитки. */
+  visit: string | null;
+  /** Кто сидит сегодня за столом. */
+  guests: string[];
+  ch: ChapelSave;
+  /** Когда собраны кучи камней. */
+  rocks: Marks;
   fin0?: number;
   fin1?: number;
 }
@@ -111,6 +156,18 @@ export const DEF = (): Save => ({
   flag: {},
   mute: 0,
   sid: 1,
+  house: {},
+  paint: null,
+  beds: [null, null, null, null, null, null],
+  feasts: 0,
+  knock: 0,
+  rel: {},
+  rd: {},
+  gifts: {},
+  visit: null,
+  guests: [],
+  ch: { s: 0, stone: 0, wood: 0, coin: 0, free: 0, by: {}, crew: [], name: '' },
+  rocks: {},
 });
 /** Всё, что сохраняется между заходами. */
 export const S: Save = DEF();
@@ -119,7 +176,7 @@ export function resetState(next: Partial<Save> = {}) {
   Object.assign(S, DEF(), next);
 }
 
-export type Carry = 'water' | 'sack' | 'pies';
+export type Carry = 'water' | 'sack' | 'pies' | 'flowers';
 /** Герой прямо сейчас. */
 export const P = {
   x: -14,
@@ -196,7 +253,7 @@ export const burden = () => S.stones.reduce((a, s) => a + s.w, 0);
 export const soul = () => clamp(Math.round(S.grace - burden()), -100, 100);
 /** Помощь святого действует, пока на душе не темно. */
 export const gift = (id: string) => !!S.saints[id] && soul() >= 0;
-export const cap = () => (S.up.basket ? 24 : 12) + (gift('jos') ? 10 : 0);
+export const cap = () => (S.up.basket ? 24 : 12) + (S.up.bag ? 4 : 0) + (gift('jos') ? 10 : 0);
 export const filled = () => Object.values(S.inv).reduce((a, b) => a + (b ?? 0), 0);
 export const has = (k: Good, n = 1) => (S.inv[k] ?? 0) >= n;
 export const q = (id: string) => S.q[id] ?? 0;

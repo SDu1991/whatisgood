@@ -1,8 +1,12 @@
 /** Список дел: что показать в журнале, на карте и в подсказке. */
 import { gift, P, q, S } from '../state';
-import { GROT } from '../world/layout';
+import { bedOpen, NIGHTS, SIGN } from '../world/homestead';
+import { CHAPEL, GROT } from '../world/layout';
+import { stage } from './chapel';
 import { following } from './followers';
+import { visitor } from './memory';
 import { who } from './people';
+import { spotOf } from './presence';
 
 type Spot = { x: number; z: number } | null | undefined;
 export interface Task {
@@ -13,6 +17,8 @@ export interface Task {
   done?: boolean;
 }
 const at = (id: string): Spot => {
+  const spot = spotOf(id);
+  if (spot) return { x: spot.x, z: spot.z };
   const n = who(id);
   return { x: n.hx, z: n.hz };
 };
@@ -20,6 +26,8 @@ export function questList() {
   const L: Task[] = [],
     Q = (n: string, t: string, p?: Spot, done = false) => L.push({ n, t, ...(p || {}), done });
   const r = S.r;
+  const guest = visitor();
+  if (guest) Q('Гость у калитки', who(guest).name + ' ждёт тебя у дома.', at(guest));
   if (S.pen)
     Q(
       'Епитимья',
@@ -131,6 +139,35 @@ export function questList() {
     else if (!r.rob) Q('Лесная тропа', 'Говорят, на развилке в лесу неспокойно.', { x: -104, z: 36 });
     else if (S.stones.length) Q('Тяжёлый мешок', 'Камни снимает только исповедь. Храм на холме.', at('pet'));
     else Q('Узкий путь', 'Тропа за храмом ведёт на гору, к узким вратам.', { x: 0, z: -194 });
+  }
+  // дела без срока: дом и часовня
+  if (S.flag.beads) {
+    const empty = S.beds.some((b, i) => !b && bedOpen(i));
+    const ripe = S.beds.some((b) => b && b.n >= NIGHTS[b.k]);
+    const dry = S.beds.some((b) => b && b.wet <= 0 && b.n < NIGHTS[b.k]);
+    Q(
+      'Дом и сад',
+      ripe
+        ? 'На грядках созрел урожай.'
+        : dry
+          ? 'Грядкам нужна вода из колодца.'
+          : empty
+            ? 'За дедушкиным домом пустые грядки. Посади что-нибудь.'
+            : !S.house.table
+              ? 'Загляни к табличке у дома: двор можно обустроить.'
+              : 'Накрой стол и позови кого-нибудь.',
+      { x: SIGN[0], z: SIGN[1] },
+    );
+    const now = stage();
+    if (now)
+      Q(
+        'Часовня на лугу',
+        S.seen.chapel
+          ? 'Сейчас строим: ' + now.name.toLowerCase() + '.'
+          : 'По дороге к рыбакам стоят развалины. Сходи посмотри.',
+        { x: CHAPEL[0] - 6, z: CHAPEL[1] },
+      );
+    else Q(S.ch.name, 'Построена вместе.', null, true);
   }
   const nm: Record<string, string> = {
     med: 'Отвар для Тимки',

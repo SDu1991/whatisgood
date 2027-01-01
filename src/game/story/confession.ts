@@ -71,6 +71,7 @@ export function confess() {
       S.stones = S.stones.filter((s) => answers.get(s.i) !== 'admit');
       heavier();
       S.conf++;
+      S.ch.free += admitted.length;
       S.pen = { ...penance };
       S.grace = clamp(S.grace + 6, 0, 100);
       S.log.push({ d: S.day, g: 1, t: 'Исповедь' });
@@ -84,7 +85,14 @@ export function confess() {
         [
           'Благодарение Богу',
           () =>
-            toast(S.stones.length ? 'Стало легче. Что-то ещё лежит на дне.' : 'Мешок пуст. Как легко идти!', 'good'),
+            toast(
+              S.ch.s === 0 && S.seen.chapel
+                ? 'Камни сложены у храма. Из них можно строить часовню.'
+                : S.stones.length
+                  ? 'Стало легче. Что-то ещё лежит на дне.'
+                  : 'Мешок пуст. Как легко идти!',
+              'good',
+            ),
         ],
       ]);
     };

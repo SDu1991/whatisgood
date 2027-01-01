@@ -7,7 +7,7 @@ import { coarse, sc } from '../core/render';
 import { GB, M4, V3 } from '../core/shapes';
 import { SAINTS } from '../data';
 import { FLW } from './kit';
-import { circ, FLAT, GROT, hAt, inCh, roadD } from './layout';
+import { bare, circ, FLAT, GROT, hAt, inCh, roadD, YARD } from './layout';
 
 // q=1: подробная модель, q=0: та же форма издалека
 const crown = (b: GB, L: number[][], q: number, cc: number[], y0: number, y1: number, s = V3(1, 1, 1), k = 0.32) =>
@@ -281,6 +281,7 @@ const okT = (x: number, z: number) => {
     (z < -190 && Math.abs(x) < 30)
   )
     return false;
+  if (x > YARD[0] - 3 && x < YARD[2] + 3 && z > YARD[1] - 2 && z < YARD[3] + 3) return false;
   for (const s of SAINTS) if (Math.hypot(x - s.x, z - s.z) < 5) return false;
   for (const d of DRY) if (Math.hypot(x - d[0], z - d[1]) < 4) return false;
   return Math.hypot(x + 118, z - 62) > 10 && Math.hypot(x + 44, z - 30) > 16 && Math.hypot(x + 100, z + 58) > 7;
@@ -324,7 +325,7 @@ for (const [x, z] of [
   [34, -8],
   [-34, -20],
   [14, 36],
-  [-18, 34],
+  [-24, 39],
 ])
   treeP.lime.push([x, z]);
 const iM = (
@@ -527,6 +528,7 @@ export function grassAt(px: number, pz: number) {
           h < -0.1 ||
           roadD(x, z) < 0.6 ||
           inCh(x, z) ||
+          bare(x, z) ||
           Math.hypot(x, z) < 13 ||
           Math.hypot(x - 150, z + 5) < 12 ||
           (x > 44 && x < 84 && z > 14 && z < 62) ||

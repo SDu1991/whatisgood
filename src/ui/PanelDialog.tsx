@@ -3,7 +3,9 @@ import { Box, Dialog, IconButton, Tab, Tabs, Typography } from '@mui/material';
 import Close from '@mui/icons-material/Close';
 import { useUi, type Panel } from '../game/store';
 import { closePanel } from '../game/talk';
-import { Conscience, Deeds, Saints, Thoughts } from './Journal';
+import { ChapelWork } from './ChapelWork';
+import { Furnish, PaintHome } from './HomeYard';
+import { Conscience, Deeds, People, Saints, Thoughts } from './Journal';
 import { MapView } from './MapView';
 import { Buy, Sell } from './Market';
 import { Prayers } from './Prayers';
@@ -17,6 +19,7 @@ function content(p: Panel): { title: string; tab: number; tabs: [string, ReactNo
         tab: p.tab,
         tabs: [
           ['Дела', <Deeds />],
+          ['Люди', <People />],
           ['Совесть', <Conscience />],
           ['Святые', <Saints />],
           ['Мысли', <Thoughts />],
@@ -40,6 +43,17 @@ function content(p: Panel): { title: string; tab: number; tabs: [string, ReactNo
           ['Купить', <Buy />],
         ],
       };
+    case 'home':
+      return {
+        title: 'Дом и сад',
+        tab: p.tab,
+        tabs: [
+          ['Обустроить', <Furnish />],
+          ['Покрасить', <PaintHome />],
+        ],
+      };
+    case 'chapel':
+      return { title: 'Часовня на лугу', tab: 0, tabs: [['Стройка', <ChapelWork />]] };
     case 'map':
       return { title: 'Карта', tab: 0, tabs: [['Карта', <MapView />]] };
   }
@@ -93,7 +107,8 @@ export function PanelDialog() {
         backdrop: { sx: { bgcolor: 'rgba(90,110,150,.38)' } },
       }}
     >
-      <PanelBody panel={panel} />
+      {/* у каждого окна свои вкладки, поэтому состояние не переносим */}
+      <PanelBody key={JSON.stringify(panel)} panel={panel} />
     </Dialog>
   );
 }

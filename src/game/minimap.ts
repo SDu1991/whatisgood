@@ -2,7 +2,7 @@
 import { PI } from './core/math';
 import { P } from './state';
 import { quest } from './story/quests';
-import { villagers } from './story/villagers';
+import { hurt, villagers } from './story/villagers';
 import { HALF } from './world/layout';
 import { mapC } from './world/ground';
 import { view } from './hero';
@@ -27,7 +27,8 @@ export function drawMini() {
     x.fill();
   };
   for (const n of villagers)
-    if (n.model.visible) dot(n.x, n.z, n.badge.visible ? '#ffcf4a' : '#fff', n.badge.visible ? 7 : 4);
+    if (n.model.visible)
+      dot(n.x, n.z, hurt(n) ? '#a58cc4' : n.badge.visible ? '#ffcf4a' : '#fff', n.badge.visible ? 7 : 4);
   dot(0, -72, '#fff', 7);
   const q = quest();
   if (q.x !== undefined && q.z !== undefined) {

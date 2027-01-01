@@ -8,7 +8,7 @@ import { hud, toast } from '../store';
 import { gain, good, sin } from '../soul';
 import { say } from '../talk';
 import { BEAST } from '../world/creatures';
-import { gy, hAt, inNave, solid } from '../world/layout';
+import { CHAPEL, gy, hAt, inNave, solid } from '../world/layout';
 
 const model = BEAST.raven();
 model.visible = false;
@@ -17,6 +17,8 @@ sc.add(model);
 export function ravenTick(dt: number) {
   const r = RT.raven;
   if (!r) {
+    // у освящённой часовни ворон не садится
+    if (S.ch.s > 3 && Math.hypot(P.x - CHAPEL[0], P.z - CHAPEL[1]) < 45) return;
     RT.ravenIn -= dt;
     if (RT.ravenIn < 0 && !P.lock && !inNave(P.x, P.z) && !P.ride && S.flag.beads) {
       const a = P.yaw + rr(-0.5, 0.5);

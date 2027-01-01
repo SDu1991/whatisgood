@@ -13,6 +13,18 @@ export function Ending({ kind }: { kind: 'narrow' | 'wide' }) {
     const how = s.r[k];
     return how ? [{ k, title: FIN[k][0], text: FIN[k][COLUMN[how]] }] : [];
   });
+  if (s.ch.s > 3)
+    cards.push({
+      k: 'chapel',
+      title: s.ch.name,
+      text: 'Дверь там не запирают. Каждый, кто заходит, узнаёт в стене свой камень.',
+    });
+  if (s.feasts)
+    cards.push({
+      k: 'home',
+      title: 'Дом у площади',
+      text: 'За большим столом всегда ставят одну лишнюю тарелку. Она ни разу не осталась пустой.',
+    });
   const people = cards.length > 0 && (
     <Grid>
       {cards.map((c) => (

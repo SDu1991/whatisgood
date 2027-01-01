@@ -10,6 +10,7 @@ import { toast } from './store';
 import { donkey } from './story/animals';
 import { turn, villagers } from './story/villagers';
 import { part, person, trotAnim, walkAnim, type Model, type Rig } from './world/creatures';
+import { FLW } from './world/kit';
 import { deckAt, gy, inNave, LIM, push } from './world/layout';
 
 /** Ввод: клавиши и экранный джойстик. */
@@ -110,6 +111,29 @@ export function buildHero() {
     sack: part((b) => {
       b.blob(0.36, 0, 0.85, 0.45, 0xfaf0da, { s: V3(1.2, 0.8, 0.8), a: 0.06, sd: 2 });
       b.ball(0.1, 0.44, 0.88, 0.45, 0xf0e2c4, V3(1, 0.8, 0.9), 3);
+    }),
+    flowers: part((b) => {
+      b.lathe(
+        [
+          [0.03, 0],
+          [0.05, 0.1],
+          [0.16, 0.3],
+          [0.2, 0.34],
+        ],
+        0,
+        0.72,
+        0.42,
+        0xfff4e0,
+        { n: 20, rx: 0.35 },
+      );
+      for (let i = 0; i < 11; i++)
+        b.flower(
+          Math.cos(i * 2.4) * 0.055 * Math.sqrt(i),
+          1.06 + (i % 3) * 0.03,
+          0.55 + Math.sin(i * 2.4) * 0.045 * Math.sqrt(i),
+          FLW[i % 4],
+          2.1,
+        );
     }),
     pies: part((b) => {
       b.box(0.62, 0.06, 0.42, 0, 0.78, 0.45, 0xb98a5c, 0, 0, 0, 0.02, 0.02);
@@ -250,5 +274,5 @@ export function poseHero(dt: number) {
   haloM.opacity = clamp((soul() - 30) / 55, 0, 0.95);
   halo.visible = haloM.opacity > 0.02;
   halo.rotation.z = Math.sin(RT.time) * 0.05;
-  for (const c of ['water', 'sack', 'pies'] as const) carry[c].visible = P.carry === c;
+  for (const c of ['water', 'sack', 'pies', 'flowers'] as const) carry[c].visible = P.carry === c;
 }

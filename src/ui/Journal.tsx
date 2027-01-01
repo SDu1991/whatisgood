@@ -2,6 +2,7 @@ import { Button, Stack, Typography } from '@mui/material';
 import { SAINTS, VICE } from '../game/data';
 import { callDonkey } from '../game/hero';
 import { stonesText } from '../game/state';
+import { standings } from '../game/story/memory';
 import { questList } from '../game/story/quests';
 import { closePanel } from '../game/talk';
 import { zoneOf } from '../game/world/layout';
@@ -103,6 +104,29 @@ export function Saints() {
             </Info>
           ),
         )}
+      </Grid>
+    </Stack>
+  );
+}
+
+export function People() {
+  useSave();
+  const list = standings();
+  return (
+    <Stack sx={{ gap: 1.75 }}>
+      <Typography>
+        Жители помнят, как ты с ними поступаешь. Друзья приходят помочь. Обиженные закрывают дверь, пока не попросишь
+        прощения.
+      </Typography>
+      <Grid>
+        {list.map((p) => (
+          <Info key={p.id} title={p.name} tone={p.value < 0 ? 'sin' : 'plain'}>
+            <Note>
+              <b>{p.label}</b>
+            </Note>
+            <Note>{p.text}</Note>
+          </Info>
+        ))}
       </Grid>
     </Stack>
   );

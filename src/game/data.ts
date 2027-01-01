@@ -177,7 +177,7 @@ export const UPS = [
     txt: 'Возит быстро, думает медленно. Позвать: O или кнопка в журнале.',
   },
 ];
-export type Good = 'wheat' | 'wood' | 'mush' | 'fish' | 'apple' | 'bread';
+export type Good = 'wheat' | 'wood' | 'mush' | 'fish' | 'apple' | 'bread' | 'veg' | 'straw' | 'honey' | 'stone';
 export const GOODS: Record<Good, [string, number]> = {
   wheat: ['Пшеница', 2],
   wood: ['Дрова', 3],
@@ -185,6 +185,10 @@ export const GOODS: Record<Good, [string, number]> = {
   fish: ['Рыба', 4],
   apple: ['Яблоки', 3],
   bread: ['Хлеб', 2],
+  veg: ['Овощи', 3],
+  straw: ['Клубника', 4],
+  honey: ['Мёд', 8],
+  stone: ['Камни для стройки', 1],
 };
 export type Vice = 'pride' | 'greed' | 'lust' | 'envy' | 'glut' | 'wrath' | 'sloth' | 'lie' | 'theft' | 'cruel';
 export const VICE: Record<Vice, string> = {
@@ -302,4 +306,8 @@ export const VERSE = {
   gateR: 'Мф 7:13–14',
   come: 'Придите ко Мне все труждающиеся и обремененные, и Я успокою вас.',
   comeR: 'Мф 11:28',
+  guest: 'ибо алкал Я, и вы дали Мне есть; жаждал, и вы напоили Меня; был странником, и вы приняли Меня.',
+  guestR: 'Мф 25:35',
+  feast: 'Но, когда делаешь пир, зови нищих, увечных, хромых, слепых, и блажен будешь.',
+  feastR: 'Лк 14:13–14',
 };

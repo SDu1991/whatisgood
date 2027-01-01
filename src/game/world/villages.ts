@@ -3,7 +3,10 @@ import { lerp, PI, RJ, sg, ss } from '../core/math';
 import { C } from '../core/paint';
 import { M4, normals, TILE_G, V3 } from '../core/shapes';
 import { B, FLW, W } from './kit';
-import { circ, hAt, obb, WY } from './layout';
+import { circ, hAt, obb, WY, type Collider } from './layout';
+
+const B0 = B;
+const W0 = W;
 
 interface House {
   w?: number;
@@ -13,7 +16,7 @@ interface House {
   r?: number;
   s?: number;
 }
-function house(x: number, z: number, ry: number, o: House = {}) {
+export function house(x: number, z: number, ry: number, o: House = {}, B = B0, W = W0) {
   const w = o.w || 7,
     d = o.d || 6,
     h = o.h || 3.1,
@@ -90,7 +93,6 @@ function house(x: number, z: number, ry: number, o: House = {}) {
     }
   }
   B.m = W.m = null;
-  obb(x, z, w + 0.4, d + 0.4, ry, h + 3);
 }
 export const Hs: [number, number, number, House][] = [
   [-22, 20, 2.4, { r: 0x5fa3ab, s: 0xe0798a }],
@@ -109,8 +111,14 @@ export const Hs: [number, number, number, House][] = [
   [-8, 93, 0.1, { r: 0x5fa3ab, w: 6, d: 5, c: 0xfaf1e2 }],
   [-172, -40, 0.5, { w: 4.6, d: 4.4, h: 2.5, r: 0x93a068, c: 0xcfb08a }],
 ];
-Hs.forEach((h) => house(...h));
-function fence(pts: number[][], c = 0xc79f72) {
+Hs.forEach((h, i) => {
+  // первый дом принадлежит герою: его можно перекрасить, поэтому он строится отдельно
+  if (i) house(...h);
+  const { w = 7, d = 6, h: high = 3.1 } = h[3];
+  obb(h[0], h[1], w + 0.4, d + 0.4, h[2], high + 3);
+});
+export function fence(pts: number[][], c = 0xc79f72, B = B0) {
+  const walls: Collider[] = [];
   for (let i = 0; i < pts.length - 1; i++) {
     const [a, b] = [pts[i], pts[i + 1]],
       l = Math.hypot(b[0] - a[0], b[1] - a[1]),
@@ -138,8 +146,11 @@ function fence(pts: number[][], c = 0xc79f72) {
         );
       B.m = null;
     }
-    obb((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0.3, l, an, 1).thin = 1;
+    const wall = obb((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0.3, l, an, 1);
+    wall.thin = 1;
+    walls.push(wall);
   }
+  return walls;
 }
 {
   // площадь Липовки: колодец

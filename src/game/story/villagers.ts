@@ -7,7 +7,9 @@ import { GB } from '../core/shapes';
 import { P, RT } from '../state';
 import { person, walkAnim, type Model, type Rig } from '../world/creatures';
 import { gy, push } from '../world/layout';
+import { friend, grudge, visitor } from './memory';
 import { PEOPLE, type Person } from './people';
+import { spotOf } from './presence';
 
 interface Villager extends Person {
   model: Model<Rig>;
@@ -18,6 +20,8 @@ interface Villager extends Person {
   wait: number;
   yaw: number;
   ph: number;
+  /** Сегодня не у себя. */
+  away: boolean;
 }
 const badgeG = (() => {
   const b = new GB();
@@ -39,6 +43,9 @@ const badgeG = (() => {
   return b.geo();
 })();
 const badgeM = paint({ emissive: 0x7a5a10, roughness: 0.3 });
+/** Значок обиды: тот же, но серо-лиловый. */
+const hurtM = paint({ vertexColors: false, color: 0x9a86b4, emissive: 0x3a2a50, roughness: 0.4 });
+export const hurt = (n: { badge: T.Mesh }) => n.badge.material === hurtM;
 /** Поворот от a к b по короткой дуге. */
 export const turn = (a: number, b: number) => {
   let d = (b - a) % (2 * PI);
@@ -51,17 +58,38 @@ export const villagers = PEOPLE.map((p) => {
   const badge = new T.Mesh(badgeG, badgeM);
   model.add(badge);
   sc.add(model);
-  return Object.assign(p, { model, badge, tx: p.x, tz: p.z, wait: rr(1, 5), yaw: p.ry, ph: 0 }) as Villager;
+  return Object.assign(p, {
+    model,
+    badge,
+    tx: p.x,
+    tz: p.z,
+    wait: rr(1, 5),
+    yaw: p.ry,
+    ph: 0,
+    away: false,
+  }) as Villager;
 });
 
 export function villagersTick(dt: number) {
   const time = RT.time;
   for (const n of villagers) {
+    const spot = spotOf(n.id);
+    if (spot) {
+      n.x = n.tx = spot.x;
+      n.z = n.tz = spot.z;
+      if (!n.away) n.yaw = spot.ry;
+      n.away = true;
+    } else if (n.away) {
+      n.away = false;
+      n.x = n.tx = n.hx;
+      n.z = n.tz = n.hz;
+    }
     const d = Math.hypot(P.x - n.x, P.z - n.z);
     n.model.visible = (!n.when || !!n.when()) && d < 95;
     if (!n.model.visible) continue;
     let walking = false;
-    if (n.wander && !P.lock) {
+    const cold = grudge(n.id);
+    if (n.wander && !P.lock && !spot) {
       n.wait -= dt;
       if (n.wait < 0) {
         n.wait = rr(3, 9);
@@ -83,19 +111,30 @@ export function villagersTick(dt: number) {
       }
     }
     if (!walking) {
-      const look = d < 5 ? Math.atan2(P.x - n.x, P.z - n.z) : n.wander ? n.yaw : n.ry;
+      const toHero = Math.atan2(P.x - n.x, P.z - n.z);
+      const look = spot?.sit ? spot.ry : d < 5 ? toHero + (cold ? PI : 0) : spot ? spot.ry : n.wander ? n.yaw : n.ry;
       n.yaw += turn(n.yaw, look) * Math.min(1, dt * 4);
     }
     n.model.position.set(n.x, gy(n.x, n.z), n.z);
     n.model.rotation.y = n.yaw;
     walkAnim(n.model, walking ? n.ph : 0, walking ? 1 : 0);
     if (!walking) {
-      const { body, head, aR } = n.model.parts;
+      const { body, head, aL, aR, lL, lR } = n.model.parts;
       body.rotation.z = Math.sin(time * 1.3 + n.hx) * 0.015;
       head.rotation.z = Math.sin(time * 0.8 + n.hz) * 0.05;
-      if (d < 4) aR.rotation.x = -0.3 - Math.sin(time * 2.5) * 0.18;
+      if (cold) head.rotation.x = d < 5 ? 0.25 : 0;
+      else if (spot?.sit) {
+        n.model.position.y -= 0.16;
+        lL.rotation.x = lR.rotation.x = -1.45;
+        aR.rotation.x = -0.9 - Math.max(0, Math.sin(time * 1.6 + n.hx)) * 0.8;
+        aL.rotation.x = -0.9;
+      }
+      // друзья машут издалека
+      else if (d > 3 && d < 10 && friend(n.id)) aR.rotation.x = -2.7 + Math.sin(time * 7) * 0.3;
+      else if (d < 4) aR.rotation.x = -0.3 - Math.sin(time * 2.5) * 0.18;
     }
-    n.badge.visible = !!n.mark?.();
+    n.badge.material = cold ? hurtM : badgeM;
+    n.badge.visible = cold || visitor() === n.id || !!n.mark?.();
     n.badge.rotation.y = time * 2;
     n.badge.position.y = lerp(2.12, 2.24, Math.sin(time * 3) * 0.5 + 0.5);
   }

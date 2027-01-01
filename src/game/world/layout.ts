@@ -80,6 +80,15 @@ const ROADS: [number, number[][]][] = [
     ],
   ],
   [
+    1.3,
+    [
+      [3.6, 44],
+      [14, 58],
+      [20, 72],
+      [27.5, 76],
+    ],
+  ],
+  [
     5.2,
     [
       [150, -5],
@@ -111,7 +120,15 @@ export const FLAT = [
   [60, -22, 16],
   [-168, -34, 14],
   [190, -145, 20],
+  [34, 76, 12],
 ];
+/** Двор героя: [x0, z0, x1, z1]. */
+export const YARD = [-19, 24.6, -6, 38.4];
+/** Часовня на лугу. */
+export const CHAPEL = [34, 76];
+/** Где не растёт трава: грядки, стол, стройка. */
+export const bare = (x: number, z: number) =>
+  (x > -18.4 && x < -6.6 && z > 29.4 && z < 37.8) || Math.hypot(x - CHAPEL[0], z - CHAPEL[1]) < 6.2;
 const riverX = (z: number) => 95 + Math.sin(z * 0.02) * 10,
   CH = [0, -72];
 export const zoneOf = (x: number, z: number) =>
@@ -125,15 +142,17 @@ export const zoneOf = (x: number, z: number) =>
           ? 'Заречье'
           : Math.hypot(x + 8, z - 108) < 30
             ? 'Рыбачье'
-            : Math.hypot(x - 5, z - 172) < 54
-              ? 'Озеро'
-              : x > 142 && z < -40
-                ? 'Широкая дорога'
-                : x < -58
-                  ? 'Тёмный лес'
-                  : x > 36 && x < 92
-                    ? 'Поля'
-                    : 'Луга';
+            : Math.hypot(x - CHAPEL[0], z - CHAPEL[1]) < 15
+              ? 'Часовня на лугу'
+              : Math.hypot(x - 5, z - 172) < 54
+                ? 'Озеро'
+                : x > 142 && z < -40
+                  ? 'Широкая дорога'
+                  : x < -58
+                    ? 'Тёмный лес'
+                    : x > 36 && x < 92
+                      ? 'Поля'
+                      : 'Луга';
 function hRaw(x: number, z: number) {
   let k = 1;
   for (const f of FLAT) k *= ss(f[2], f[2] + 26, Math.hypot(x - f[0], z - f[1]));

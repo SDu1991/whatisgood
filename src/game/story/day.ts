@@ -7,8 +7,13 @@ import { toast, type Option } from '../store';
 import { closePanel, later, say } from '../talk';
 import { DRY, WSET } from '../world/nature';
 import { refreshAnimals, SPOTS } from './animals';
+import { syncChapel } from '../world/chapel';
+import { syncHome } from '../world/homestead';
+import { syncRocks } from './chapel';
 import { dropFollower } from './followers';
-import { moveGav } from './people';
+import { growGarden, guestNote, nightKnock } from './home';
+import { planVisit, visitor } from './memory';
+import { moveGav, who } from './people';
 import { setDry, setWheat } from './places';
 
 export function newDay() {
@@ -20,6 +25,10 @@ export function newDay() {
   S.q.water = 0;
   if (P.carry !== 'pies') P.carry = null;
   dropFollower('sheep');
+  growGarden();
+  S.guests = [];
+  S.ch.crew = [];
+  planVisit();
   RT.rain = random() < 0.18 ? 2 : 0;
   RT.ravenIn = rr(50, 90);
   refresh();
@@ -29,6 +38,9 @@ export function refresh() {
   WSET.forEach((_, i) => setWheat(i));
   DRY.forEach((_, i) => setDry(i));
   refreshAnimals();
+  syncHome();
+  syncChapel();
+  syncRocks();
   if (S.r.rob === 'good' || S.r.rob === 'fixed') moveGav();
 }
 
@@ -50,6 +62,13 @@ const GOOD_NEWS: Record<string, string> = {
 };
 /** Утром видно, к чему привели вчерашние поступки. */
 function morning() {
+  const guest = visitor();
+  if (guest) later(() => toast(who(guest).name + ' ждёт тебя у калитки', 'good'), 1500);
+  const note = guestNote();
+  if (note) {
+    later(() => say('Утро, день ' + S.day, note, [['Встать']]), 700);
+    return;
+  }
   for (const k in S.r) {
     const bad = S.r[k] === 'bad';
     const text = (bad ? BAD_NEWS : GOOD_NEWS)[k];
@@ -62,6 +81,10 @@ function morning() {
 }
 
 export function sleep() {
+  if (!nightKnock(evening)) evening();
+}
+/** Вечерний разбор совести, потом новый день. */
+function evening() {
   const today = S.log.filter((l) => l.d === S.day);
   const list = (kind: number) =>
     [...new Set(today.filter((l) => l.g === kind).map((l) => l.t))]

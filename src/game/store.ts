@@ -19,7 +19,9 @@ export type Panel =
   | { kind: 'journal'; tab: number }
   | { kind: 'prayers'; tab: number; prayer?: string }
   | { kind: 'market'; title: string; rate: number }
-  | { kind: 'map' };
+  | { kind: 'map' }
+  | { kind: 'home'; tab: number }
+  | { kind: 'chapel' };
 export interface UiState {
   screen: 'menu' | 'play';
   /** Растёт при каждом изменении состояния игры: интерфейс перечитывает S. */

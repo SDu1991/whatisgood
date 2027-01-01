@@ -7,6 +7,12 @@ import * as hero from './game/hero';
 import * as state from './game/state';
 import * as store from './game/store';
 import * as soul from './game/soul';
+import * as chapelModel from './game/world/chapel';
+import * as homestead from './game/world/homestead';
+import * as chapel from './game/story/chapel';
+import * as home from './game/story/home';
+import * as memory from './game/story/memory';
+import * as presence from './game/story/presence';
 import * as animals from './game/story/animals';
 import * as confession from './game/story/confession';
 import * as day from './game/story/day';
@@ -15,6 +21,8 @@ import * as endings from './game/story/endings';
 import * as followers from './game/story/followers';
 import * as people from './game/story/people';
 import * as places from './game/story/places';
+import * as villagersModule from './game/story/villagers';
+import * as spots from './game/story/spots';
 import * as quests from './game/story/quests';
 import * as talk from './game/talk';
 import * as target from './game/target';
@@ -22,6 +30,12 @@ import * as layout from './game/world/layout';
 
 Object.assign(window, {
   game: {
+    ...chapelModel,
+    ...homestead,
+    ...chapel,
+    ...home,
+    ...memory,
+    ...presence,
     ...audio,
     ...render,
     ...data,
@@ -36,8 +50,10 @@ Object.assign(window, {
     ...encounters,
     ...endings,
     ...followers,
-    ...people,
+    ...villagersModule,
     ...places,
+    ...spots,
+    ...people,
     ...quests,
     ...talk,
     ...target,

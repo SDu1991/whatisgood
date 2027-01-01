@@ -5,7 +5,8 @@ import { gain, setq, sin } from './soul';
 import { goat, GOAT, lost } from './story/animals';
 import { ravenTalk } from './story/encounters';
 import { followers } from './story/followers';
-import { PLACES } from './story/places';
+import { meet } from './story/memory';
+import { PLACES } from './story/spots';
 import { villagers } from './story/villagers';
 import { say } from './talk';
 
@@ -53,7 +54,7 @@ export function findTarget(): Target | null {
   for (const n of villagers) {
     if (!n.model.visible) continue;
     const d = to(n.x, n.z);
-    if (d < 2.7) offer(d - 1.2, n.name, n.talk);
+    if (d < 2.7) offer(d - 1.2, n.name, () => meet(n));
   }
   for (const i of PLACES) {
     const d = to(i.x, i.z);

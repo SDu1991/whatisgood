@@ -60,7 +60,7 @@ for (let i = 0; i < 5; i++) {
 const hens: T.Group[] = [];
 for (let i = 0; i < 6; i++) {
   const h = BEAST.hen();
-  put(h, -15 + Math.cos(i) * 3, 24 + Math.sin(i * 2) * 3, i * 2);
+  put(h, -11 + Math.cos(i) * 3, 18.5 + Math.sin(i * 2) * 2.4, i * 2);
   hens.push(h);
 }
 
