@@ -1,4 +1,7 @@
-/** Модели деревьев. q=1 вблизи: корни, ветки, сучки; q=0 та же форма издалека. */
+/**
+ * Модели деревьев. q=2 вблизи: корни, ветки, сучки. q=1 те же листья и ветви, но без мелочи,
+ * которой уже не разглядеть. q=0 для дальнего леса в дымке.
+ */
 import * as T from 'three';
 import { Plant, trunk } from '../core/foliage';
 import { lerp, mul, PI } from '../core/math';
@@ -30,18 +33,20 @@ interface Broad {
 function broadleaf(o: Broad, q: number, extra?: (b: Plant, R: () => number, heart: number[]) => void) {
   const R = mul(o.seed),
     b = new Plant(),
-    tr = trunk(o.h * 0.86, o.bend, o.r, o.r * 0.16, R, q ? 11 : 4),
+    // мелочь издалека не рисуем, но случайные числа тратим те же, чтобы крона совпала лист в лист
+    fine = q > 1 ? b : new Plant(),
+    tr = trunk(o.h * 0.86, o.bend, o.r, o.r * 0.16, R, [4, 7, 11][q]),
     heart = [0, lerp(o.from, o.h, 0.5), 0, Math.max(o.reach, (o.h - o.from) * 0.5) * 1.05],
     leaf = new T.Color(),
     tip: [P3, T.Vector3, number][] = [];
   b.limb(tr.pts, tr.rad, {
-    n: q ? 14 : 5,
+    n: [5, 8, 14][q],
     bark: o.bark,
     flare: q ? [0.85, 5] : undefined,
     tint: o.tint ?? 1,
     ao: [1, 0.7],
   });
-  if (q) b.roots(o.r, o.roots ?? 6, R, o.bark, o.r * 2.4);
+  fine.roots(o.r, o.roots ?? 6, R, o.bark, o.r * 2.4);
   for (let k = 0; k < o.arms; k++) {
     const t = (k + 0.35) / o.arms,
       y = lerp(o.from, o.h * 0.84, t),
@@ -61,7 +66,7 @@ function broadleaf(o: Broad, q: number, extra?: (b: Plant, R: () => number, hear
       w = o.r * lerp(0.42, 0.16, t);
     if (q)
       b.limb([pt(0), pt(0.3, j1 * 0.3), pt(0.65, j1), pt(1, j1 * 0.7)], [w, w * 0.72, w * 0.42, w * 0.12], {
-        n: 6,
+        n: q > 1 ? 6 : 3,
         bark: o.bark,
         ao: [0.8, 0.6],
         tint: o.tint ?? 1,
@@ -76,7 +81,7 @@ function broadleaf(o: Broad, q: number, extra?: (b: Plant, R: () => number, hear
         l = L * (0.5 - m * 0.06),
         v = up * 0.6 + 0.25 + R() * 0.3,
         end: P3 = [c[0] + Math.cos(g) * l, c[1] + Math.sin(v) * l - sag * 0.3, c[2] + Math.sin(g) * l];
-      if (q)
+      if (q > 1)
         b.limb(
           [c, [lerp(c[0], end[0], 0.5), lerp(c[1], end[1], 0.62), lerp(c[2], end[2], 0.5)], end],
           [w * 0.34, w * 0.2, w * 0.06],
@@ -98,12 +103,11 @@ function broadleaf(o: Broad, q: number, extra?: (b: Plant, R: () => number, hear
       V3(Math.cos(k * 1.57) * 0.5, 1, Math.sin(k * 1.57) * 0.5),
       1,
     ]);
-  const n = q ? o.cards : Math.round(o.cards * 0.22),
-    grow = q ? 1 : 1.9;
-  for (let i = 0; i < n; i++) {
-    const [p, d, z] = tip[q ? i % tip.length : Math.floor((i * tip.length) / n)],
+  const grow = q ? 1 : 1.38;
+  for (let i = 0; i < o.cards; i++) {
+    const [p, d, z] = tip[i % tip.length],
       s = o.size * z * (0.8 + R() * 0.45) * grow,
-      e = q ? 0.55 : 0.3,
+      e = 0.55,
       dir = V3(
         d.x + (R() - 0.5) * 1.5,
         d.y + (R() - 0.5) * 1.1 - (o.droop ?? 0) * 0.8,
@@ -112,25 +116,26 @@ function broadleaf(o: Broad, q: number, extra?: (b: Plant, R: () => number, hear
       at = V3(p[0] + (R() - 0.5) * e, p[1] + (R() - 0.5) * e, p[2] + (R() - 0.5) * e).addScaledVector(dir, -s * 0.38),
       k = 0.86 + R() * 0.28;
     leaf.setRGB(k * (0.94 + R() * 0.14), k, k * (0.88 + R() * 0.14));
-    b.card(at, dir, s, s, o.cell, { roll: R() * 6.3, heart, tint: leaf, seg: q ? 2 : 1, droop: q ? 0.12 : 0 });
+    const roll = R() * 6.3;
+    if (q || i % 2 === 0)
+      b.card(at, dir, s, s, o.cell, { roll, heart, tint: leaf, seg: q > 1 ? 2 : 1, droop: q ? 0.12 : 0 });
   }
-  if (q)
-    // сухие сучки под кроной
-    for (let k = 0; k < (o.snags ?? 4); k++) {
-      const y = lerp(1.5, o.from, R()),
-        a = R() * 6.3,
-        s = tr.at(y),
-        l = 0.25 + R() * 0.7;
-      b.limb(
-        [
-          s,
-          [s[0] + Math.cos(a) * l * 0.6, y + l * 0.16, s[2] + Math.sin(a) * l * 0.6],
-          [s[0] + Math.cos(a + 0.3) * l, y + l * 0.1, s[2] + Math.sin(a + 0.3) * l],
-        ],
-        [0.05, 0.035, 0.012],
-        { n: 4, bark: o.bark },
-      );
-    }
+  // сухие сучки под кроной
+  for (let k = 0; k < (o.snags ?? 4); k++) {
+    const y = lerp(1.5, o.from, R()),
+      a = R() * 6.3,
+      s = tr.at(y),
+      l = 0.25 + R() * 0.7;
+    fine.limb(
+      [
+        s,
+        [s[0] + Math.cos(a) * l * 0.6, y + l * 0.16, s[2] + Math.sin(a) * l * 0.6],
+        [s[0] + Math.cos(a + 0.3) * l, y + l * 0.1, s[2] + Math.sin(a + 0.3) * l],
+      ],
+      [0.05, 0.035, 0.012],
+      { n: 4, bark: o.bark },
+    );
+  }
   extra?.(b, R, heart);
   return b.geo();
 }
@@ -138,17 +143,22 @@ function broadleaf(o: Broad, q: number, extra?: (b: Plant, R: () => number, hear
 function conifer(seed: number, h: number, r: number, from: number, width: number, tiers: number, q: number) {
   const R = mul(seed),
     b = new Plant(),
-    tr = trunk(h * 0.97, 0.12, r, 0.03, R, q ? 9 : 3),
+    fine = q > 1 ? b : new Plant(),
+    tr = trunk(h * 0.97, 0.12, r, 0.03, R, [3, 5, 9][q]),
     col = new T.Color(),
     heart = [0, lerp(from, h, 0.3), 0, h * 0.5];
-  b.limb(tr.pts, tr.rad, { n: q ? 12 : 5, bark: BARK.pine, flare: q ? [0.7, 6] : undefined, ao: [0.95, 0.5] });
-  if (q) b.roots(r, 6, R, BARK.pine, r * 2.4);
-  const T1 = q ? tiers : Math.ceil(tiers * 0.55);
-  for (let k = 0; k < T1; k++) {
-    const t = k / (T1 - 0.2),
+  b.limb(tr.pts, tr.rad, {
+    n: [5, 7, 12][q],
+    bark: BARK.pine,
+    flare: q ? [0.7, 6] : undefined,
+    ao: [0.95, 0.5],
+  });
+  fine.roots(r, 6, R, BARK.pine, r * 2.4);
+  for (let k = 0; k < tiers; k++) {
+    const t = k / (tiers - 0.2),
       y = lerp(from, h * 0.96, Math.pow(t, 0.92)),
       L = width * Math.pow(1 - t, 0.82) * (0.9 + R() * 0.2) + 0.28,
-      n = q ? Math.round(lerp(8, 5, t)) : 5,
+      n = Math.round(lerp(8, 5, t)),
       s = tr.at(y);
     for (let i = 0; i < n; i++) {
       const a = (i / n) * 2 * PI + k * 1.1 + R() * 0.35,
@@ -157,19 +167,21 @@ function conifer(seed: number, h: number, r: number, from: number, width: number
         k2 = 0.84 + R() * 0.32;
       col.setRGB(k2, k2 * 1.02, k2 * 0.96);
       const dir = V3(Math.cos(a) * Math.cos(up), Math.sin(up), Math.sin(a) * Math.cos(up));
-      b.card(V3(s[0], y, s[2]), dir, l * (q ? 0.92 : 1.25), l * 1.08, CELL.fir, {
-        seg: q ? 3 : 1,
-        droop: lerp(0.3, 0.06, t),
-        heart: [0, y - h * 0.16, 0, l * 1.12],
-        tint: col,
-        k: lerp(0.86, 1.1, t),
-      });
+      // вдали лапы через одну, зато шире
+      if (q || (i + k) % 2 === 0)
+        b.card(V3(s[0], y, s[2]), dir, l * (q ? 0.92 : 1.5), l * 1.08, CELL.fir, {
+          seg: [1, 2, 3][q],
+          droop: lerp(0.3, 0.06, t),
+          heart: [0, y - h * 0.16, 0, l * 1.12],
+          tint: col,
+          k: lerp(0.86, 1.1, t),
+        });
       if (q && t < 0.85 && i % 2 === 0)
         // свисающие веточки под лапой
         b.card(V3(s[0] + dir.x * l * 0.2, y + 0.05, s[2] + dir.z * l * 0.2), dir, l * 0.5, l * 0.72, CELL.fir, {
           roll: PI / 2,
           droop: 0.4,
-          seg: 2,
+          seg: q,
           heart,
           tint: col,
           k: 0.72,
@@ -185,7 +197,7 @@ function conifer(seed: number, h: number, r: number, from: number, width: number
       CELL.fir,
       { roll: k * 1.05, heart },
     );
-  if (q)
+  if (q > 1)
     for (let k = 0; k < 9; k++) {
       const y = lerp(0.9, from, k / 9),
         a = k * 2.4,
@@ -345,7 +357,7 @@ export const TRG = {
           const a = k * 2.4,
             y = 2 + R() * 1.7,
             r = 1.95 - Math.abs(y - 2.8) * 0.5 + R() * 0.2;
-          b.bead(Math.cos(a) * r, y, Math.sin(a) * r, 0.11, 0.1, k % 4 ? 0xc93a26 : 0xd98a35, q ? 9 : 4);
+          b.bead(Math.cos(a) * r, y, Math.sin(a) * r, 0.11, 0.1, k % 4 ? 0xc93a26 : 0xd98a35, [4, 6, 9][q]);
         }
       },
     ),
@@ -353,9 +365,10 @@ export const TRG = {
   dry(q: number) {
     const R = mul(41),
       b = new Plant(),
-      tr = trunk(6.2, 0.5, 0.34, 0.15, R, q ? 9 : 3);
-    b.limb(tr.pts, tr.rad, { n: q ? 12 : 5, bark: BARK.dead, flare: q ? [0.8, 5] : undefined, cut: !!q });
-    if (q) b.roots(0.34, 5, R, BARK.dead, 0.9);
+      fine = q > 1 ? b : new Plant(),
+      tr = trunk(6.2, 0.5, 0.34, 0.15, R, [3, 6, 9][q]);
+    b.limb(tr.pts, tr.rad, { n: [5, 7, 12][q], bark: BARK.dead, flare: q ? [0.8, 5] : undefined, cut: !!q });
+    fine.roots(0.34, 5, R, BARK.dead, 0.9);
     for (let k = 0; k < 9; k++) {
       const y = 2 + k * 0.45,
         a = k * 2.4 + R(),
@@ -366,7 +379,7 @@ export const TRG = {
           y + l * (0.5 * e + Math.sin(e * 4 + k) * 0.08),
           s[2] + Math.sin(a + d) * l * e,
         ];
-      b.limb([p(0), p(0.5, 0.1), p(1, -0.1)], [0.09, 0.055, 0.015], { n: q ? 5 : 3, bark: BARK.dead });
+      b.limb([p(0), p(0.5, 0.1), p(1, -0.1)], [0.09, 0.055, 0.015], { n: q > 1 ? 5 : 3, bark: BARK.dead });
       if (q)
         for (const d of [0.5, -0.45]) b.limb([p(0.55, 0.1), p(0.95, d)], [0.035, 0.008], { n: 3, bark: BARK.dead });
     }

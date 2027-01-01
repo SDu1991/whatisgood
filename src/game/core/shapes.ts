@@ -165,7 +165,61 @@ function boxG(hx: number, hy: number, hz: number, r: number): Raw {
   }
   const g = { p: new Float32Array(p), n: new Float32Array(n), i: ix };
   BX.set(key, g);
+  BOXES.add(ix);
   return g;
+}
+/** Тела из колец: [колец, вершин в кольце]. Издалека хватает половины. */
+const RINGS = new WeakMap<number[], [number, number]>();
+const BOXES = new WeakSet<number[]>();
+const PLAIN = new WeakMap<number[], number[]>();
+/** Грани той же детали для взгляда с большого расстояния. */
+function plain({ i, n }: Raw) {
+  if (i === TILE.i) return TILE_FAR[1];
+  let out = PLAIN.get(i);
+  if (out) return out;
+  out = i;
+  const ring = RINGS.get(i);
+  if (BOXES.has(i)) {
+    // у ящика остаются шесть сторон, скруглённые рёбра меньше точки экрана
+    const keep: number[] = [];
+    for (let t = 0; t < i.length; t += 3) {
+      const [a, b, c] = [i[t] * 3, i[t + 1] * 3, i[t + 2] * 3];
+      const same = (q: number) => n[a] * n[q] + n[a + 1] * n[q + 1] + n[a + 2] * n[q + 2] > 0.999;
+      if (same(b) && same(c)) keep.push(i[t], i[t + 1], i[t + 2]);
+    }
+    if (keep.length) out = keep;
+  } else if (ring && ring[1] >= 6) {
+    const [M, w] = ring;
+    const rows: number[] = [];
+    for (let a = 0; a < M - 1; a += M > 4 ? 2 : 1) rows.push(a);
+    rows.push(M - 1);
+    const cols: number[] = [];
+    for (let b = 0; b < w; b += 2) cols.push(b);
+    out = [];
+    for (let r = 0; r < rows.length - 1; r++)
+      for (let c = 0; c < cols.length; c++) {
+        const [A, B] = [rows[r] * w, rows[r + 1] * w];
+        const [e, f] = [cols[c], cols[(c + 1) % cols.length]];
+        out.push(A + e, A + f, B + e, A + f, B + f, B + e);
+      }
+  }
+  PLAIN.set(i, out);
+  return out;
+}
+/** Список граней для взгляда издалека: вершины те же, граней меньше. */
+function far(q: Part[], pick: (o: Part) => number[]) {
+  let n = 0;
+  for (const o of q) n += pick(o).length;
+  const I = new Uint32Array(n);
+  let b = 0,
+    v = 0;
+  for (const o of q) {
+    const ix = pick(o);
+    for (let i = 0; i < ix.length; i++) I[b + i] = ix[i] + v;
+    b += ix.length;
+    v += o.p.length / 3;
+  }
+  return new T.BufferAttribute(I, 1);
 }
 /** Плоская глиняная черепица с закруглённым краем. */
 export const TILE: Raw = (() => {
@@ -195,6 +249,32 @@ export const TILE: Raw = (() => {
   const P = new Float32Array(p);
   return { p: P, n: normals(P, ix), i: ix };
 })();
+/** Черепица издалека: те же вершины через одну, дальше только плоскость и передний край. */
+const TILE_FAR = [
+  [
+    [0, 2, 4],
+    [0, 3, 4],
+  ],
+  [
+    [0, 4],
+    [0, 4],
+  ],
+].map(([U, V]) => {
+  const ix: number[] = [];
+  for (let i = 0; i < U.length - 1; i++) {
+    for (let j = 0; j < V.length - 1; j++) {
+      const a = V[j] * 5 + U[i],
+        b = V[j] * 5 + U[i + 1],
+        c = V[j + 1] * 5 + U[i],
+        d = V[j + 1] * 5 + U[i + 1];
+      ix.push(a, c, b, b, c, d);
+    }
+    const a = 25 + U[i] * 2,
+      b = 25 + U[i + 1] * 2;
+    ix.push(a, a + 1, b, b, a + 1, b + 1);
+  }
+  return ix;
+});
 /** Лист: две грани. */
 export const LEAF: Raw = (() => {
   const P = new Float32Array([0, 0, 0, 0.5, 0.1, 0.42, 0, 0, 1, -0.5, 0.1, 0.42]),
@@ -442,6 +522,7 @@ export class GB {
           I.push(A, B, A + w, B, B + w, A + w);
         }
       }
+    if (!phi) RINGS.set(I, [M, w]);
     const N = normals(P, I);
     for (let a = 0; a < M; a++)
       if (q[a][0] < 1e-4)
@@ -537,6 +618,7 @@ export class GB {
         }
       }
     });
+    RINGS.set(I, [R.length, n]);
     const N = normals(P, I);
     for (const [A, s, i] of [
       [0, -1, 0],
@@ -956,6 +1038,11 @@ export class GB {
     if (M) g.setAttribute('mk', new T.BufferAttribute(M, 3));
     g.setIndex(new T.BufferAttribute(I, 1));
     g.computeBoundingSphere();
+    if (b > 9000) {
+      const near = q.some((o) => o.i === TILE.i) ? far(q, (o) => (o.i === TILE.i ? TILE_FAR[0] : o.i)) : null;
+      const low = far(q, plain);
+      if (low.count < b * 0.8) g.userData.far = [near ?? g.index, low];
+    }
     return g;
   }
   mesh(sh = true, m: T.Material = mat, q?: Part[]) {
@@ -970,7 +1057,9 @@ export class GB {
     for (const o of this.q) {
       const l = o.p.length,
         h = ((l / 6) | 0) * 3,
-        at = (k: number) => Math.round((o.p[k] + o.p[h + k]) / 2 / size),
+        // мелочь режем чаще: её граней больше всего
+        part = o.fine ? size / 2 : size,
+        at = (k: number) => Math.round((o.p[k] + o.p[h + k]) / 2 / part),
         key = [at(0), at(2), o.fine].join('_');
       const c = M.get(key);
       if (c) c.push(o);

@@ -2,10 +2,15 @@
 import * as T from 'three';
 import { ambience, SFX, wakeAudio } from './audio';
 import { clamp, lerp } from './core/math';
+import { uHero } from './core/foliage';
 import { lodTick } from './core/lod';
 import { uT } from './core/paint';
 import { cam, canvas, coarse, quality, ren } from './core/render';
+import { keepPace, pace, settle } from './core/pace';
 import { paintFrame } from './core/post';
+import { shadowsAnew } from './core/shadow';
+import { thinTick } from './core/thin';
+import { prime, warmTick } from './core/warm';
 import { effectsTick } from './effects';
 import { buildHero, callDonkey, hideHero, moveHero, poseHero, view } from './hero';
 import { light } from './light';
@@ -194,33 +199,21 @@ function playFrame(dt: number) {
 let last = 0;
 let hudIn = 0;
 let saveIn = 6;
-let fps = 60;
-let fpsIn = 6;
-/** Если устройство не успевает, снижаем чёткость, а не плавность. */
-function adapt(dt: number, raw: number) {
-  fps = lerp(fps, 1000 / Math.max(raw, 1), 0.04);
-  if ((fpsIn -= dt) > 0) return;
-  fpsIn = 4;
-  if (fps < 24 && quality.post && quality.ratio < 1.1) quality.post = false;
-  else if (fps < 33 && quality.ratio > 0.8) {
-    quality.ratio = Math.max(0.75, quality.ratio * 0.82);
-    ren.setPixelRatio(quality.ratio);
-    resize();
-  }
-}
 export function frame(ms: number) {
   const raw = ms - last;
-  const dt = Math.min(0.05, raw / 1000 || 0.016);
+  const dt = Math.max(0.001, Math.min(0.05, raw / 1000 || 0.016));
   last = ms;
   RT.time += dt;
   uT.value = RT.time;
-  adapt(dt, raw);
+  if (keepPace(raw) && !quality.post) resize();
   if (RT.playing) playFrame(dt);
   else menuFrame(dt);
   sails.rotation.z = RT.time * (RT.rain ? 1.4 : 0.5);
   bell.children.forEach((b, i) => (b.rotation.x = Math.sin(RT.time * 2.4 + i) * 0.07));
   sky.position.copy(cam.position);
-  lodTick();
+  lodTick(false, dt, RT.playing ? uHero.value : undefined);
+  thinTick();
+  warmTick();
   paintFrame(RT.time);
   if (!RT.playing) return;
   if ((hudIn -= dt) < 0) {
@@ -234,6 +227,8 @@ export function frame(ms: number) {
 }
 
 export function resize() {
+  // без проходов после кадра чёткость меняет сам холст
+  ren.setPixelRatio(quality.ratio * (quality.post ? 1 : pace.scale));
   ren.setSize(innerWidth, innerHeight, false);
   cam.aspect = innerWidth / innerHeight;
   cam.fov = innerWidth < innerHeight ? 68 : 58;
@@ -251,12 +246,14 @@ export function mount(host: HTMLElement) {
     refresh();
     hud();
     addEventListener('pagehide', save);
-    document.addEventListener('visibilitychange', () => document.hidden && save());
+    document.addEventListener('visibilitychange', () => (document.hidden ? save() : settle()));
   }
   resize();
   addEventListener('resize', resize);
-  ren.setAnimationLoop(frame);
+  let gone = false;
+  void prime().then(() => gone || ren.setAnimationLoop(frame));
   return () => {
+    gone = true;
     removeEventListener('resize', resize);
     ren.setAnimationLoop(null);
     canvas.remove();
@@ -285,6 +282,8 @@ export function start(name: string) {
     buildHero();
     followers.length = 0;
     RT.playing = true;
+    shadowsAnew();
+    settle(2);
   }
   P.lock = false;
   setUi({ screen: 'play' });

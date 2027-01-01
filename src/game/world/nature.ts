@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { leafM, Plant, stillM, uHero } from '../core/foliage';
 import { Lod, type LodOptions } from '../core/lod';
-import { mul, ns, R0, r0, rr, sg } from '../core/math';
+import { mul, ns, rr, sg } from '../core/math';
 import { paint } from '../core/paint';
 import { coarse, sc } from '../core/render';
 import { GB, M4, V3 } from '../core/shapes';
@@ -34,6 +34,9 @@ import { TRG, type TreeKind } from './trees';
 import { BUSH, clump, fallen, fern, logs, mushrooms, reeds, rockM, ROCKS, snag, stump, twigs } from './undergrowth';
 
 export { TRG };
+/** Свой ряд случайных чисел: лес всегда стоит на тех же местах, что бы ни строили вокруг. */
+const R0 = mul(714),
+  r0 = (a: number, b: number) => a + R0() * (b - a);
 const far = (x: number, z: number, a: number, b: number, r: number) => Math.hypot(x - a, z - b) > r;
 /** Где лес уже рубили: [x, z, радиус]. */
 export const CUTS = [
@@ -160,7 +163,7 @@ const iM = (
   o?: LodOptions,
   sink = 0.05,
 ) => {
-  const q = new Lod(f(1), f(0), L.length, m, o);
+  const q = new Lod(o?.tree ? [f(2), f(1), f(0)] : [f(1), f(0)], L.length, m, o);
   L.forEach(([x, z, fix], i) => {
     const s = fix || sc0[0] + R1() * (sc0[1] - sc0[0]);
     q.setMatrixAt(i, M4(x, hAt(x, z) - sink * s, z, 0, R1() * 6.3, 0, s));
@@ -168,7 +171,7 @@ const iM = (
   });
   return q;
 };
-const TREES: LodOptions = { R: coarse ? 20 : 33, max: coarse ? 170 : 330 };
+const TREES: LodOptions = { R: coarse ? 20 : 33, R2: coarse ? 45 : 72, max: coarse ? 170 : 330, tree: true };
 const SIZE: Record<string, [number[], number]> = {
   broad: [[0.85, 1.4], 0.5],
   oak: [[0.85, 1.25], 0.85],
@@ -193,7 +196,7 @@ iM(stump, STUMPS, stillM, [0.7, 1.25], 0.42);
 iM(snag, SNAGS, stillM, [0.8, 1.3], 0.4);
 /** Лежачее: препятствие повторяет длину ствола. */
 const lying = (f: (q: number) => T.BufferGeometry, L: number[][], l: number, d: number, sx = 0) => {
-  const q = new Lod(f(1), f(0), L.length, stillM, { max: 190 });
+  const q = new Lod([f(1), f(0)], L.length, stillM, { max: 190 });
   L.forEach(([x, z], i) => {
     const a = R1() * 6.3,
       c = Math.cos(a),
@@ -419,13 +422,25 @@ const blades = (n: number, spread: number, high: number, wide: number, tile: num
   return g;
 };
 type Where = (x: number, z: number, w: number) => boolean;
-interface Carpet {
+/** Клетка ковра: переезжает целиком, и клетки за спиной не рисуются. */
+interface Patch {
   q: T.InstancedMesh;
   d: number[][];
+  /** Середина клетки внутри ковра и где она лежит сейчас. */
+  cx: number;
+  cz: number;
+  x: number;
+  z: number;
+}
+interface Carpet {
+  cells: Patch[];
   tile: number;
   where: Where;
   /** Растёт и внутри историй. */
   stage: boolean;
+  /** Дальше этого трава уже сошла на нет. */
+  reach: number;
+  half: number;
 }
 const carpet = (
   n: number,
@@ -437,20 +452,35 @@ const carpet = (
   stage = false,
   shadow = false,
 ): Carpet => {
-  const q = new T.InstancedMesh(geo, m, n);
-  q.frustumCulled = false;
-  q.receiveShadow = true;
-  q.castShadow = shadow;
-  const d = Array.from({ length: n }, () => [
-    Math.random() * tile,
-    Math.random() * tile,
-    rr(size[0], size[1]),
-    rr(0, 6),
-    1e9,
-    1e9,
-  ]);
-  sc.add(q);
-  return { q, d, tile, where, stage };
+  const blade = m === bladeM,
+    K = blade ? 6 : 3,
+    side = tile / K,
+    per = Math.round(n / (K * K)),
+    cells: Patch[] = [];
+  if (!blade) {
+    // у края ковра растения растворяются, а не выскакивают
+    const lv = new Float32Array(per * 3);
+    for (let i = 0; i < per; i++) lv[i * 3 + 1] = tile * 0.42;
+    geo.setAttribute('lv', new T.InstancedBufferAttribute(lv, 3));
+  }
+  for (let a = 0; a < K; a++)
+    for (let b = 0; b < K; b++) {
+      const q = new T.InstancedMesh(geo, m, per);
+      q.receiveShadow = true;
+      q.castShadow = shadow;
+      q.visible = false;
+      q.renderOrder = 1;
+      q.boundingSphere = new T.Sphere();
+      const d = Array.from({ length: per }, () => [
+        (a + Math.random()) * side,
+        (b + Math.random()) * side,
+        rr(size[0], size[1]),
+        rr(0, 6),
+      ]);
+      sc.add(q);
+      cells.push({ q, d, cx: (a + 0.5) * side, cz: (b + 0.5) * side, x: 1e9, z: 1e9 });
+    }
+  return { cells, tile, where, stage, reach: tile * (blade ? 0.48 : 0.47), half: side * 0.71 };
 };
 /** Пятна: каждый вид растёт своей семьёй. */
 const patch =
@@ -509,34 +539,51 @@ export const GR: Carpet[] = [
   carpet(200 * k, 80, ROCKS.pebbles(0), rockM, [0.6, 2], (x, z, w) => w > 0.3 || roadD(x, z) < 2 || hAt(x, z) > 8),
 ];
 export const NONE = new T.Matrix4().makeScale(0, 0, 0);
+let scene: unknown = null;
 export function grassAt(px: number, pz: number) {
-  const stage = px > 1000;
-  for (const { q, d, tile, where, stage: both } of GR) {
-    if (stage && !both) {
-      q.visible = false;
-      continue;
+  const stage = px > 1000,
+    anew = scene !== RT.stage;
+  scene = RT.stage;
+  for (const { cells, tile, where, stage: both, reach, half } of GR)
+    for (const c of cells) {
+      if (stage && !both) {
+        c.q.visible = false;
+        continue;
+      }
+      const sx = Math.round((px - c.cx) / tile) * tile,
+        sz = Math.round((pz - c.cz) / tile) * tile;
+      if (anew || sx !== c.x || sz !== c.z) sow(c, sx, sz, where, stage);
+      c.q.visible = c.q.count > 0 && Math.hypot(px - c.cx - sx, pz - c.cz - sz) < reach + half;
     }
-    q.visible = true;
-    let ch = false;
-    for (let i = 0; i < d.length; i++) {
-      const e = d[i],
-        x = e[0] + Math.round((px - e[0]) / tile) * tile,
-        z = e[1] + Math.round((pz - e[1]) / tile) * tile;
-      if (x === e[4] && z === e[5]) continue;
-      e[4] = x;
-      e[5] = z;
-      ch = true;
-      const h = hAt(x, z),
-        ok = stage
-          ? RT.stage?.grass?.(x - STAGE_X, z)
-          : h > -0.75 &&
-            roadD(x, z) > 0.35 &&
-            !inCh(x, z) &&
-            !bare(x, z) &&
-            !(h > 26 && z < -90) &&
-            where(x, z, woods(x, z));
-      q.setMatrixAt(i, ok ? M4(x, h - 0.03, z, 0, e[3], 0, e[2]) : NONE);
-    }
-    if (ch) q.instanceMatrix.needsUpdate = true;
+}
+/** Засеять клетку на новом месте. */
+function sow(c: Patch, sx: number, sz: number, where: Where, stage: boolean) {
+  const { q, d } = c;
+  c.x = sx;
+  c.z = sz;
+  let n = 0,
+    lo = 1e9,
+    hi = -1e9;
+  for (const e of d) {
+    const x = e[0] + sx,
+      z = e[1] + sz,
+      h = hAt(x, z),
+      ok = stage
+        ? RT.stage?.grass?.(x - STAGE_X, z)
+        : h > -0.75 &&
+          roadD(x, z) > 0.35 &&
+          !inCh(x, z) &&
+          !bare(x, z) &&
+          !(h > 26 && z < -90) &&
+          where(x, z, woods(x, z));
+    if (!ok) continue;
+    lo = Math.min(lo, h);
+    hi = Math.max(hi, h);
+    q.setMatrixAt(n++, M4(x, h - 0.03, z, 0, e[3], 0, e[2]));
   }
+  q.count = n;
+  if (!n) return;
+  q.instanceMatrix.needsUpdate = true;
+  const r = Math.hypot(...[0, 1].map((k) => Math.max(...d.map((e) => Math.abs(e[k] - (k ? c.cz : c.cx))))));
+  q.boundingSphere!.set(V3(c.cx + sx, (lo + hi) / 2, c.cz + sz), r + (hi - lo) / 2 + 1.5);
 }

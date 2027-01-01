@@ -1,6 +1,6 @@
 /** Подлесок и луг: папоротники, кусты, цветы, пни, срубленные стволы, валуны. */
 import * as T from 'three';
-import { Plant } from '../core/foliage';
+import { FADE, Plant } from '../core/foliage';
 import { mul, ns, PI } from '../core/math';
 import { paint } from '../core/paint';
 import { GB, normals, V3 } from '../core/shapes';
@@ -38,10 +38,10 @@ const shrub =
     const b = new Plant(),
       R = mul(seed),
       heart = [0, h * 0.4, 0, Math.max(w, h * 0.7)];
-    if (q)
-      for (let k = 0; k < 7; k++) {
-        const a = k * 0.9 + R(),
-          e = around(a, 0);
+    for (let k = 0; k < 7; k++) {
+      const a = k * 0.9 + R(),
+        e = around(a, 0);
+      if (q)
         b.limb(
           [
             [e.x * 0.06, -0.1, e.z * 0.06],
@@ -51,14 +51,13 @@ const shrub =
           [0.035, 0.024, 0.008],
           { n: 4, bark: BARK.oak, ao: [0.6, 0.6] },
         );
-      }
-    const N = q ? n : Math.round(n * 0.3);
-    for (let i = 0; i < N; i++) {
+    }
+    for (let i = 0; i < n; i++) {
       const a = i * 2.4,
-        t = (i + 0.5) / N,
+        t = (i + 0.5) / n,
         up = 1 - t,
         r = Math.sqrt(t) * w * 0.72,
-        s = size * (0.8 + R() * 0.4) * (q ? 1 : 1.7),
+        s = size * (0.8 + R() * 0.4),
         d = V3(Math.cos(a) * (1 - up * 0.7), 0.35 + up * 1.1, Math.sin(a) * (1 - up * 0.7)).normalize();
       b.card(V3(Math.cos(a) * r, h * (0.1 + up * 0.52), Math.sin(a) * r).addScaledVector(d, -s * 0.2), d, s, s, cell, {
         roll: R() * 6.3,
@@ -72,7 +71,7 @@ const shrub =
     return b.geo();
   };
 const dots = (n: number, h: number, w: number, r: number, cols: number[]) => (b: Plant, R: () => number, q: number) => {
-  for (let k = 0; k < (q ? n : n >> 2); k++) {
+  for (let k = 0; k < (q ? n : n >> 1); k++) {
     const a = k * 2.4,
       u = R(),
       e = w * 0.86 * Math.sqrt(1 - u * u * 0.7);
@@ -80,8 +79,8 @@ const dots = (n: number, h: number, w: number, r: number, cols: number[]) => (b:
       Math.cos(a) * e,
       h * (0.3 + u * 0.72),
       Math.sin(a) * e,
-      r * (q ? 1 : 1.6),
-      r * (q ? 0.9 : 1.5),
+      r * (q ? 1 : 1.3),
+      r * (q ? 0.9 : 1.2),
       cols[k % cols.length],
       q ? 6 : 4,
     );
@@ -354,6 +353,7 @@ export const rockM = paint({
   uniforms: { uSurf: { value: surfaces } },
   patch: (s) => {
     s.vertexShader =
+      FADE.head +
       'varying vec3 vWP,vWN;\n' +
       s.vertexShader.replace(
         '#include <begin_vertex>',
@@ -361,11 +361,12 @@ export const rockM = paint({
  vWP=position;vWN=normal;
  #ifdef USE_INSTANCING
  vWP=(instanceMatrix*vec4(position,1.)).xyz;vWN=mat3(instanceMatrix)*normal;
- #endif`,
+ #endif` + FADE.vertex,
       );
     s.fragmentShader =
-      'precision highp sampler2DArray;uniform sampler2DArray uSurf;varying vec3 vWP,vWN;vec4 rk;float ms;\n' +
+      'precision highp sampler2DArray;uniform sampler2DArray uSurf;varying vec3 vWP,vWN,vFd;vec4 rk;float ms;\n' +
       s.fragmentShader
+        .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>' + FADE.fragment)
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>

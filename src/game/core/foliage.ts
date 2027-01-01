@@ -7,11 +7,30 @@ import { atlas, BARK, CELL, cellUV } from './textures';
 
 /** Где герой: листва и ветки между ним и камерой растворяются. */
 export const uHero = { value: V3(0, 1, 0) };
-/** Растворение точек между камерой и героем. */
-export const CLEAR = `
+const NOISE = 'fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))';
+/** Растворение точек между камерой и героем. Деревья становятся прозрачными целиком, им нужна только чистая линза. */
+const CLEAR = `
  {vec3 hv=(viewMatrix*vec4(uHero,1.)).xyz,pv=-vViewPosition;float ht=dot(pv,hv)/max(dot(hv,hv),.01);
- float q=ht>.96?1.:smoothstep(.55,1.9,length(pv-hv*clamp(ht,0.,1.))+max(0.,ht-.8)*6.);q=min(q,smoothstep(.5,1.6,length(pv)));
- if(q<fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))))discard;}`;
+ float q=ht>.96||vFd.z>.5?1.:smoothstep(.55,1.9,length(pv-hv*clamp(ht,0.,1.))+max(0.,ht-.8)*6.);q=min(q,smoothstep(.5,1.6,length(pv)));
+ if(q<${NOISE})discard;}`;
+/**
+ * Смена подробности без скачка: соседние модели проступают друг сквозь друга по одному узору точек.
+ * lv: с какого расстояния видна, до какого видна, прозрачность (у деревьев от 1 до 2).
+ */
+export const FADE = {
+  head: 'attribute vec3 lv;varying vec3 vFd;\n',
+  vertex: `
+ vFd=vec3(1.,0.,0.);
+ #ifdef USE_INSTANCING
+ {float ld=distance(instanceMatrix[3].xz,cameraPosition.xz);
+ vFd=vec3(lv.x>0.?clamp((ld-lv.x)/(lv.x*.12),0.,1.):1.,lv.y>0.?clamp((ld-lv.y)/(lv.y*.12),0.,1.):0.,lv.z);
+ if(vFd.x<=0.||vFd.y>=1.)transformed*=0.;}
+ #endif`,
+  fragment: `
+ {float fn=${NOISE};if(fn>=vFd.x||fn<vFd.y)discard;}`,
+  /** Сквозь дерево виден герой: остаётся треть плотности. */
+  ghost: '\nif(vFd.z>1.)diffuseColor.a*=mix(1.,.3,vFd.z-1.);',
+};
 const plant = (key: string, still = false) =>
   paint({
     map: atlas,
@@ -25,6 +44,7 @@ const plant = (key: string, still = false) =>
     uniforms: { uHero },
     patch: (s) => {
       s.vertexShader =
+        FADE.head +
         'attribute float leaf;varying float vLeaf,vTint;varying vec3 vLoc,vWN;\n' +
         s.vertexShader.replace(
           '#include <begin_vertex>',
@@ -39,12 +59,13 @@ const plant = (key: string, still = false) =>
  transformed.x+=sin(uT*1.1+wo.x*.07+hh*.12)*sw+leaf*sin(uT*3.1+position.z*2.3+wo.x)*.035*min(hh,1.);
  transformed.z+=cos(uT*.9+wo.z*.07+hh*.1)*sw*.8+leaf*cos(uT*2.7+position.x*2.1+wo.z)*.03*min(hh,1.);`
  }
- #endif`,
+ #endif` + FADE.vertex,
         );
       s.fragmentShader =
-        'varying float vLeaf,vTint;varying vec3 vLoc,vWN;uniform vec3 uHero;\n' +
+        'varying float vLeaf,vTint;varying vec3 vLoc,vWN,vFd;uniform vec3 uHero;\n' +
         s.fragmentShader
-          .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>' + CLEAR)
+          .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>' + FADE.fragment + CLEAR)
+          .replace('#include <alphatest_fragment>', '#include <alphatest_fragment>' + FADE.ghost)
           .replace(
             '#include <map_fragment>',
             `#include <map_fragment>

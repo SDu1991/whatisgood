@@ -1,9 +1,11 @@
 /** Декорации сцен. Координаты местные: ноль в середине сцены. */
 import * as T from 'three';
 import { lerp, mul, PI, sg, ss } from '../core/math';
-import { matB, winM } from '../core/solid';
+import { matB, matTree, winM } from '../core/solid';
 import { C, earthy, paint } from '../core/paint';
-import { leafM } from '../core/foliage';
+import { leafM, uHero } from '../core/foliage';
+import { cam } from '../core/render';
+import { ease, hides, look, shapeOf, type Shape } from '../core/veil';
 import { GB, KIND, LEAF, M4, V3 } from '../core/shapes';
 import { circ, hAt, obb, STAGE_X as SX } from '../world/layout';
 import { earth } from '../world/ground';
@@ -130,6 +132,7 @@ export function groundMesh(g: Ground, area: number[], f: (x: number, z: number) 
   const m = new T.Mesh(geo, groundM);
   m.receiveShadow = true;
   m.frustumCulled = false;
+  m.renderOrder = 2;
   return m;
 }
 
@@ -343,25 +346,25 @@ const treeGeo = (k: Tree, q: number) => {
 };
 
 export interface Crown {
-  m: T.InstancedMesh;
+  /** Прозрачность деревьев одного вида. */
+  lv: T.InstancedBufferAttribute;
   i: number;
   x: number;
+  y: number;
   z: number;
   s: number;
-  ry: number;
-  k: number;
+  g: number;
+  shape: Shape;
 }
-/** Не дать деревьям заслонить героя: a камера, b герой. */
-export function openView(list: Crown[], a: { x: number; z: number }, b: { x: number; z: number }, dt: number) {
-  const dx = b.x - a.x;
-  const dz = b.z - a.z;
+/** Дерево, которое заслонило героя, становится прозрачным. */
+export function openView(list: Crown[], dt: number) {
+  look(cam.position, uHero.value);
   for (const c of list) {
-    const t = Math.max(0, Math.min(0.9, ((c.x - a.x) * dx + (c.z - a.z) * dz) / (dx * dx + dz * dz || 1)));
-    const want = Math.hypot(c.x - a.x - dx * t, c.z - a.z - dz * t) < 1.7 * c.s ? 0.02 : 1;
-    if (Math.abs(c.k - want) < 0.005) continue;
-    c.k = lerp(c.k, want, Math.min(1, dt * 9));
-    c.m.setMatrixAt(c.i, M4(c.x, hAt(c.x, c.z) - 0.05, c.z, 0, c.ry, 0, c.s * c.k));
-    c.m.instanceMatrix.needsUpdate = true;
+    const g = ease(c.g, hides(c.shape, c.x, c.y, c.z, c.s), dt);
+    if (g === c.g) continue;
+    c.g = g;
+    c.lv.setZ(c.i, 1 + g);
+    c.lv.needsUpdate = true;
   }
 }
 
@@ -817,7 +820,7 @@ export class Kit {
       if (hAt(SX + x, z) > -0.3) this.trees.push([kinds[i % kinds.length], x, z, lerp(0.8, 1.35, this.rnd()), 0]);
     }
   }
-  /** Кроны рядом с героем: если закрывают вид, на время сжимаются. */
+  /** Деревья рядом с героем: если закрывают вид, становятся прозрачными. */
   crowns: Crown[] = [];
   /** Собрать всё в одну группу. */
   group() {
@@ -828,13 +831,24 @@ export class Kit {
     for (const t of this.trees) sets.set(t[0] + t[4], [...(sets.get(t[0] + t[4]) ?? []), t]);
     for (const list of sets.values()) {
       const [k, , , , q] = list[0];
-      const m = new T.InstancedMesh(treeGeo(k, q), k in OWN ? matB : leafM, list.length);
-      list.forEach(([, x, z, s], i) => m.setMatrixAt(i, M4(SX + x, hAt(SX + x, z) - 0.05, z, 0, x * 3 + z, 0, s)));
-      if (q) list.forEach(([, x, z, s], i) => this.crowns.push({ m, i, x: SX + x, z, s, ry: x * 3 + z, k: 1 }));
+      const from = treeGeo(k, k in OWN || q ? 2 : 1);
+      const geo = new T.BufferGeometry();
+      for (const n in from.attributes) geo.setAttribute(n, from.attributes[n]);
+      geo.setIndex(from.index);
+      const lv = new T.InstancedBufferAttribute(new Float32Array(list.length * 3), 3);
+      geo.setAttribute('lv', lv);
+      const m = new T.InstancedMesh(geo, k in OWN ? matTree : leafM, list.length);
+      const shape = shapeOf(from);
+      list.forEach(([, x, z, s], i) => {
+        const y = hAt(SX + x, z) - 0.05;
+        m.setMatrixAt(i, M4(SX + x, y, z, 0, x * 3 + z, 0, s));
+        lv.setZ(i, 1);
+        if (q) this.crowns.push({ lv, i, x: SX + x, y, z, s, g: 0, shape });
+      });
       m.castShadow = !!q;
       m.receiveShadow = true;
       m.frustumCulled = false;
-      m.userData.shared = true;
+      m.renderOrder = 1;
       g.add(m);
     }
     return g;

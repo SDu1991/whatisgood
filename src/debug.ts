@@ -35,6 +35,8 @@ import * as layout from './game/world/layout';
 import * as lod from './game/core/lod';
 import * as post from './game/core/post';
 import * as nature from './game/world/nature';
+import * as thin from './game/core/thin';
+import * as pace from './game/core/pace';
 
 Object.assign(window, {
   game: {
@@ -74,5 +76,7 @@ Object.assign(window, {
     ...lod,
     ...post,
     ...nature,
+    ...thin,
+    ...pace,
   },
 });

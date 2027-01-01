@@ -2,7 +2,8 @@
 import * as T from 'three';
 import { SFX } from '../audio';
 import { clamp, lerp, PI } from '../core/math';
-import { cam, sc } from '../core/render';
+import { sc } from '../core/render';
+import { shadowsAnew } from '../core/shadow';
 import { GB, V3 } from '../core/shapes';
 import { matB } from '../core/solid';
 import { sparkle } from '../effects';
@@ -512,6 +513,7 @@ function enter(s: Scene) {
   set.add(k.group());
   crowns = k.crowns;
   sc.add(set);
+  shadowsAnew();
   water.position.set(SX, s.ground.water ?? -60, 0);
   P.ride = false;
   kept = P.carry;
@@ -542,6 +544,7 @@ function tidy() {
   ticks = [];
   crowns = [];
   clearStage();
+  shadowsAnew();
 }
 /** Убрать сцену без занавеса: новая игра или выход. */
 export function dropStage() {
@@ -610,7 +613,7 @@ export async function playScene(s: Scene) {
 export function stageTick(dt: number) {
   for (const f of ticks) f(dt);
   for (const a of actors) a.tick(dt);
-  openView(crowns, cam.position, P, dt);
+  openView(crowns, dt);
   // герой не проходит сквозь людей
   if (!P.lock)
     for (const a of actors) {

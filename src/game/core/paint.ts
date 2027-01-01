@@ -12,7 +12,7 @@ const WIND = `#include <begin_vertex>
  float sw=max(0.,position.y-.1)*.045;vec3 wo=instanceMatrix[3].xyz;transformed.x+=sin(uT*1.5+wo.x*.3+position.y*.5)*min(sw,.16);transformed.z+=cos(uT*1.1+wo.z*.3)*min(sw,.12);
  #endif`;
 type Shader = { vertexShader: string; fragmentShader: string; uniforms: Record<string, T.IUniform> };
-interface PaintOptions extends T.MeshStandardMaterialParameters {
+export interface PaintOptions extends T.MeshStandardMaterialParameters {
   /** Качать ветром. */
   wind?: boolean;
   /** Сила собственного свечения. */

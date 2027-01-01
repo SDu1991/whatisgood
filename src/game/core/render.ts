@@ -14,13 +14,20 @@ T.ShaderChunk.tonemapping_pars_fragment = T.ShaderChunk.tonemapping_pars_fragmen
   FILM + '\nvec3 CustomToneMapping(vec3 color){return film(color*toneMappingExposure);}',
 );
 
-export const ren = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+/** У края карты тени мягко сходят на нет, а не обрываются. */
+T.ShaderChunk.shadowmap_pars_fragment = T.ShaderChunk.shadowmap_pars_fragment.replace(
+  'return mix( 1.0, shadow, shadowIntensity );',
+  'vec2 eg=abs(shadowCoord.xy-.5);return mix(1.,shadow,shadowIntensity*smoothstep(.5,.45,max(eg.x,eg.y)));',
+);
+
+export const ren = new T.WebGLRenderer({ canvas, antialias: coarse, powerPreference: 'high-performance' });
 ren.shadowMap.enabled = true;
 ren.shadowMap.type = T.PCFShadowMap;
 ren.toneMapping = T.CustomToneMapping;
 ren.toneMappingExposure = 1;
 /** Сторона карты теней. */
 export const SHADOW = coarse ? 1024 : 4096;
+/** Плотность точек холста и дополнительные проходы. */
 export const quality = { ratio: Math.min(devicePixelRatio || 1, coarse ? 1.5 : 1.75), post: !coarse };
 ren.setPixelRatio(quality.ratio);
 
@@ -33,6 +40,7 @@ export const sun = new T.DirectionalLight(0xfff0d0, 2);
 sun.castShadow = true;
 sun.shadow.mapSize.set(SHADOW, SHADOW);
 Object.assign(sun.shadow.camera, { left: -44, right: 44, top: 44, bottom: -44, near: 10, far: 260 });
+sun.shadow.camera.updateProjectionMatrix();
 sun.shadow.bias = -0.0005;
 sun.shadow.normalBias = 0.04;
 sun.shadow.radius = 3;

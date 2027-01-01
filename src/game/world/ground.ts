@@ -107,7 +107,10 @@ export const earth = (weights: string, uniforms: Record<string, T.IUniform>, par
   patch: (s: { vertexShader: string; fragmentShader: string }) => {
     s.vertexShader =
       'varying vec3 vWP;\n' +
-      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP=position;');
+      s.vertexShader.replace(
+        '#include <begin_vertex>', // сцены историй стоят далеко за краем мира: вблизи нуля фактура точнее
+        '#include <begin_vertex>\nvWP=position;if(vWP.x>1000.)vWP.x-=2000.;',
+      );
     s.fragmentShader =
       `precision highp sampler2DArray;uniform sampler2DArray uSurf;varying vec3 vWP;float eh;${pars}
  vec4 lay(float l,vec2 p){vec4 a=texture(uSurf,vec3(p,l));${coarse ? 'return a;' : 'vec4 b=texture(uSurf,vec3(mat2(.8,.6,-.6,.8)*p*.37+.3,l));return mix(a,b,.42);'}}\n` +
@@ -182,6 +185,8 @@ export const earth = (weights: string, uniforms: Record<string, T.IUniform>, par
       );
       const m = new T.Mesh(g, gm);
       m.receiveShadow = true;
+      // земля после всего, что на ней стоит: закрытые места видеокарта пропускает
+      m.renderOrder = 2;
       sc.add(m);
     }
 }

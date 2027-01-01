@@ -1,31 +1,37 @@
 /** Материал построек: штукатурка с отбитыми местами, кладка, кирпич, солома, железо, дерево с волокном. */
 import * as T from 'three';
-import { matL, paint } from './paint';
+import { FADE } from './foliage';
+import { matL, paint, type PaintOptions } from './paint';
 import { LAYER, surfaces } from './textures';
 
 const HEAD = 'attribute vec3 mk;varying vec3 vMk;';
 /** Насколько темно: окна горят ночью, днём в них отражается небо. */
 export const uDusk = { value: 0 };
-export const matB = paint({
-  roughness: 0.82,
-  rim: 0.22,
-  em: 0.35,
-  key: 'solid2',
-  side: T.DoubleSide,
-  uniforms: { uSurf: { value: surfaces } },
-  patch: (s) => {
-    s.vertexShader =
-      HEAD +
-      'varying vec3 vWP,vWN;\n' +
-      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP=position;vWN=normal;vMk=mk;');
-    s.fragmentShader =
-      `precision highp sampler2DArray;uniform sampler2DArray uSurf;varying vec3 vWP,vWN,vMk;float sh=0.,rgh=.82,met=0.;
+const solid = (key: string, o: PaintOptions = {}) =>
+  paint({
+    roughness: 0.82,
+    rim: 0.22,
+    em: 0.35,
+    key,
+    ...o,
+    side: T.DoubleSide,
+    uniforms: { uSurf: { value: surfaces } },
+    patch: (s) => {
+      s.vertexShader =
+        HEAD +
+        'varying vec3 vWP,vWN;\n' +
+        s.vertexShader.replace(
+          '#include <begin_vertex>',
+          '#include <begin_vertex>\nvWP=position;if(vWP.x>1000.)vWP.x-=2000.;vWN=normal;vMk=mk;',
+        );
+      s.fragmentShader =
+        `precision highp sampler2DArray;uniform sampler2DArray uSurf;varying vec3 vWP,vWN,vMk;float sh=0.,rgh=.82,met=0.;
  float is(float k){return 1.-step(.5,abs(vMk.z-k));}
  vec4 S(vec2 p,float l){return texture(uSurf,vec3(p,l));}\n` +
-      s.fragmentShader
-        .replace(
-          '#include <color_fragment>',
-          `#include <color_fragment>
+        s.fragmentShader
+          .replace(
+            '#include <color_fragment>',
+            `#include <color_fragment>
  {vec3 c=diffuseColor.rgb;vec2 q=vMk.xy;float dist=length(vViewPosition),f=smoothstep(110.,14.,dist);
  if(vMk.z<.5){vec3 an=abs(normalize(vWN));float l=dot(c,vec3(.3333));
  float rg=c.r/max(c.g,.01),gb=c.g/max(c.b,.01),sat=(max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b)))/max(.01,max(c.r,max(c.g,c.b)));
@@ -68,15 +74,28 @@ export const matB = paint({
  }else if(is(11.)>.5){vec4 a=S(q*.4,${LAYER.plaster}.);vec2 w=sin(q*900.);diffuseColor.rgb*=(.78+a.r*.46)*(1.+.07*w.x*w.y*f);sh=a.a*.006;rgh=.95;
  }else if(is(9.)>.5){vec4 b=S(vWP.xz*1.3+vWP.y,${LAYER.plaster}.);diffuseColor.rgb*=.55+b.r*.9;rgh=.6;}
  }`,
-        )
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rgh;')
-        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=met;')
-        .replace(
-          '#include <normal_fragment_begin>',
-          `#include <normal_fragment_begin>
+          )
+          .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rgh;')
+          .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=met;')
+          .replace(
+            '#include <normal_fragment_begin>',
+            `#include <normal_fragment_begin>
  {vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);
  float fd=dot(sx,r1);vec3 gd=sign(fd)*(dFdx(sh)*r1+dFdy(sh)*r2);normal=normalize(abs(fd)*normal-gd*smoothstep(30.,5.,length(vViewPosition)));}`,
-        );
+          );
+      o.patch?.(s);
+    },
+  });
+export const matB = solid('solid2');
+/** То же для пальм, кипарисов и олив: умеют становиться прозрачными. */
+export const matTree = solid('solidTree', {
+  alphaToCoverage: true,
+  patch: (s) => {
+    s.vertexShader =
+      FADE.head + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>' + FADE.vertex);
+    s.fragmentShader =
+      'varying vec3 vFd;\n' +
+      s.fragmentShader.replace('#include <alphatest_fragment>', '#include <alphatest_fragment>' + FADE.ghost);
   },
 });
 /** Стекло (KIND.glass) днём тёмное и отражает небо, ночью светится. */
