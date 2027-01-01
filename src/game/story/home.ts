@@ -2,7 +2,7 @@
 import { SFX } from '../audio';
 import { GOODS, VERSE, type Good } from '../data';
 import { sparkle } from '../effects';
-import { g, has, P, RT, S, save, type Crop } from '../state';
+import { g, gift, has, P, RT, S, save, type Crop } from '../state';
 import { hud, toast, type Option } from '../store';
 import { add, bond as warm, gain, good, neutral, pay, sin, take } from '../soul';
 import { openPanel, prayers, say } from '../talk';
@@ -190,12 +190,14 @@ it(
 
 /* ---------- стол ---------- */
 const FOOD: Good[] = ['veg', 'bread', 'fish', 'straw', 'mush', 'apple', 'honey'];
-const NEED = 4;
+/** Людовик умел накрыть стол на всех. */
+const need = () => (gift('lou') ? 2 : 4);
 const food = () => FOOD.reduce((a, k) => a + (S.inv[k] ?? 0), 0);
 /** На стол идёт то, чего больше. */
 function serve() {
   const dishes = new Set<string>();
-  for (let i = 0; i < NEED; i++) {
+  const n = need();
+  for (let i = 0; i < n; i++) {
     const k = FOOD.reduce((a, b) => ((S.inv[b] ?? 0) > (S.inv[a] ?? 0) ? b : a));
     take(k);
     dishes.add(GOODS[k][0].toLowerCase());
@@ -235,16 +237,16 @@ it(
         TALES[(S.feasts + Math.floor(S.t * 40)) % TALES.length].replace('улыбнулся', g('улыбнулся', 'улыбнулась')),
       );
     }
-    const enough = food() >= NEED;
+    const enough = food() >= need();
     const hungry = ['laz', 'sav', 'ego', 'son', 'gav'].filter(free);
     const near = PEOPLE.map((n) => n.id).filter((id) => friend(id) && free(id) && !hungry.includes(id));
-    const hint = enough ? NEED + ' продукта' : 'мало еды';
+    const hint = enough ? need() + ' продукта' : 'мало еды';
     say(
       'Большой стол',
       enough
         ? 'Еды хватит на всех, кого позовёшь. Кого позвать?'
         : 'Стол пустой: нужно ' +
-            NEED +
+            need() +
             ' любых продукта, а есть ' +
             food() +
             '. Годятся овощи, хлеб, рыба, грибы, ягоды.',
@@ -284,7 +286,7 @@ it(
             P.fed = 60;
             sin('glut', 'Пир для одного при закрытой калитке', 6);
           },
-          NEED + ' продукта',
+          need() + ' продукта',
         ],
         ['Не сейчас'],
       ],

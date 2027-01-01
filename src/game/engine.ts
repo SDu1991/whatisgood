@@ -13,6 +13,7 @@ import { g, load, P, RT, S, save } from './state';
 import { hud, setUi, toast, ui } from './store';
 import { animalsTick } from './story/animals';
 import { newDay, refresh } from './story/day';
+import { dogTick } from './story/dog';
 import { ravenTick, robbery } from './story/encounters';
 import { followers } from './story/followers';
 import { quest } from './story/quests';
@@ -142,6 +143,7 @@ function menuFrame(dt: number) {
   upper.visible = true;
   villagersTick(dt);
   animalsTick(dt);
+  dogTick(dt);
   light();
   hideHero();
   grassAt(12, 8);
@@ -152,6 +154,7 @@ function playFrame(dt: number) {
   poseHero(dt);
   villagersTick(dt);
   animalsTick(dt);
+  dogTick(dt);
   fishing(dt);
   if (!P.lock) {
     ravenTick(dt);

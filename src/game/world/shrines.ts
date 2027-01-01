@@ -8,6 +8,138 @@ import { circ, FY, GROT, hAt, obb } from './layout';
 import { r0 } from '../core/math';
 import { beard, face, hair, ROBE } from './faces';
 
+const GOLD = 0xffd25a;
+/** Посох, копьё или клюка в правой руке. */
+const staff = (top: number, c = 0xb98a5c) => B.cyl(0.035, 0.04, top - 1.15, -0.52, (top + 1.15) / 2, 0.2, c);
+const cape = (c: number) =>
+  B.lathe(
+    [
+      [0.5, 0],
+      [0.47, 0.35],
+      [0.38, 0.8],
+      [0.28, 1.15],
+      [0.2, 1.25],
+    ],
+    0,
+    1.3,
+    -0.06,
+    c,
+    { phi: [1.1, 2 * PI - 1.1], n: 28, fold: [8, 0.06] },
+  );
+const SIGNS: Record<string, () => void> = {
+  // митра, посох епископа и пальма мученика
+  sta: () => {
+    cape(0xd9667a);
+    for (const q of sg) B.ball(1, 0, 3.17, q * 0.07, 0xffffff, V3(0.26, 0.4, 0.15), 4, 0, { rx: q * 0.12 });
+    B.torus(0.275, 0.045, 0, 2.97, 0, GOLD, PI / 2);
+    B.box(0.06, 0.42, 0.04, 0, 3.2, 0.235, GOLD, 0, -0.12, 0, 0, 0.02);
+    staff(3.3, GOLD);
+    B.tube(
+      [
+        [-0.52, 3.28, 0.2],
+        [-0.56, 3.52, 0.2],
+        [-0.38, 3.62, 0.2],
+        [-0.28, 3.46, 0.2],
+        [-0.4, 3.38, 0.2],
+      ],
+      0.035,
+      0.03,
+      GOLD,
+    );
+    for (let k = 0; k < 6; k++)
+      for (const s of sg)
+        B.ball(1, 0.4 + k * 0.035 + s * 0.07, 2.2 + k * 0.13, 0.32, 0x8cc46a, V3(0.1, 0.03, 0.03), 2, 0, {
+          rz: s * 0.7,
+        });
+  },
+  // корона, мантия с лилиями и хлеб
+  lou: () => {
+    cape(0x6f86d6);
+    for (let k = 0; k < 9; k++) {
+      const a = 2 + k * 0.285;
+      B.ball(0.045, Math.sin(a) * 0.47, 1.75 + (k % 3) * 0.3, Math.cos(a) * 0.47 - 0.06, GOLD, V3(1, 1.5, 1), 2);
+    }
+    B.torus(0.275, 0.05, 0, 2.99, 0, GOLD, PI / 2);
+    for (let k = 0; k < 8; k++) {
+      const a = (k * PI) / 4;
+      B.cyl(0.02, 0.06, 0.22, Math.sin(a) * 0.27, 3.11, Math.cos(a) * 0.27, GOLD);
+      B.ball(0.045, Math.sin(a) * 0.27, 3.24, Math.cos(a) * 0.27, k % 2 ? 0xff8fa0 : 0x9fc8ff, 1, 2);
+    }
+    for (const s of sg) B.ball(0.13, s * 0.1, 2.3, 0.5, 0xf0bd72, V3(1.2, 0.75, 0.9), 3);
+  },
+  // шлем с гребнем, плащ и молнии
+  don: () => {
+    cape(0xe0605e);
+    B.ball(0.335, 0, 2.87, -0.03, 0xf0cd72, V3(1, 0.88, 1), 4, 0);
+    for (let k = 0; k < 9; k++) {
+      const a = -0.9 + k * 0.32;
+      B.ball(0.085, 0, 2.87 + Math.cos(a) * 0.36, -0.03 - Math.sin(a) * 0.38, 0xe0605e, V3(0.6, 1, 1), 2);
+    }
+    for (const s of sg)
+      B.tube(
+        [
+          [s * 0.95, 3.25, 0],
+          [s * 0.66, 2.8, 0],
+          [s * 0.9, 2.72, 0],
+          [s * 0.56, 2.05, 0],
+        ],
+        0.075,
+        0.012,
+        GOLD,
+        { m: 24 },
+      );
+  },
+  // щит, копьё и змей у ног
+  geo: () => {
+    cape(0xe0605e);
+    staff(3.75);
+    B.cyl(0.001, 0.08, 0.3, -0.52, 3.88, 0.2, 0xe6ecf5);
+    B.ball(1, 0.5, 2, 0.28, 0xffffff, V3(0.3, 0.4, 0.07), 4, 0);
+    B.box(0.09, 0.66, 0.06, 0.5, 2, 0.34, 0xe0605e, 0, 0, 0, 0, 0.03);
+    B.box(0.46, 0.09, 0.06, 0.5, 2.06, 0.34, 0xe0605e, 0, 0, 0, 0, 0.03);
+    const G = 0x86c98a;
+    B.tube(
+      [
+        [-1.15, 0.12, 0.5],
+        [-0.75, 0.2, 1.15],
+        [-0.1, 0.25, 1.1],
+        [0.4, 0.28, 1.25],
+        [0.62, 0.62, 1.2],
+      ],
+      0.07,
+      0.2,
+      G,
+      { n: 16, m: 30 },
+    );
+    B.ball(0.25, 0.68, 0.78, 1.3, G, V3(0.9, 0.8, 1.15), 4, 0);
+    B.ball(0.15, 0.7, 0.72, 1.54, 0xa9dea0, V3(1, 0.7, 1), 3, 0);
+    for (const s of sg) {
+      B.ball(0.045, 0.68 + s * 0.13, 0.88, 1.47, 0x3a3340, 1, 2, 0);
+      B.cyl(0.005, 0.04, 0.16, 0.68 + s * 0.11, 1.02, 1.2, 0xffe2a0);
+      B.ball(1, 0.1 + s * 0.2, 0.55, 1.12, 0xb7e8ae, V3(0.24, 0.17, 0.04), 3, 0, { rz: s * 0.6 });
+    }
+  },
+  // чёрная сутана, белый воротник, шапочка и ребёнок на руках
+  vin: () => {
+    B.torus(0.2, 0.05, 0, 2.5, 0.02, 0xffffff, PI / 2);
+    B.ball(0.26, 0, 2.97, -0.06, 0x5a5468, V3(1, 0.6, 1), 4, 0);
+    B.ball(0.19, 0.06, 2.3, 0.47, 0xfff4e0, V3(1.75, 0.95, 0.9), 4, 0, { rz: 0.25 });
+    B.ball(0.14, 0.33, 2.44, 0.5, 0xfbdcc2, 1, 4, 0);
+    B.ball(0.15, 0.36, 2.47, 0.45, 0xfff4e0, V3(1, 1, 0.9), 4, 0);
+    for (const s of sg) B.ball(0.014, 0.32 + s * 0.05, 2.45, 0.635, 0x6b4a3c, V3(1.4, 0.6, 1), 1, 0);
+  },
+  // шляпа паломника, посох с тыквой и ракушка
+  roc: () => {
+    cape(0x9c7a5c);
+    B.cyl(0.5, 0.5, 0.05, 0, 2.98, -0.03, 0xa9825e, 32);
+    B.ball(0.3, 0, 3.02, -0.03, 0xa9825e, V3(1, 0.75, 1), 4, 0);
+    B.ball(0.08, 0, 3.12, 0.26, 0xfff0dc, V3(1, 0.9, 0.4), 3, 0);
+    staff(3.5);
+    B.ball(0.12, -0.52, 3.15, 0.3, 0xf0b060, 1, 3);
+    B.ball(0.075, -0.52, 3.31, 0.3, 0xf0b060, 1, 3);
+    B.ball(0.08, 0.24, 2.3, 0.3, 0xfff0dc, V3(1, 0.9, 0.5), 3, 0);
+  },
+};
 /* статуи святых, грот, кладбище */
 interface Saint {
   b?: number;
@@ -18,6 +150,8 @@ interface Saint {
   w?: number;
   in?: boolean;
   y?: number;
+  /** Знаки, по которым узнают святого. */
+  signs?: () => void;
 }
 function statue(x: number, z: number, ry: number, robe: number, o: Saint = {}) {
   const y = o.y ?? hAt(x, z),
@@ -76,6 +210,7 @@ function statue(x: number, z: number, ry: number, robe: number, o: Saint = {}) {
       { phi: [0.9, 2 * PI - 0.9], n: 24, fold: [9, 0.05] },
     );
   }
+  o.signs?.();
   if (!o.in) {
     for (const s of sg) for (const q of sg) B.cyl(0.08, 0.1, 3.5, s, 1.75, q, 0xa8784e);
     B.roof(2.9, 2.6, 1, 3.45, 0x7fa8c8, { ts: 0.42, ov: 0.25 });
@@ -100,6 +235,12 @@ function statue(x: number, z: number, ry: number, robe: number, o: Saint = {}) {
       ter: [0xa07f6c, { v: 0x6e5a58 }],
       mar: [0xd9667a, { h: 0xb98a5c }],
       mic: [0xf2f6ff, { w: 1, l: 1, h: 0xf0c878 }],
+      sta: [0xfff8ee, { b: 0xd8d0c4, h: 0xd8d0c4 }],
+      lou: [0xf3e6c4, { l: 1, h: 0xc99a5c }],
+      don: [0xf3e2bd, { h: 0x8a6242 }],
+      geo: [0xdfe8f5, { h: 0xc99a5c }],
+      vin: [0x6a6478, { b: 0xe6e0d8, h: 0xe6e0d8 }],
+      roc: [0x9fb37c, { b: 0x8a6242 }],
     },
     ry: Record<string, number> = {
       nik: -1.2,
@@ -111,9 +252,20 @@ function statue(x: number, z: number, ry: number, robe: number, o: Saint = {}) {
       ter: -0.6,
       mar: PI,
       mic: 0.6,
+      sta: PI / 2,
+      lou: PI,
+      don: PI / 2,
+      geo: -0.9,
+      vin: -PI / 2,
+      roc: PI,
     };
   for (const s of SAINTS)
-    statue(s.x, s.z, ry[s.id], st[s.id][0], { ...st[s.id][1], in: s.id === 'jos', y: s.id === 'jos' ? FY : undefined });
+    statue(s.x, s.z, ry[s.id], st[s.id][0], {
+      ...st[s.id][1],
+      signs: SIGNS[s.id],
+      in: s.id === 'jos',
+      y: s.id === 'jos' ? FY : undefined,
+    });
 }
 {
   const [x, z] = GROT,

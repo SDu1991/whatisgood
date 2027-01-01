@@ -53,6 +53,8 @@ export function ravenTick(dt: number) {
   model.parts.wings.forEach((w, i) => (w.rotation.z = (i ? 1 : -1) * flap));
 }
 
+/** Станислав помогает говорить «нет». */
+const firm = () => (gift('sta') ? 2 : 1);
 export function ravenTalk() {
   const at = RT.raven;
   if (!at) return;
@@ -75,14 +77,14 @@ export function ravenTalk() {
     [
       r.r,
       () => {
-        good('resist', 'Искушение прошло мимо', 2);
+        good('resist', 'Искушение прошло мимо', 2 * firm());
         off();
       },
     ],
     [
       'Перекреститься и идти',
       () => {
-        good('resist', 'Молитва против искушения', 3);
+        good('resist', 'Молитва против искушения', 3 * firm());
         off();
       },
     ],
@@ -107,6 +109,18 @@ export function robbery() {
         done();
       },
       half ? '−' + coins(half) : 'пусто',
+    ],
+    gift('geo') && [
+      'Выпрямиться и сказать «нет»',
+      () => {
+        S.robbed = 0;
+        good('brave', 'Мужество на лесной тропе', 5);
+        done();
+        say(
+          'Человек с дубиной',
+          'Ты чего не бежишь? Все бегут… Ладно. Проходи. Дубина всё равно тяжёлая, рука от неё болит.',
+        );
+      },
     ],
     [
       'Бежать со всех ног',

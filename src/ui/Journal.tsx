@@ -87,23 +87,26 @@ export function Saints() {
   return (
     <Stack sx={{ gap: 1.75 }}>
       <Typography>
-        По миру стоят девять образов. Остановись у каждого. Помощь святых действует, пока на душе не темно.
+        По миру стоят пятнадцать образов, найдено: {SAINTS.filter((x) => s.saints[x.id]).length}. Остановись у каждого.
+        Помощь святых действует, пока на душе не темно.
       </Typography>
       <Grid>
-        {SAINTS.map((x) =>
-          s.saints[x.id] ? (
-            <Info key={x.id} title={x.name}>
-              <Note>{x.txt}</Note>
-              <Note>
-                <b>{x.gift}</b>
-              </Note>
-            </Info>
-          ) : (
-            <Info key={x.id} title="Ещё не найден" tone="dim">
-              <Note>Ищи образ: {zoneOf(x.x, x.z).toLowerCase()}.</Note>
-            </Info>
-          ),
-        )}
+        {[...SAINTS]
+          .sort((a, b) => (s.saints[b.id] ?? 0) - (s.saints[a.id] ?? 0))
+          .map((x) =>
+            s.saints[x.id] ? (
+              <Info key={x.id} title={x.name}>
+                <Note>{x.txt}</Note>
+                <Note>
+                  <b>{x.gift}</b>
+                </Note>
+              </Info>
+            ) : (
+              <Info key={x.id} title="Ещё не найден" tone="dim">
+                <Note>Ищи образ: {zoneOf(x.x, x.z).toLowerCase()}.</Note>
+              </Info>
+            ),
+          )}
       </Grid>
     </Stack>
   );

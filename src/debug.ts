@@ -13,6 +13,7 @@ import * as chapel from './game/story/chapel';
 import * as home from './game/story/home';
 import * as memory from './game/story/memory';
 import * as presence from './game/story/presence';
+import * as dog from './game/story/dog';
 import * as animals from './game/story/animals';
 import * as confession from './game/story/confession';
 import * as day from './game/story/day';
@@ -44,6 +45,7 @@ Object.assign(window, {
     ...state,
     ...store,
     ...soul,
+    ...dog,
     ...animals,
     ...confession,
     ...day,

@@ -178,7 +178,7 @@ export function moveHero(dt: number) {
     (P.fed > 0 ? 1.12 : 1) *
     (P.freeT > 0 ? 1.25 : 1) *
     (1 - Math.min(0.48, b / 130));
-  if (P.ride) speed = Math.max(speed, 13 * (1 - Math.min(0.35, b / 200)));
+  if (P.ride) speed = Math.max(speed, (gift('geo') ? 16.5 : 13) * (1 - Math.min(0.35, b / 200)));
   if (P.carry === 'sack') speed *= 0.62;
 
   if (l > 0.05) {

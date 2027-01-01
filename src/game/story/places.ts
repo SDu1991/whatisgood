@@ -149,10 +149,22 @@ SAINTS.forEach((s) =>
               good('saint_' + s.id, s.name + ': ' + s.gift.toLowerCase(), 4);
               SFX.free();
               const k = Object.keys(S.saints).length;
-              if (k === 9) later(() => toast('Все девять святых найдены', 'good'), 2600);
+              if (k === SAINTS.length) later(() => toast('Все святые найдены', 'good'), 2600);
             }
           },
         ],
+        // дождь не нужен, пока у Захара мешки под открытым небом
+        s.id === 'don' &&
+          gift('don') &&
+          RT.rain !== 2 &&
+          !(q('mill') && !S.r.mill) && [
+            'Попросить дождя',
+            () => {
+              RT.rain = 2;
+              tone(90, 1.2, 0.12, 'sine');
+              toast('Потемнело, и пошёл дождь. Грядки напьются за ночь', 'good');
+            },
+          ],
         ['Идти дальше'],
       ]);
     },

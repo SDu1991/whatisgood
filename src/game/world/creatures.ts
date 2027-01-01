@@ -519,6 +519,34 @@ function beast(o: Beast): Model<Paws> {
 export const BEAST = {
   sheep: () => beast({ c: 0xfffaf2, wool: 1, hc: 0x8a7a72, lc: 0x8a7a72, f: 0.36, h: 0.42 }),
   goat: () => beast({ c: 0xefe4d2, horn: 1, h: 0.6, f: 0.29, l: 1.15 }),
+  dog: () => {
+    const g = beast({
+      c: 0xe8b47a,
+      mz: 0xfff4e4,
+      lc: 0xfff4e4,
+      hoof: 0xfff4e4,
+      h: 0.33,
+      f: 0.24,
+      l: 0.95,
+      tail: 0.42,
+      bush: 1,
+      ear: 0.05,
+    });
+    const { head } = g.parts;
+    head.scale.setScalar(1.55);
+    head.position.y += 0.1;
+    head.add(
+      part((b) => {
+        // висячие уши, светлая полоска на лбу и ошейник
+        for (const s of sg)
+          b.ball(1, s * 0.135, -0.005, -0.03, 0xa9744c, V3(0.035, 0.105, 0.065), 4, 0, { rz: s * 0.28 });
+        b.ball(1, 0, 0.09, 0.085, 0xfff4e4, V3(0.03, 0.06, 0.05), 3, 0);
+        b.torus(0.1, 0.022, 0, -0.1, -0.075, 0xe0605e, PI / 2.6);
+        b.ball(0.026, 0, -0.155, 0.02, 0xffd25a, 1, 2, 0);
+      }),
+    );
+    return g;
+  },
   wolf: () => beast({ c: 0xa3a8b4, mz: 0xdadde4, h: 0.62, f: 0.32, l: 1.35, tail: 0.7, bush: 1, ear: 1.1 }),
   donkey: () => {
     const g = beast({

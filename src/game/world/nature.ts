@@ -282,7 +282,7 @@ const okT = (x: number, z: number) => {
   )
     return false;
   if (x > YARD[0] - 3 && x < YARD[2] + 3 && z > YARD[1] - 2 && z < YARD[3] + 3) return false;
-  for (const s of SAINTS) if (Math.hypot(x - s.x, z - s.z) < 5) return false;
+  for (const s of SAINTS) if (Math.hypot(x - s.x, z - s.z) < 7.5) return false;
   for (const d of DRY) if (Math.hypot(x - d[0], z - d[1]) < 4) return false;
   return Math.hypot(x + 118, z - 62) > 10 && Math.hypot(x + 44, z - 30) > 16 && Math.hypot(x + 100, z + 58) > 7;
 };

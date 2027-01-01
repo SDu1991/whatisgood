@@ -3,6 +3,7 @@ import { P, q, RT, S } from './state';
 import { hud, toast } from './store';
 import { gain, setq, sin } from './soul';
 import { goat, GOAT, lost } from './story/animals';
+import { petDog } from './story/dog';
 import { ravenTalk } from './story/encounters';
 import { followers } from './story/followers';
 import { meet } from './story/memory';
@@ -73,6 +74,8 @@ export function findTarget(): Target | null {
       setq('pot', 2);
       toast('Коза идёт за тобой. Покажи её Прохору', 'good');
     });
+  const pet = petDog();
+  if (pet) offer(pet.d + 2, 'Погладить пса', pet.act);
   const r = RT.raven;
   if (r && r.h < 0.5 && to(r.x, r.z) < 3.6) offer(-1, 'Послушать ворона', ravenTalk);
   return best;

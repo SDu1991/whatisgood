@@ -2,7 +2,7 @@ import { Button, Stack, Typography } from '@mui/material';
 import { SFX } from '../game/audio';
 import { GOODS, UPS, type Good } from '../game/data';
 import { callDonkey } from '../game/hero';
-import { cap, coins, filled, has, P, S, save } from '../game/state';
+import { cap, coins, filled, gift, has, P, S, save } from '../game/state';
 import { hud, toast } from '../game/store';
 import { bond, gain, good, pay, sin, take } from '../game/soul';
 import { breadPrice, trust } from '../game/story/memory';
@@ -78,7 +78,7 @@ export function Buy() {
   const buyBread = () => {
     if (filled() >= cap()) return toast('Корзина полна');
     if (!pay(bread)) return;
-    S.inv.bread = (S.inv.bread ?? 0) + 1;
+    S.inv.bread = (S.inv.bread ?? 0) + Math.min(gift('vin') ? 2 : 1, cap() - filled());
     hud();
   };
   const eat = () => {
@@ -100,6 +100,7 @@ export function Buy() {
       <Info title="Хлеб">
         <Note>
           Можно съесть или отдать голодному. Есть: {s.inv.bread ?? 0}.
+          {gift('vin') && ' Ради святого Винсента дают два по цене одного.'}
           {s.r.mill === 'bad' && ' Мука отсырела, хлеб подорожал.'}
           {(s.r.mill === 'good' || s.r.mill === 'fixed') && ' Мельница работает, хлеб дешёвый.'}
         </Note>
