@@ -1,37 +1,28 @@
 /** Статуи святых, грот, кладбище, узкие и широкие врата. */
 import { PI, sg } from '../core/math';
 import { SAINTS } from '../data';
+import { Mesh } from 'three';
 import type * as T from 'three';
 import { C } from '../core/paint';
 import { KIND, V3 } from '../core/shapes';
 import { B, FLW, GL, W } from './kit';
 import { circ, FY, GROT, hAt, obb, roadD } from './layout';
 import { r0 } from '../core/math';
+import { BEAST } from './beasts';
+import { statueM } from './human/skin';
+import { sc } from '../core/render';
 import { MARY, SAINT_FIGURES, statue } from './statues';
 
-/** Змей у ног святого Георгия. */
-const dragon = () => {
-  const G = 0x5f8a5c;
-  B.tube(
-    [
-      [-1.15, 0.12, 0.5],
-      [-0.75, 0.2, 1.15],
-      [-0.1, 0.25, 1.1],
-      [0.4, 0.28, 1.25],
-      [0.62, 0.62, 1.2],
-    ],
-    0.07,
-    0.2,
-    G,
-    { n: 16, m: 30 },
-  );
-  B.ball(0.25, 0.68, 0.78, 1.3, G, V3(0.9, 0.8, 1.15), 4, 0);
-  B.ball(0.15, 0.7, 0.72, 1.54, 0x7aa070, V3(1, 0.7, 1), 3, 0);
-  for (const s of sg) {
-    B.ball(0.045, 0.68 + s * 0.13, 0.88, 1.47, 0x3a3340, 1, 2, 0);
-    B.cyl(0.005, 0.04, 0.16, 0.68 + s * 0.11, 1.02, 1.2, 0xffe2a0);
-    B.ball(1, 0.1 + s * 0.2, 0.55, 1.12, 0x86a878, V3(0.24, 0.17, 0.04), 3, 0, { rz: s * 0.6 });
-  }
+/** Каменный змей у ног святого Георгия. */
+const dragon = (x: number, y: number, z: number, ry: number) => {
+  const d = BEAST.dragon();
+  d.traverse((m) => {
+    if (m instanceof Mesh) m.material = statueM;
+  });
+  d.scale.setScalar(0.36);
+  d.position.set(x + Math.sin(ry) * 1.55, y + 0.02, z + Math.cos(ry) * 1.55);
+  d.rotation.y = ry + PI / 2;
+  sc.add(d);
 };
 /* статуи святых, грот, кладбище */
 function shrine(x: number, z: number, ry: number, id: string) {
@@ -42,7 +33,7 @@ function shrine(x: number, z: number, ry: number, id: string) {
   B.box(1.6, 0.2, 1.6, 0, 1.05, 0, 0xf0e2c8, 0, 0, 0, 0.02, 0.08);
   B.box(1.6, 0.2, 1.6, 0, 0.06, 0, 0xf0e2c8, 0, 0, 0, 0.02, 0.08);
   statue(x, y + 1.15, z, ry, SAINT_FIGURES[id]);
-  if (id === 'geo') dragon();
+  if (id === 'geo') dragon(x, y, z, ry);
   if (!inside) {
     for (const s of sg) for (const q of sg) B.cyl(0.08, 0.1, 3.5, s, 1.75, q, 0xa8784e);
     B.roof(2.9, 2.6, 1, 3.45, 0x7fa8c8, { ts: 0.42, ov: 0.25 });

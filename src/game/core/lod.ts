@@ -173,7 +173,8 @@ onShadow((at, side, up) => {
 });
 
 const _ld = { x: 1e9, z: 0, a: 0, w: 0 },
-  _dv = V3(0, 0, 0);
+  _dv = V3(0, 0, 0),
+  _fc = V3(0, 0, 0);
 export function lodTick(force = false, dt = 0, hero?: T.Vector3) {
   cam.getWorldDirection(_dv);
   const p = cam.position,
@@ -190,7 +191,8 @@ export function lodTick(force = false, dt = 0, hero?: T.Vector3) {
     Object.assign(_ld, { x: p.x, z: p.z, a, w: wide });
     for (const m of FINE) {
       const { center, radius } = m.geometry.boundingSphere!;
-      m.visible = Math.hypot(center.x - p.x, center.z - p.z) - radius < (coarse ? 45 : 85);
+      _fc.copy(center).applyMatrix4(m.matrixWorld);
+      m.visible = Math.hypot(_fc.x - p.x, _fc.z - p.z) - radius < (coarse ? 45 : 85);
     }
   }
   const co = Math.cos(Math.min(wide, 1.55)),

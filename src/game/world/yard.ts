@@ -1,4 +1,5 @@
 /** Колодец, прилавок, мельница, стога: всё, что стоит на улице и повторяется в деревнях и историях. */
+import { SRGBColorSpace } from 'three';
 import { lerp, mul, PI, sg } from '../core/math';
 import { C, earthy, type Col } from '../core/paint';
 import { clay, KIND, LEAF, M4, normals, TILE, V3, type GB, type Raw } from '../core/shapes';
@@ -411,6 +412,24 @@ export function haystack(b: GB, sd: number, k3 = [1, 1, 1]) {
 export function shingles(b: GB, prof: [number, number][], y: number, col: Col, size = 0.3) {
   const c = clay(col),
     R = mul(9);
+  if (C(col).getHSL({ h: 0, s: 0, l: 0 }, SRGBColorSpace).l > 0.94) {
+    // под снегом дранки не видно
+    b.as(KIND.clean, () =>
+      b.lathe(
+        [
+          [prof[0][0] - 0.05, -0.12],
+          [prof[0][0] + 0.06, -0.02],
+          ...prof.map(([r, h]): [number, number] => [r + 0.05, h + 0.14]),
+        ],
+        0,
+        y,
+        0,
+        0xdfe6ee,
+        { n: 40, k: 3 },
+      ),
+    );
+    return;
+  }
   b.as(KIND.tile, () => {
     b.lathe(prof, 0, y - 0.03, 0, c.clone().multiplyScalar(0.7), { n: 32, k: 2 });
     for (let i = 0; i < prof.length - 1; i++) {
@@ -473,4 +492,75 @@ export function wicker(b: GB, r: number, h: number, sz = 1) {
     b.torus(r * 1.01, 0.022, 0, h + 0.01, 0, 0x84613a, PI / 2);
   });
   b.m = own;
+}
+
+/** Крест у дороги: дубовый, с двускатным навесом, на каменных ступенях. h: высота столба. */
+export function wayside(b: GB, h = 2.9) {
+  b.as(KIND.stone, () => {
+    b.box(1.3, 0.5, 1.3, 0, 0.15, 0, 0xa69c8b, 0, 0, 0, 0.05, 0.05);
+    b.box(0.85, 0.5, 0.85, 0, 0.6, 0, 0xb1a796, 0, 0, 0, 0.05, 0.05);
+  });
+  wood(b, 0.2, h, 0.2, 0, 0.75 + h / 2, 0, 0x6b5038);
+  wood(b, h * 0.48, 0.18, 0.18, 0, 0.75 + h * 0.72, 0.01, 0x6b5038);
+  for (const s of sg) wood(b, 0.95, 0.05, 0.3, s * 0.36, 0.94 + h, 0, 0x5c4630, 0, 0, -s * 0.62);
+}
+
+/** Корпус лодки: гнутая скорлупа. */
+const hull = (() => {
+  const p: number[] = [],
+    ix: number[] = [],
+    U = 18,
+    V = 10;
+  for (const q of [1, 0.86])
+    for (let i = 0; i <= U; i++)
+      for (let j = 0; j <= V; j++) {
+        const t = (i / U) * 2 - 1,
+          w = Math.pow(Math.max(0, 1 - t * t * t * t * 0.98 - 0.0 * t), 0.6) * (1 - 0.25 * Math.max(0, t)),
+          a = (((j / V) * 2 - 1) * PI) / 2;
+        p.push(
+          Math.sin(a) * 0.78 * w * q,
+          (-Math.cos(a) * 0.5 * (1 - 0.3 * t * t) + 0.34 + 0.24 * t * t) * (q === 1 ? 1 : 0.96) + (q === 1 ? 0 : 0.05),
+          t * 1.95 * q,
+        );
+      }
+  for (const q of [0, 1])
+    for (let i = 0; i < U; i++)
+      for (let j = 0; j < V; j++) {
+        const o = q * (U + 1) * (V + 1),
+          a = o + i * (V + 1) + j,
+          b = a + V + 1;
+        q ? ix.push(a, b, a + 1, b, b + 1, a + 1) : ix.push(a, a + 1, b, b, a + 1, b + 1);
+      }
+  const P = new Float32Array(p);
+  return { p: P, n: normals(P, ix), i: ix };
+})();
+/** Лодка с вёслами, нос вперёд по +z. */
+export function boat(b: GB, c: Col) {
+  b.as(KIND.wood, () => b.put(hull, null, earthy(c, 0.6, 0.72), -1));
+  for (const s of sg)
+    b.tube(
+      [-1.9, -1.2, -0.4, 0.4, 1.2, 1.85].map((t) => {
+        const k = t / 1.95;
+        return [
+          s * 0.78 * Math.pow(Math.max(0, 1 - k ** 4 * 0.98), 0.6) * (1 - 0.25 * Math.max(0, k)),
+          0.36 + 0.24 * k * k,
+          t,
+        ];
+      }),
+      0.05,
+      0.05,
+      0xfff3df,
+      { n: 8 },
+    );
+  for (const q of [-0.7, 0.5]) b.box(1.2, 0.09, 0.36, 0, 0.32, q, 0xd8ae7c, 0, 0, 0, 0.03, 0.04);
+  b.tube(
+    [
+      [0.2, 0.42, -1.2],
+      [0.5, 0.5, 1.1],
+    ],
+    0.03,
+    0.03,
+    0xd8ae7c,
+  );
+  b.ball(0.12, 0.53, 0.51, 1.3, 0xd8ae7c, V3(0.9, 0.3, 2));
 }

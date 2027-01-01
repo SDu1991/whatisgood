@@ -5,7 +5,8 @@ import { SAINTS } from '../game/data';
 import { gift, P, S } from '../game/state';
 import { quest } from '../game/story/quests';
 import { mapC } from '../game/world/ground';
-import { HALF } from '../game/world/layout';
+import { HAMLET_HOUSES } from '../game/world/hamlets';
+import { HALF, HAMLETS } from '../game/world/layout';
 import { Hs } from '../game/world/villages';
 
 const SIZE = 900;
@@ -15,8 +16,8 @@ const PLACES: [string, number, number, number?][] = [
   ['Заречье', 168, -30],
   ['Рыбачье', -4, 108],
   ['Озеро', 5, 180],
-  ['Тёмный лес', -178, 96],
-  ['Глухая чаща', -262, 214, 32],
+  ['Тёмный лес', -150, 168],
+  ['Глухая чаща', -280, 200, 32],
   ['Хижина брата Луки', -214, -58, 30],
   ['Мельница', 70, -56, 26],
   ['Пшеница', -66, 50, 26],
@@ -24,8 +25,9 @@ const PLACES: [string, number, number, number?][] = [
   ['Узкие врата', 0, -214, 36],
   ['Широкие врата', 232, -146, 30],
   ['Город Довольства', 200, -240, 36],
-  ['Восточные холмы', 290, 46, 30],
-  ['Южные луга', 150, 270, 32],
+  ['Восточные холмы', 290, 130, 30],
+  ['Южные луга', 210, 306, 32],
+  ...HAMLETS.map((v): [string, number, number, number] => [v.name, v.x, v.z - 34, 30]),
 ];
 
 /** near: крупно вокруг героя, иначе вся долина. */
@@ -57,6 +59,7 @@ function draw(x: CanvasRenderingContext2D, near: boolean) {
   x.textAlign = 'center';
   x.lineJoin = 'round';
   Hs.forEach((h) => dot(h[0], h[1], '#d9775c', 7));
+  HAMLET_HOUSES.forEach(([X, Z]) => dot(X, Z, '#d9775c', 6));
   dot(0, -72, '#6f9fc4', 12);
   for (const [t, X, Z, size = 42] of PLACES) {
     x.font = `700 ${size}px Philosopher, serif`;

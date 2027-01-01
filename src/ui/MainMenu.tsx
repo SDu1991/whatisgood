@@ -74,7 +74,7 @@ export function MainMenu() {
           Узкий путь
         </Typography>
         <Typography>
-          Три деревни, поле, лес и церковь на холме. Здесь можно помочь и можно обмануть, и никто не решит за тебя.
+          Восемь деревень, поле, лес и церковь на холме. Здесь можно помочь и можно обмануть, и никто не решит за тебя.
         </Typography>
         {!s.on && (
           <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1.5, alignItems: 'center' }}>

@@ -37,6 +37,11 @@ const patch = (stone: boolean) => (s: { vertexShader: string; fragmentShader: st
  }else if(hit(9.)>.5){
   float p=texture(uSurf,vec3(vU*3.4,${LAYER.soil}.)).a,q=texture(uSurf,vec3(vU*9.,${LAYER.soil}.)).a;
   diffuseColor.rgb*=.55+p*.5+q*.3;hb=p*.007+q*.002;
+ }else if(hit(10.)>.5){
+  // чешуя: ряды внахлёст
+  vec2 q=vU*vec2(1.,1.15);float rw=floor(q.y);q.x+=.5*mod(rw,2.);vec2 f=fract(q)-vec2(.5,.0);float e=1.-length(f*vec2(1.5,.95)),w=fwidth(q.x)+fwidth(q.y),k=smoothstep(.9,.25,w);
+  float id=fract(sin(dot(floor(q),vec2(12.9,78.2)))*43758.5);
+  diffuseColor.rgb*=mix(1.,(.58+.6*smoothstep(-.05,.35,e))*(.82+.36*id),k);hb=smoothstep(-.1,.5,e)*.012*k;
  }else if(hit(4.)>.5){
   float r=length(vU),an=atan(vU.y,vU.x);vec3 iris=diffuseColor.rgb*(.75+.5*sin(an*23.)*sin(an*9.+1.)+.5*smoothstep(.45,.9,r));
   vec3 c=mix(vec3(.79,.74,.7),vec3(.72,.5,.44),smoothstep(1.35,2.3,r)*.6);
@@ -50,7 +55,7 @@ const patch = (stone: boolean) => (s: { vertexShader: string; fragmentShader: st
       .replace(
         '#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>
- roughnessFactor=${stone ? '.78' : 'hit(0.)*.93+hit(1.)*.52+hit(2.)*.5+hit(3.)*(.56-hk*.16)+hit(4.)*.04+hit(5.)*.34+hit(6.)*.06+hit(7.)*.9+hit(8.)*.72+hit(9.)*.95'};`,
+ roughnessFactor=${stone ? '.78' : 'hit(0.)*.93+hit(1.)*.52+hit(2.)*.5+hit(3.)*(.56-hk*.16)+hit(4.)*.04+hit(5.)*.34+hit(6.)*.06+hit(7.)*.9+hit(8.)*.72+hit(9.)*.95+hit(10.)*.62'};`,
       )
       .replace(
         '#include <metalnessmap_fragment>',

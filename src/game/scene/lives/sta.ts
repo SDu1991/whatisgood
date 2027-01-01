@@ -157,11 +157,7 @@ export const sta: Scene = {
       people[2].hide();
     });
     await s.use('Зажги свечу у входа', { x: 17, z: -13.6 }, 'Зажечь свечу', { r: 2.8 });
-    s.glow(
-      (g) => void g.ball(0.1, 0, 0.55, 0, 0xffd98a, 1, 3, 0).cyl(0.06, 0.07, 0.5, 0, 0.25, 0, 0xfffaf0),
-      17,
-      -14.8,
-    );
+    s.candle(17, -14.8, 0.5);
     await s.still('Помолись перед Мессой', 18, -14, 5);
     await s.say(
       'Ты',
@@ -187,11 +183,7 @@ export const sta: Scene = {
             Math.atan2(18 - x, -16 - z),
             { fixed: true },
           );
-        s.glow(
-          (g) => void g.ball(0.1, 0, 0.5, 0, 0xffd98a, 1, 3, 0).cyl(0.06, 0.07, 0.44, 0, 0.22, 0, 0xfffaf0),
-          x + 0.5,
-          z - 0.4,
-        );
+        s.candle(x + 0.5, z - 0.4, 0.44);
       }
       people[0].put(16.4, -12.4, PI);
       people[1].put(19.8, -12, PI);

@@ -2,6 +2,7 @@
 import * as T from 'three';
 import './villages';
 import { niche } from './church';
+import './hamlets';
 import './shrines';
 import { PI } from '../core/math';
 import { matL } from '../core/paint';
@@ -10,7 +11,7 @@ import { hallM, matB, winM } from '../core/solid';
 import { GB, KIND, M4 } from '../core/shapes';
 import { sheet, wood } from './yard';
 import { B, GL, HALL, W } from './kit';
-import { FY, hAt } from './layout';
+import { FY, hAt, MILL } from './layout';
 
 sc.add(B.chunks(40, matB), W.mesh(false, winM), GL.mesh(false, matL));
 /** Костёл по частям. */
@@ -89,7 +90,7 @@ export const sails = new T.Group();
     b.m = null;
   }
   sails.add(b.mesh(true, matB));
-  sails.position.set(62, hAt(62, -28) + 7.4, -25);
+  sails.position.set(MILL.x, hAt(MILL.x, MILL.z) + MILL.hub, MILL.z + MILL.out);
 }
 sc.add(sails);
 export const bell = new T.Group();

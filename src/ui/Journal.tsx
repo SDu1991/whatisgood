@@ -113,6 +113,12 @@ export function Saints() {
                 <Note>
                   <b>{x.gift}</b>
                 </Note>
+                <Note>
+                  <b>Храмы.</b> {x.church}
+                </Note>
+                <Note>
+                  <b>{x.id === 'mic' ? 'След на земле.' : 'Мощи.'}</b> {x.relic}
+                </Note>
               </Info>
             ) : (
               <Info key={x.id} title="Ещё не найден" tone="dim">

@@ -6,7 +6,7 @@ import { V3 } from '../core/shapes';
 import { cap, filled, P, q, RT, S, soul } from '../state';
 import { gain, good } from '../soul';
 import { BEAST, part, trotAnim, type Model, type Paws } from '../world/creatures';
-import { gy, hAt, inNave } from '../world/layout';
+import { gy, HAMLETS, hAt, inNave } from '../world/layout';
 import { followers, following } from './followers';
 
 const put = (m: T.Object3D, x: number, z: number, ry = 0) => {
@@ -167,6 +167,24 @@ for (let i = 0; i < 6; i++) {
   hens.push(h);
 }
 
+/** Птица и скот дальних деревень. */
+const yard: { m: Model<Paws> | T.Group; hen: boolean; ph: number }[] = [];
+HAMLETS.forEach((v, k) => {
+  const hen = (x: number, z: number, i: number) => {
+    const m = BEAST.hen();
+    put(m, v.x + x, v.z + z, i * 2.1);
+    yard.push({ m, hen: true, ph: i + k });
+  };
+  if (v.name === 'Холмовка')
+    for (let i = 0; i < 4; i++) {
+      const m = BEAST.sheep();
+      put(m, v.x - 21 + i * 3.1, v.z - 11.5 - (i % 2) * 2, i * 1.7);
+      yard.push({ m, hen: false, ph: i });
+    }
+  else
+    for (let i = 0; i < 3; i++) hen([-5, 13, -4.5, -14, 0][k] + i * 0.9, [18, -9.5, 13, 11, 0][k] + (i % 2) * 1.1, i);
+});
+
 /** Восемь пирогов на столе купца. */
 const pies = Array.from({ length: 8 }, (_, i) => {
   const m = part(
@@ -304,6 +322,11 @@ export function animalsTick(dt: number) {
     a.visible = near(a, 60);
     a.rotation.x = Math.max(0, Math.sin(time * 2.4 + i * 2)) * 0.3;
   });
+  for (const { m, hen, ph } of yard) {
+    m.visible = near(m, 60);
+    if (hen) m.rotation.x = Math.max(0, Math.sin(time * 2.4 + ph * 2)) * 0.3;
+    else (m as Model<Paws>).parts.head.rotation.x = 0.5 + Math.sin(time * 1.5 + ph) * 0.25;
+  }
   wolf.visible = near(wolf);
   wolf.rotation.y = Math.atan2(P.x + 100, P.z + 58);
   wolf.parts.head.rotation.x = S.wolf > 1 ? -0.2 : 0.15;

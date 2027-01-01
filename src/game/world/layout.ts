@@ -6,6 +6,28 @@ export const HALF = 380,
   WY = -1;
 /** Праздник за широкими вратами: середина и радиус. */
 export const FAIR = [196, -234, 62];
+/** Дальние деревни на тропах к святым: [x, z, высота площадки]. */
+export interface Hamlet {
+  name: string;
+  x: number;
+  z: number;
+  y: number;
+}
+export const HAMLETS: Hamlet[] = [
+  { name: 'Ельники', x: -196, z: 90, y: 2.5 },
+  { name: 'Каменка', x: -254, z: -79, y: 5 },
+  { name: 'Медовка', x: -168, z: 303, y: 2.5 },
+  { name: 'Вербы', x: 136, z: 212, y: 0.6 },
+  { name: 'Холмовка', x: 226, z: 64, y: 3.5 },
+];
+/** Мельница: середина, высота оси крыльев и насколько она впереди башни. */
+export const MILL = { x: 62, z: -28, hub: 10.3, out: 3.3 };
+/** Каменный мост: середина, половина длины и ширины. */
+export const BRIDGE = { x: 95, half: 17, w: 2.7 };
+export const bridgeY = (x: number) => {
+  const u = Math.min(1, Math.abs(x - BRIDGE.x) / BRIDGE.half);
+  return 0.62 + 1.45 * Math.cos((u * Math.PI) / 2) ** 2;
+};
 /** Пшеничное поле за домом героя: [x0, z0, x1, z1]. */
 export const FIELD = [-48.5, 42.5, -12, 86];
 /** Широкая дорога: от площади Заречья через врата до праздника. */
@@ -288,6 +310,7 @@ export const FLAT = [
   [FAIR[0], FAIR[1], 64],
   [34, 76, 12],
   [-30, 64, 27],
+  ...HAMLETS.map((v) => [v.x, v.z, 31]),
 ];
 /** Двор героя: [x0, z0, x1, z1]. */
 export const YARD = [-19, 24.6, -6, 38.4];
@@ -302,6 +325,7 @@ export const bare = (x: number, z: number) =>
   inField(x, z, 0.5) ||
   Math.hypot(x, z) < 13 ||
   Math.hypot(x - 150, z + 5) < 12 ||
+  HAMLETS.some((v) => Math.hypot(x - v.x, z - v.z) < 7.5) ||
   (Math.abs(x) < 11.5 && z > -58 && z < -45) ||
   Math.hypot(x - FAIR[0], z - FAIR[1]) < 44;
 const riverX = (z: number) => 95 + Math.sin(z * 0.02) * 10,
@@ -313,6 +337,8 @@ export const woods = (x: number, z: number) => {
     grove = ss(0.56, 0.66, ns(x * 0.013 + 7, z * 0.013 + 3)) * ss(150, 200, r);
   let w = Math.max(west, grove);
   if (Math.abs(x) < 130) w *= ss(-176, -130, z + ss(40, 110, Math.abs(x)) * -60);
+  // вокруг дальних деревень лес расчищен под луг
+  for (const v of HAMLETS) w *= ss(25, 40, Math.hypot(x - v.x, z - v.z));
   return w * ss(70, 92, Math.hypot(x - FAIR[0], z - FAIR[1]));
 };
 const near = (x: number, z: number, a: number, b: number, r: number) => Math.hypot(x - a, z - b) < r;
@@ -331,25 +357,27 @@ export const zoneOf = (x: number, z: number) =>
               ? 'Заречье'
               : near(x, z, -8, 108, 30)
                 ? 'Рыбачье'
-                : near(x, z, CHAPEL[0], CHAPEL[1], 15)
-                  ? 'Часовня на лугу'
-                  : near(x, z, 5, 172, 54)
-                    ? 'Озеро'
-                    : x > 142 && x < 240 && z < -40 && z > -172
-                      ? 'Широкая дорога'
-                      : x < -215
-                        ? 'Глухая чаща'
-                        : x < -58
-                          ? 'Тёмный лес'
-                          : woods(x, z) > 0.5
-                            ? 'Роща'
-                            : x > 215
-                              ? 'Восточные холмы'
-                              : z > 215
-                                ? 'Южные луга'
-                                : x > 36 && x < 92
-                                  ? 'Мельничный луг'
-                                  : 'Луга';
+                : HAMLETS.some((v) => near(x, z, v.x, v.z, 34))
+                  ? HAMLETS.find((v) => near(x, z, v.x, v.z, 34))!.name
+                  : near(x, z, CHAPEL[0], CHAPEL[1], 15)
+                    ? 'Часовня на лугу'
+                    : near(x, z, 5, 172, 54)
+                      ? 'Озеро'
+                      : x > 142 && x < 240 && z < -40 && z > -172
+                        ? 'Широкая дорога'
+                        : x < -215
+                          ? 'Глухая чаща'
+                          : x < -58
+                            ? 'Тёмный лес'
+                            : woods(x, z) > 0.5
+                              ? 'Роща'
+                              : x > 215
+                                ? 'Восточные холмы'
+                                : z > 215
+                                  ? 'Южные луга'
+                                  : x > 36 && x < 92
+                                    ? 'Мельничный луг'
+                                    : 'Луга';
 /** Ямы и овраги: [x, z, радиус, глубина, вытянутость, поворот]. Пруды глубже воды. */
 export const PITS: number[][] = [];
 function hBase(x: number, z: number) {
@@ -365,6 +393,10 @@ function hBase(x: number, z: number) {
     step = ss(0.6, 0.69, ns(x * 0.021 + 40, z * 0.021 + 17)) * 4.6 * off * ss(45, 85, Math.hypot(x, z));
   let h = 0.5 + (big + mid + low + step - 4.4 - 3 * wild) * k;
   h = Math.max(h, 0.35 + 0.3 * low * k);
+  for (const v of HAMLETS) {
+    const d = Math.hypot(x - v.x, z - v.z);
+    if (d < 58) h += v.y * ss(58, 27, d);
+  }
   const m = ss(-98, -200, z) * ss(112, 62, Math.abs(x));
   h = lerp(h, 5, ss(46, 27, Math.hypot(x - CH[0], z - CH[1])));
   if (m > 0) {
@@ -445,14 +477,12 @@ export function hAt(x: number, z: number) {
     : HG[b + 1] + (HG[b] - HG[b + 1]) * (1 - u) + (HG[a + 1] - HG[b + 1]) * (1 - v);
 }
 // помосты: мост и причал
-const DECK = [
-  [95, 0, 17, 2.6, 0.75],
-  [0, 132, 1.6, 13, 0.35],
-];
-export const deckAt = (x: number, z: number) => {
-  for (const d of DECK) if (Math.abs(x - d[0]) < d[2] && Math.abs(z - d[1]) < d[3]) return d[4];
-  return -99;
-};
+export const deckAt = (x: number, z: number) =>
+  Math.abs(x - BRIDGE.x) < BRIDGE.half + 0.5 && Math.abs(z) < BRIDGE.w
+    ? bridgeY(x)
+    : Math.abs(x) < 1.6 && Math.abs(z - 132) < 13
+      ? 0.35
+      : -99;
 export const inNave = (x: number, z: number) => Math.abs(x) < 8.5 && z > -88.8 && z < -55.2;
 export const gy = (x: number, z: number) => Math.max(hAt(x, z), deckAt(x, z), inNave(x, z) ? 5.14 : -99);
 

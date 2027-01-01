@@ -4,7 +4,9 @@ import { SFX } from '../audio';
 import { clamp, lerp, PI } from '../core/math';
 import { sc } from '../core/render';
 import { shadowsAnew } from '../core/shadow';
-import { GB, V3 } from '../core/shapes';
+import { flames } from '../core/flame';
+import { earthy } from '../core/paint';
+import { GB, KIND } from '../core/shapes';
 import { matB } from '../core/solid';
 import { sparkle } from '../effects';
 import { heroModel, input, view, wear, type Costume } from '../hero';
@@ -30,8 +32,9 @@ import {
   type Rig,
   part,
 } from '../world/creatures';
-import { water } from '../world/ground';
-import { clearStage, gy, hAt, setFloor, STAGE_X as SX, WY } from '../world/layout';
+import { sheet } from '../world/yard';
+import { flood } from '../world/ground';
+import { clearStage, gy, hAt, setFloor, STAGE_X as SX } from '../world/layout';
 import { floorOf, groundMesh, Kit, openView, roadDist, type Crown, type Ground } from './kit';
 
 export interface Scene {
@@ -400,9 +403,33 @@ export class Director {
     a.bed = bed;
     const s = a.model.scale.y;
     const cover = part((b) => {
-      b.ball(0.5, 0, 0.66, 0.3, c, V3(0.98, 0.62, 1.55 * s + 0.1), 5, 0.02);
-      b.box(1.06, 0.1, 0.3, 0, 0.86, -0.34, 0xfffaf0, 0.12, 0, 0, 0.01, 0.05);
-      b.ball(0.16, 0, 0.84, 1.63 * s - 0.72, c, V3(1.5, 1, 0.9), 3, 0.02);
+      const wool = earthy(c, 0.5, 0.72);
+      const L = 1.55 * s + 0.1;
+      b.as(KIND.cloth, () => {
+        // одеяло лежит по телу и свисает по краям
+        b.put(
+          sheet(
+            (u, v) => {
+              const t = (u - 0.5) * 2;
+              const x = Math.max(-0.56, Math.min(0.56, t * 0.8));
+              const over = Math.max(0, Math.abs(t) * 0.8 - 0.56);
+              const body = Math.exp(-((x / 0.27) ** 2)) * (0.2 - v * 0.07 + (v > 0.86 ? 0.05 : 0));
+              return [
+                x + Math.sign(t) * over * 0.14,
+                0.68 + body + Math.sin(x * 9 + v * 7) * 0.008 + Math.sin(v * 17 - x * 5) * 0.007 - over * 0.95,
+                -0.36 + v * L,
+              ];
+            },
+            30,
+            30,
+          ),
+          null,
+          wool,
+          -1,
+        );
+        b.box(1.14, 0.05, 0.28, 0, 0.72, -0.3, 0xe4dccb, 0.08, 0, 0, 0.01, 0.02);
+        b.box(0.36, 0.14, 0.05, 0, 0.77, -0.3, 0xe4dccb, 0.3, 0, 0, 0.01, 0.02);
+      });
     });
     cover.position.set(SX + bed[0], hAt(SX + bed[0], bed[1]), bed[1]);
     cover.rotation.y = bed[2];
@@ -431,6 +458,27 @@ export class Director {
     const g = new T.Group();
     g.add(b.mesh(false, fireM));
     return this.add(new Actor(g, x, z, 0, { fixed: true }));
+  }
+  /** Готовая модель. */
+  thing(m: T.Object3D, x: number, z: number, yaw = 0) {
+    const g = new T.Group();
+    g.add(m);
+    return this.add(new Actor(g, x, z, yaw, { fixed: true }));
+  }
+  /** Живой огонь: языки в координатах вещи. */
+  burn(list: number[][], x: number, z: number) {
+    return this.thing(flames(list), x, z);
+  }
+  candle(x: number, z: number, h = 0.4) {
+    this.prop(
+      (b) => {
+        b.cyl(0.034, 0.038, h, 0, h / 2, 0, 0xe9dfc4, 14);
+        b.as(KIND.iron, () => b.cyl(0.11, 0.09, 0.03, 0, 0.015, 0, 0x8a7040, 18));
+      },
+      x,
+      z,
+    );
+    return this.burn([[0, h, 0, 0.15]], x, z);
   }
   mesh(f: (b: GB) => void) {
     const b = new GB(true);
@@ -507,14 +555,14 @@ function enter(s: Scene) {
   scene = s;
   set = new T.Group();
   set.add(groundMesh(s.ground, s.area, f));
-  const k = new Kit();
+  const k = new Kit(s.ground);
   s.build(k);
   if (s.ground.far) k.forest(s.ground.far, s.area);
   set.add(k.group());
   crowns = k.crowns;
   sc.add(set);
   shadowsAnew();
-  water.position.set(SX, s.ground.water ?? -60, 0);
+  flood(SX, s.ground.water ?? -60, s.ground.water === undefined ? undefined : f);
   P.ride = false;
   kept = P.carry;
   P.carry = null;
@@ -551,7 +599,7 @@ export function dropStage() {
   tidy();
   scene = null;
   setFloor(null);
-  water.position.set(0, WY, 0);
+  flood(0);
   const back = RT.stage?.back;
   RT.stage = null;
   setUi({ stage: false, curtain: null });

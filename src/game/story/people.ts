@@ -29,7 +29,7 @@ export interface Person {
   mark?: () => unknown;
 }
 export const PEOPLE: Person[] = [];
-const npc = (
+export const npc = (
   id: string,
   name: string,
   x: number,
@@ -40,7 +40,7 @@ const npc = (
   o: Partial<Person> = {},
 ) => PEOPLE.push({ id, name, x, z, ry, look, talk, hx: x, hz: z, ...o });
 export const who = (id: string) => PEOPLE.find((p) => p.id === id)!;
-const bye: Option = ['До встречи'];
+export const bye: Option = ['До встречи'];
 /** 0 темно, 1 как у всех, 2 светло. */
 const mood = () => {
   const s = soul();

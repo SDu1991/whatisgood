@@ -18,6 +18,11 @@ const TOUCHED: Record<string, string[]> = {
   mill: ['zah'],
   let: ['mta', 'and'],
   rob: ['gav', 'luk'],
+  wood: ['dar', 'ign'],
+  stn: ['vit', 'jan'],
+  hon: ['mrt'],
+  wil: ['ezh', 'rut'],
+  hil: ['naz', 'eva', 'zos'],
 };
 const storyOf = (id: string) => Object.keys(TOUCHED).find((k) => TOUCHED[k].includes(id));
 /** Чем история обернулась именно для этого человека. */
@@ -27,7 +32,25 @@ function outcomeFor(id: string): Outcome | undefined {
   if (r !== 'bad') return r || undefined;
   // в плохом конце страдает не каждый
   if (k === 'pot') return id === (S.flag.blame ? 'ego' : 'pro') ? 'bad' : undefined;
-  return ['ann', 'tim', 'sav', 'ily', 'laz', 'zah', 'mta', 'and', 'gav'].includes(id) ? 'bad' : undefined;
+  return [
+    'ann',
+    'tim',
+    'sav',
+    'ily',
+    'laz',
+    'zah',
+    'mta',
+    'and',
+    'gav',
+    'dar',
+    'vit',
+    'mrt',
+    'ezh',
+    'naz',
+    'eva',
+  ].includes(id)
+    ? 'bad'
+    : undefined;
 }
 /** Отношение к герою: 3 и больше друг, −3 и меньше обида. */
 export function bond(id: string) {
@@ -85,6 +108,31 @@ const WHY: Record<string, Record<Outcome, string>> = {
     good: 'Помнит, как разжали капкан.',
     bad: 'Помнит, как остался в лесу.',
     fixed: 'Помнит, что к нему вернулись.',
+  },
+  wood: {
+    good: 'Помнит вязанку дров и правду о ней.',
+    bad: 'Дрова сгорели, а обида осталась.',
+    fixed: 'Помнит, что правда всё-таки дошла.',
+  },
+  stn: {
+    good: 'Помнит, как не испугались сказать правду.',
+    bad: 'Помнит каменный крест, который «уронил ветер».',
+    fixed: 'Помнит, что ложь взяли назад.',
+  },
+  hon: {
+    good: 'Помнит честный мёд.',
+    bad: 'Помнит вернувшиеся бочки.',
+    fixed: 'Помнит, как вернули деньги купцу.',
+  },
+  wil: {
+    good: 'Помнит закат на двоих.',
+    bad: 'Помнит кружку, до которой не дотянуться.',
+    fixed: 'Помнит, что к нему вернулись без спешки.',
+  },
+  hil: {
+    good: 'Помнит, кто сказал «пусти».',
+    bad: 'Помнит ночи в стогу.',
+    fixed: 'Помнит, что дурной слух взяли назад.',
   },
 };
 export interface Standing {

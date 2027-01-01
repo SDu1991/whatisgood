@@ -56,7 +56,8 @@ function limb(
     wrap: true,
     kind: o.kind ?? K.fur,
     weight: [0, 1],
-    uv: [fat * PI, all],
+    // у чешуи счёт идёт в чешуйках
+    uv: o.kind === K.scale ? [Math.max(24, Math.round(fat * 46)), all * Math.max(11, 6 / fat)] : [fat * PI, all],
     at,
     color: (u, _, p) => color(p, Math.cos(u * 2 * PI)),
   });
@@ -1254,9 +1255,353 @@ function raven(col: Col = 0x5c5668, col2: Col = 0x6d667c): Model<Wings> {
   });
   return Object.assign(g, { parts: { wings: w } });
 }
+/** Кость или палец по точкам в пространстве. */
+function bone(m: Mesher, pts: P3[], r0: number, r1: number, c: T.Color, kind = K.scale, n = 10, k = 12) {
+  const way = new T.CatmullRomCurve3(pts.map((p) => new T.Vector3(...p))),
+    L = way.getLength(),
+    up = new T.Vector3(0.3, 1, 0.2).normalize(),
+    d = new T.Vector3(),
+    a = new T.Vector3(),
+    b = new T.Vector3(),
+    o = new T.Vector3();
+  m.sheet({
+    n,
+    m: k,
+    wrap: true,
+    kind,
+    weight: [0, 1],
+    uv: kind === K.scale ? [Math.max(3, Math.round(r0 * 60)), L * 11] : [r0 * 6, L],
+    color: (u, v) => c.clone().multiplyScalar(0.85 + 0.2 * Math.cos(u * 2 * PI) + 0.1 * v),
+    at: (u, v) => {
+      way.getTangent(v, d);
+      a.crossVectors(up, d).normalize();
+      b.crossVectors(d, a);
+      way.getPoint(v, o);
+      const q = u * 2 * PI,
+        r = lerp(r0, r1, v) * (v > 0.995 ? 0.05 : 1);
+      return [
+        o.x + (a.x * Math.sin(q) + b.x * Math.cos(q)) * r,
+        o.y + (a.y * Math.sin(q) + b.y * Math.cos(q)) * r,
+        o.z + (a.z * Math.sin(q) + b.z * Math.cos(q)) * r,
+      ];
+    },
+  });
+}
+/** Змей: чешуя, перепончатые крылья, рога, когти. Длина около восьми метров. */
+function dragon() {
+  const back = C(0x2f3a28),
+    side = C(0x59603a),
+    belly = C(0xa08a5c),
+    horn = C(0x8a7a5e),
+    web = C(0x7a4a36);
+  const coat: Paint = (p, up) => {
+    // пятна и полосы поперёк тела, как у ящериц
+    const spot = ss(0.45, 0.75, noise(p[2] * 3.1, p[0] * 4 + p[1] * 3)),
+      band = ss(0.3, 0.9, Math.sin(p[2] * 7 + 2 * noise(p[2] * 2, p[1] * 2))) * ss(-0.5, 0.1, up);
+    return mixc(
+      mixc(mixc(side, belly, ss(-0.35, -0.75, up)), C(0x3a3320), 0.45 * spot + 0.3 * band),
+      back,
+      ss(0.15, 0.8, up) * (0.72 + 0.3 * noise(p[2] * 2.2, p[0] * 3 + p[1])),
+    );
+  };
+  const spine: number[][] = [
+    [-5.3, 0.2, 0.02, 0.02, 1.1],
+    [-4.6, 0.19, 0.08, 0.08, 0.72],
+    [-3.7, 0.24, 0.16, 0.17, -0.1],
+    [-2.8, 0.42, 0.26, 0.28, -0.32],
+    [-2, 0.78, 0.4, 0.42, -0.08],
+    [-1.2, 1.08, 0.62, 0.64, 0],
+    [-0.35, 1.2, 0.76, 0.76, 0],
+    [0.5, 1.25, 0.74, 0.78, 0],
+    [1.1, 1.5, 0.52, 0.58, 0],
+    [1.5, 1.95, 0.36, 0.4, 0],
+    [1.75, 2.45, 0.29, 0.31, 0],
+    [2.05, 2.85, 0.26, 0.26, 0],
+    [2.35, 3.02, 0.2, 0.2, 0],
+  ];
+  const body = meshOf((m) => {
+    limb(m, spine, coat, { n: 40, m: 96, kind: K.scale });
+    // гребень вдоль хребта
+    const f = curve(spine.map((r, i) => [i / (spine.length - 1), ...r]));
+    for (let k = 0; k < 34; k++) {
+      const t = 0.1 + (k / 33) * 0.84,
+        e = 0.01,
+        [z, y, h, x] = [f(t, 1), f(t, 2), f(t, 4), f(t, 5)],
+        [dz, dy] = [f(t + e, 1) - f(t - e, 1), f(t + e, 2) - f(t - e, 2)],
+        l = Math.hypot(dz, dy) || 1,
+        [uz, uy] = [-dy / l, dz / l],
+        len = 0.1 + 0.26 * Math.sin(Math.min(1, t * 1.05) * PI) ** 0.8;
+      const [oz, oy] = [z + uz * h * 0.94, y + uy * h * 0.94];
+      bone(
+        m,
+        [
+          [x, oy, oz],
+          [x, oy + uy * len * 0.6 - (dy / l) * len * 0.15, oz + uz * len * 0.6 - (dz / l) * len * 0.15],
+          [x, oy + uy * len - (dy / l) * len * 0.5, oz + uz * len - (dz / l) * len * 0.5],
+        ],
+        0.055 + len * 0.16,
+        0.006,
+        horn,
+        K.leather,
+        7,
+        5,
+      );
+    }
+    for (const s of sg) {
+      // ноги: бедро, голень, стопа с когтями
+      for (const [pts, r] of [
+        [
+          [
+            [0.5, 1.2, 0.75],
+            [0.92, 0.82, 0.5],
+            [0.95, 0.45, 0.72],
+            [0.96, 0.14, 0.9],
+          ],
+          0.24,
+        ],
+        [
+          [
+            [0.42, 1.15, -0.95],
+            [0.95, 0.95, -0.62],
+            [1.0, 0.48, -1.12],
+            [1.02, 0.14, -0.9],
+          ],
+          0.32,
+        ],
+      ] as [P3[], number][]) {
+        const P = pts.map(([x, y, z]) => [x * s, y, z] as P3);
+        bone(m, P, r, 0.1, mixc(side, back, 0.5), K.scale, 18, 24);
+        const [fx, , fz] = P[3];
+        for (const q of [-1, 0, 1]) {
+          const dx = q * 0.17;
+          bone(
+            m,
+            [
+              [fx, 0.13, fz - 0.05],
+              [fx + dx * 0.7, 0.12, fz + 0.17],
+              [fx + dx * 1.15, 0.05, fz + 0.34],
+            ],
+            0.085,
+            0.05,
+            mixc(side, back, 0.6),
+            K.scale,
+            10,
+            8,
+          );
+          bone(
+            m,
+            [
+              [fx + dx * 1.15, 0.06, fz + 0.31],
+              [fx + dx * 1.25, 0.065, fz + 0.41],
+              [fx + dx * 1.3, 0.01, fz + 0.49],
+            ],
+            0.034,
+            0.004,
+            C(0x2a241c),
+            K.leather,
+            7,
+            5,
+          );
+        }
+      }
+      // крыло: плечо, кисть, четыре пальца и перепонка между ними
+      const root: P3 = [s * 0.5, 1.75, 0.45],
+        elbow: P3 = [s * 1.05, 2.45, -0.35],
+        wrist: P3 = [s * 1.4, 3.2, 0.25],
+        tips: P3[] = [
+          [s * 2.75, 3.35, -1.1],
+          [s * 2.6, 2.45, -2.1],
+          [s * 1.95, 1.72, -2.55],
+          [s * 1.1, 1.4, -2.2],
+          [s * 0.42, 1.55, -1.2],
+        ];
+      bone(m, [root, elbow], 0.15, 0.1, back, K.scale, 12, 10);
+      bone(m, [elbow, wrist], 0.1, 0.07, back, K.scale, 12, 10);
+      bone(m, [wrist, [s * 1.48, 3.42, 0.35], [s * 1.5, 3.52, 0.28]], 0.035, 0.004, C(0x2a241c), K.leather, 7, 5);
+      tips.forEach((t, i) => {
+        const o = i < 3 ? wrist : elbow;
+        if (i < 4)
+          bone(
+            m,
+            [o, [(o[0] + t[0]) / 2 + s * 0.1, (o[1] + t[1]) / 2 + 0.2, (o[2] + t[2]) / 2], t],
+            0.045,
+            0.008,
+            mixc(back, web, 0.4),
+            K.leather,
+            8,
+            12,
+          );
+        if (!i) return;
+        const p = tips[i - 1],
+          po = i - 1 < 3 ? wrist : elbow;
+        m.sheet({
+          n: 12,
+          m: 12,
+          kind: K.leather,
+          weight: [0, 1],
+          uv: [0.8, 1.2],
+          color: (u, v) => mixc(web, back, 0.25 + 0.4 * (1 - v) + 0.2 * noise(u * 9 + i * 7, v * 5)),
+          at: (u, v) => {
+            // между пальцами перепонка провисает, а край вырезан дугой
+            const cut = 1 - 0.17 * Math.sin(u * PI) * v,
+              w = v * cut,
+              arch = Math.sin(w * PI) * 0.18,
+              sag = Math.sin(u * PI) * Math.sin(v * PI * 0.8) * -0.1;
+            return [0, 1, 2].map(
+              (k) =>
+                lerp(lerp(po[k], p[k], w), lerp(o[k], t[k], w), u) +
+                (k === 1 ? arch + sag : k === 0 ? s * arch * 0.5 : 0),
+            ) as P3;
+          },
+        });
+      });
+    }
+  });
+  const head = meshOf(
+    (m) => {
+      limb(
+        m,
+        [
+          [-0.25, -0.05, 0.2, 0.2],
+          [0.02, 0.04, 0.28, 0.25],
+          [0.28, 0.06, 0.29, 0.23],
+          [0.55, 0.0, 0.215, 0.155],
+          [0.85, -0.05, 0.165, 0.11],
+          [1.08, -0.05, 0.15, 0.105],
+          [1.2, -0.07, 0.07, 0.05],
+        ],
+        (p, up) => mixc(side, back, ss(-0.2, 0.6, up) * 0.9),
+        { n: 30, m: 40, kind: K.scale },
+      );
+      limb(
+        m,
+        [
+          [-0.05, -0.16, 0.2, 0.1],
+          [0.35, -0.24, 0.2, 0.075],
+          [0.75, -0.26, 0.145, 0.055],
+          [1.05, -0.25, 0.1, 0.045],
+          [1.12, -0.24, 0.03, 0.02],
+        ],
+        (p, up) => mixc(mixc(side, back, 0.55), belly, ss(-0.1, -0.85, up) * 0.75),
+        { n: 20, m: 20, kind: K.scale },
+      );
+      eyes(m, 0.225, 0.17, 0.36, 0.062, back, 0xd89a18);
+      for (const s of sg) {
+        // надбровье, ноздря, рога, зубы
+        bone(
+          m,
+          [
+            [s * 0.16, 0.27, 0.55],
+            [s * 0.26, 0.29, 0.34],
+            [s * 0.26, 0.25, 0.12],
+          ],
+          0.05,
+          0.04,
+          back,
+          K.scale,
+          8,
+          8,
+        );
+        m.ball([0.022, 0.016, 0.03], [s * 0.085, 0.05, 1.08], dark, [0, 1], K.leather, 8);
+        for (const [x, y, z, l, r] of [
+          [0.17, 0.2, -0.02, 0.85, 0.07],
+          [0.25, 0.06, -0.1, 0.42, 0.045],
+          [0.22, -0.1, -0.1, 0.26, 0.035],
+        ])
+          bone(
+            m,
+            [
+              [s * x, y, z],
+              [s * (x + l * 0.22), y + l * 0.3, z - l * 0.45],
+              [s * (x + l * 0.2), y + l * 0.75, z - l * 0.9],
+            ],
+            r,
+            0.006,
+            horn,
+            K.leather,
+            9,
+            10,
+          );
+        for (let k = 0; k < 7; k++) {
+          const z = 0.48 + k * 0.095,
+            x = s * (0.19 - k * 0.011);
+          bone(
+            m,
+            [
+              [x, -0.1, z],
+              [x * 1.02, -0.15, z],
+              [x, -0.2, z + 0.01],
+            ],
+            0.016,
+            0.002,
+            C(0xe6dcc4),
+            K.leather,
+            6,
+            3,
+          );
+        }
+      }
+    },
+    0,
+    3.02,
+    2.3,
+  );
+  const g = new T.Group();
+  g.add(body, head);
+  return Object.assign(g, { parts: { head } });
+}
+/** Рыба головой вперёд по +z, длиной один метр. */
+const FISH = new Map<number, T.Mesh>();
+function fish(c: number) {
+  let q = FISH.get(c);
+  if (!q) {
+    const top = mixc(hue(c, 0.5), C(0x3a4a50), 0.45),
+      low = C(0xd8d6c8),
+      mid = mixc(hue(c, 0.85), C(0x9aa6a8), 0.3);
+    q = meshOf((m) => {
+      limb(
+        m,
+        [
+          [-0.42, 0, 0.012, 0.045],
+          [-0.28, 0, 0.035, 0.07],
+          [-0.08, 0, 0.075, 0.135],
+          [0.14, 0, 0.09, 0.15],
+          [0.32, 0, 0.078, 0.115],
+          [0.44, -0.005, 0.05, 0.065],
+          [0.5, -0.01, 0.02, 0.025],
+        ],
+        (_, up) => mixc(mixc(mid, low, ss(-0.1, -0.7, up)), top, ss(0.2, 0.7, up)),
+        { n: 24, m: 34, kind: K.scale },
+      );
+      eyes(m, 0.052, 0.035, 0.39, 0.017, top, 0x1a1a18);
+      const fin = (a: P3, b: P3, e: P3, d: P3) =>
+        m.sheet({
+          n: 10,
+          m: 6,
+          kind: K.leather,
+          weight: [0, 1],
+          uv: [0.3, 0.2],
+          color: (u, v) => mixc(mid, top, 0.4 + 0.3 * Math.sin(u * 40) * v),
+          at: (u, v) =>
+            [0, 1, 2].map(
+              (k) => lerp(lerp(a[k], b[k], u), lerp(d[k], e[k], u), v) + (k === 0 ? Math.sin(u * 20) * 0.003 * v : 0),
+            ) as P3,
+        });
+      fin([0, 0, -0.4], [0, 0.03, -0.41], [0, 0.17, -0.6], [0, 0, -0.52]);
+      fin([0, 0, -0.4], [0, -0.03, -0.41], [0, -0.17, -0.6], [0, 0, -0.52]);
+      fin([0, 0.13, 0.2], [0, 0.1, -0.16], [0, 0.17, -0.22], [0, 0.24, 0.06]);
+      for (const s of sg)
+        fin([s * 0.07, -0.05, 0.24], [s * 0.07, -0.08, 0.19], [s * 0.2, -0.13, 0.06], [s * 0.19, -0.06, 0.12]);
+    });
+    FISH.set(c, q);
+  }
+  return q.clone();
+}
 const WOLF = C(0x77746e),
   DOG = C(0x9a6a3e);
 export const BEAST = {
+  dragon,
+  fish,
   sheep,
   goat,
   pig,

@@ -1,84 +1,9 @@
 import { PI } from '../../core/math';
-import { V3, type GB } from '../../core/shapes';
+import { KIND } from '../../core/shapes';
+import { BEAST } from '../../world/creatures';
 import type { Scene } from '../director';
 import { cloak, helmet, spear } from '../looks';
 
-const dragon = (b: GB) => {
-  const c = 0x86c98a;
-  b.ball(1, 0, 1.15, 0, c, V3(0.95, 0.9, 1.5), 5, 0.01);
-  b.ball(1, 0, 0.95, 0.15, 0xfff0c0, V3(0.72, 0.72, 1.35), 4, 0);
-  b.tube(
-    [
-      [0, 1.3, 1],
-      [0, 2.1, 1.75],
-      [0, 2.75, 2.1],
-    ],
-    0.55,
-    0.36,
-    c,
-    { n: 18 },
-  );
-  b.ball(0.62, 0, 2.95, 2.4, c, V3(0.95, 0.85, 1.15), 5, 0);
-  b.ball(0.46, 0, 2.8, 2.95, 0xa6dca0, V3(1, 0.72, 1.1), 4, 0);
-  b.tube(
-    [
-      [0, 1.1, -1.1],
-      [0.5, 0.6, -2.3],
-      [-0.2, 0.35, -3.4],
-      [0.3, 0.4, -4.3],
-    ],
-    0.55,
-    0.1,
-    c,
-    { n: 16 },
-  );
-  b.cyl(0.01, 0.3, 0.55, 0.36, 0.45, -4.5, 0xffb45e, 0, -1.3);
-  for (const s of [-1, 1]) {
-    b.ball(0.19, s * 0.36, 3.25, 2.62, 0xffffff, 1, 4, -1);
-    b.ball(0.1, s * 0.4, 3.27, 2.78, 0x3a3a4a, V3(0.7, 1, 0.6), 3, -1);
-    b.ball(0.07, s * 0.17, 2.95, 3.42, 0x5f9f6a, 1, 2);
-    b.cyl(0.02, 0.11, 0.5, s * 0.3, 3.6, 2.15, 0xfff0c0, 0, -0.5, 0, -s * 0.3);
-    b.tube(
-      [
-        [s * 0.28, 2.58, 3.25],
-        [s * 0.1, 2.52, 3.4],
-        [0, 2.51, 3.42],
-      ],
-      0.02,
-      0.02,
-      0x5f9f6a,
-      { n: 5 },
-    );
-    for (const z of [0.75, -0.75]) {
-      b.tube(
-        [
-          [s * 0.65, 0.9, z],
-          [s * 0.85, 0.45, z + 0.1],
-          [s * 0.85, 0.12, z + 0.2],
-        ],
-        0.3,
-        0.22,
-        c,
-        { n: 14 },
-      );
-      b.ball(0.27, s * 0.85, 0.12, z + 0.32, 0xa6dca0, V3(1, 0.5, 1.3), 3);
-    }
-    for (let k = 0; k < 5; k++)
-      b.ball(
-        1,
-        s * (0.8 + k * 0.33),
-        2.1 + Math.sin(k * 0.8) * 0.45,
-        -0.2 - k * 0.16,
-        k % 2 ? 0xffb0a0 : 0xffc8a8,
-        V3(0.24, 0.6 - k * 0.07, 0.05),
-        3,
-        0,
-        { rz: -s * (0.3 + k * 0.16) },
-      );
-  }
-  for (let k = 0; k < 9; k++)
-    b.cyl(0.01, 0.15, 0.36, 0, 2.15 - k * 0.1 - Math.max(0, k - 4) * 0.13, 0.7 - k * 0.42, 0xffb45e, 0, -0.35);
-};
 /** Змей дышит огнём и устаёт. Подойти можно, пока он переводит дух. */
 export const geo: Scene = {
   id: 'geo',
@@ -179,7 +104,7 @@ export const geo: Scene = {
         ? 'Тогда жребий потянут снова. И выпадет кому-то другому.'
         : 'Ты меня даже не знаешь…\n\nОна оглянулась на воду и замолчала.',
     );
-    const worm = s.prop(dragon, 0, -22, 0);
+    const worm = s.thing(BEAST.dragon(), 0, -22, 0);
     worm.up = -3.4;
     await s.say('Озеро', 'Вода пошла кругами.', 'Перекреститься и взять копьё');
     void girl.walk(4, 3, 4.6);
@@ -187,20 +112,14 @@ export const geo: Scene = {
       if (worm.up < 0) worm.up = Math.min(0, worm.up + dt * 1.6);
     });
     await worm.walk(0, -14.5, 2.4);
-    const fire = s.glow(
-      (b) => {
-        for (let k = 0; k < 9; k++)
-          b.ball(
-            0.2 + k * 0.085,
-            Math.sin(k * 2.2) * k * 0.05,
-            -k * 0.24,
-            k * 0.42,
-            [0xfff0b0, 0xffd070, 0xffb478][k % 3],
-            1,
-            3,
-            0,
-          );
-      },
+    const fire = s.burn(
+      Array.from({ length: 16 }, (_, k) => [
+        Math.sin(k * 2.2) * k * 0.035,
+        -k * 0.13,
+        0.1 + k * 0.24,
+        0.34 + k * 0.095,
+        1,
+      ]),
       0,
       -11,
     );
@@ -212,7 +131,7 @@ export const geo: Scene = {
       hot = !calm && t % 5.4 < 2.7;
       fire.hide(!hot);
       fire.put(worm.x + Math.sin(worm.yaw) * 3.5, worm.z + Math.cos(worm.yaw) * 3.5, worm.yaw);
-      fire.up = 2.5;
+      fire.up = 2.85;
       fire.model.scale.setScalar(0.9 + Math.sin(t * 22) * 0.1);
       worm.yaw += (Math.atan2(s.x - worm.x, s.z - worm.z) - worm.yaw) * Math.min(1, dt * 2);
       if (hot && Math.hypot(s.x - worm.x, s.z - worm.z) < 6.4) {
@@ -244,7 +163,9 @@ export const geo: Scene = {
     await s.pause(1.5);
     await s.say('Ты', '«Сними пояс и надень ему на шею. Не бойся».', 'Помочь ей');
     await s.use('Помоги ей надеть пояс', worm, 'Завязать пояс', { r: 4.4 });
-    worm.model.add(s.mesh((b) => void b.torus(0.56, 0.07, 0, 2.05, 1.7, 0xffb0c4, PI / 2 - 0.8)));
+    worm.model.add(
+      s.mesh((b) => void b.as(KIND.cloth, () => void b.torus(0.385, 0.045, 0, 2.06, 1.58, 0xd88a9c, -1.1))),
+    );
     await s.say(
       'Дочь царя',
       'Он дрожит. Он сам нас боялся!\n\nИ змей пошёл за ней, как самая смирная собака.',

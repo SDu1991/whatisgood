@@ -1,31 +1,13 @@
-import { PI, sg } from '../../core/math';
-import { KIND, V3, type GB } from '../../core/shapes';
+import { PI } from '../../core/math';
+import type { GB } from '../../core/shapes';
 import { wicker } from '../../world/yard';
 import type { Scene } from '../director';
-import { halo, lantern } from '../looks';
+import { baby, halo, lantern } from '../looks';
 
 const basket = (b: GB) => {
   // плетёная корзина, а в ней спелёнутый младенец
   wicker(b, 0.36, 0.22, 0.7);
-  b.as(KIND.cloth, () => {
-    b.blob(0.2, -0.05, 0.19, 0, 0xe4dccb, { s: V3(1.35, 0.62, 0.85), a: 0.06, j: -1 });
-    for (let k = 0; k < 4; k++) b.torus(0.125, 0.014, -0.2 + k * 0.09, 0.2, 0, 0xd2c8b2, 0, PI / 2 + 0.25);
-    b.ball(0.094, 0.235, 0.262, 0, 0xe4dccb, V3(0.95, 0.92, 1), 4, -1);
-  });
-  b.ball(0.08, 0.228, 0.285, 0.016, 0xe8b898, V3(0.92, 0.9, 0.92), 4, -1);
-  b.ball(0.014, 0.226, 0.363, 0.016, 0xe2a888, V3(1, 0.8, 1), 2, -1);
-  for (const s of sg)
-    b.tube(
-      [
-        [0.25, 0.345, 0.016 + s * 0.02],
-        [0.247, 0.35, 0.016 + s * 0.032],
-        [0.25, 0.341, 0.016 + s * 0.044],
-      ],
-      0.0025,
-      0.0025,
-      0x6a4a3a,
-      { n: 4, m: 4 },
-    );
+  baby(b);
 };
 const KIDS = [
   [-15, -2],

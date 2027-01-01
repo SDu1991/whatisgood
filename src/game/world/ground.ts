@@ -1,11 +1,11 @@
 /** Земля и вода. */
 import * as T from 'three';
-import { lerp, ns, PI, ss } from '../core/math';
+import { clamp, lerp, ns, PI, ss } from '../core/math';
 import { paint } from '../core/paint';
 import { coarse, sc } from '../core/render';
 import { normals, V3 } from '../core/shapes';
 import { LAYER, surfaces } from '../core/textures';
-import { CL, FAIR, FIELD, HALF, hAt, HG, inField, N, roadD, woods, WY } from './layout';
+import { CL, FAIR, FIELD, HALF, HAMLETS, hAt, HG, inField, N, roadD, woods, WY } from './layout';
 
 const MS = HALF * 4;
 /** Карта земли: краски рельефа, миникарта и большая карта. */
@@ -60,12 +60,15 @@ const splat = new Uint8Array(MS * MS * 4);
       c[2] *= n;
       // дороги, площади, мостовая праздника
       const p = roadD(X, Z) + (fine - 0.5) * 1.1,
-        wide = (X > 156 && X < 210 && Z < 6 && Z > -190) as unknown as number,
+        // мостовая: широкая дорога и улица от площади до костёла
+        street = Math.abs(X) < 6 && Z < 0 && Z > -58,
+        wide = (street || (X > 156 && X < 210 && Z < 6 && Z > -190)) as unknown as number,
         sq =
           Math.min(
             Math.hypot(X, Z) - 12,
             Math.hypot(X - 150, Z + 5) - 11,
             Math.max(Math.abs(X) - 9, Math.abs(Z + 48) - 7),
+            ...HAMLETS.map((v) => Math.hypot(X - v.x, Z - v.z) - 6.5),
           ) +
           (fine - 0.5) * 2.2,
         fair = Math.hypot(X - FAIR[0], Z - FAIR[1]) - 42 + (fine - 0.5) * 3,
@@ -190,31 +193,78 @@ export const earth = (weights: string, uniforms: Record<string, T.IUniform>, par
       sc.add(m);
     }
 }
-const waterM = paint({
-  vertexColors: false,
-  color: 0x8fd4dc,
-  transparent: true,
-  opacity: 0.84,
-  roughness: 0.16,
-  rim: 0.8,
-  em: 0.9,
-  key: 'water',
-  patch: (s) => {
-    s.vertexShader =
-      'varying vec3 vP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position;');
-    s.fragmentShader =
-      'varying vec3 vP;\n' +
-      s.fragmentShader
-        .replace(
-          '#include <color_fragment>',
-          '#include <color_fragment>\nfloat w=sin(vP.x*.7+uT*.8+sin(vP.z*.6)*1.5)+sin(vP.z*1.1-uT+sin(vP.x*.5)*2.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,1.,1.),smoothstep(1.35,1.95,w)*.45);',
-        )
-        .replace(
-          '#include <normal_fragment_maps>',
-          '#include <normal_fragment_maps>\nnormal=normalize(normal+(viewMatrix*vec4(cos(vP.x*.9+uT+sin(vP.z*.7)*1.6)*.05,0.,cos(vP.z*1.2-uT*1.1+vP.x*.4)*.05,0.)).xyz);',
-        );
-  },
-});
+/** Глубина под водой: у берега вода прозрачная, к середине темнеет. */
+const depths = (n: number, f: (i: number, j: number) => number) => {
+  const d = new Uint8Array(n * n);
+  for (let k = 0; k < d.length; k++) d[k] = clamp(f(k % n, Math.floor(k / n)) / 4, 0, 1) * 255;
+  const t = new T.DataTexture(d, n, n, T.RedFormat);
+  t.minFilter = t.magFilter = T.LinearFilter;
+  t.unpackAlignment = 1;
+  t.needsUpdate = true;
+  return t;
+};
+const valley = depths(N + 1, (i, j) => WY - HG[j * (N + 1) + i]);
+const uDeep: T.IUniform<T.DataTexture> = { value: valley };
+/** Сколько метров накрывает карта глубин. */
+const uSpan: T.IUniform<number> = { value: HALF * 2 };
+/** Вода долины или вода сцены: там своё дно. В сценах мелко, поэтому глубина для цвета больше настоящей. */
+export function flood(x: number, level = WY, floor?: (x: number, z: number) => number) {
+  water.position.set(x, level, 0);
+  if (uDeep.value !== valley) uDeep.value.dispose();
+  uDeep.value = floor
+    ? depths(192, (i, j) => 2.4 * (level - floor((i / 192 - 0.5) * 180, (j / 192 - 0.5) * 180)))
+    : valley;
+  uSpan.value = floor ? 180 : HALF * 2;
+}
+const wet = (uDeep: T.IUniform<T.DataTexture>, uSpan: T.IUniform<number>) =>
+  paint({
+    vertexColors: false,
+    color: 0x17383a,
+    transparent: true,
+    roughness: 0.12,
+    rim: 0,
+    em: 0.25,
+    key: 'water',
+    uniforms: { uDeep, uSpan },
+    patch: (s) => {
+      s.vertexShader =
+        'varying vec3 vP;\n' +
+        s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position;');
+      s.fragmentShader =
+        `varying vec3 vP;uniform sampler2D uDeep;uniform float uSpan;float deep,foam;vec3 wn;
+ float wh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+ // волна и её наклон: z высота, xy наклон
+ vec3 wv(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f),d=6.*f*(1.-f);float a=wh(i),b=wh(i+vec2(1,0)),c=wh(i+vec2(0,1)),e=wh(i+1.);
+ return vec3(d*vec2(mix(b-a,e-c,u.y),mix(c-a,e-b,u.x)),mix(mix(a,b,u.x),mix(c,e,u.x),u.y));}\n` +
+        s.fragmentShader
+          .replace(
+            '#include <color_fragment>',
+            `#include <color_fragment>
+ deep=texture2D(uDeep,vP.xz/uSpan+.5).r*4.;
+ {vec2 p=vP.xz;float far=length(vViewPosition),near=smoothstep(70.,12.,far);
+ vec3 a=wv(p*.55+vec2(uT*.22,uT*.5)),b=wv(mat2(.8,.6,-.6,.8)*p*1.25+vec2(-uT*.55,uT*.35)),c=wv(mat2(.28,.96,-.96,.28)*p*3.1+vec2(uT*.9,-uT*.6));
+ vec2 t=a.xy*.1+mat2(.8,-.6,.6,.8)*b.xy*.085+mat2(.28,-.96,.96,.28)*c.xy*.07*near;
+ wn=normalize(vec3(-t.x,1.,-t.y)*vec3(mix(.35,1.,smoothstep(160.,20.,far)),1.,mix(.35,1.,smoothstep(160.,20.,far))));
+ float lap=deep+(a.z-.5)*.16+(c.z-.5)*.1;foam=smoothstep(.13,.02,abs(lap-.1-.06*sin(uT*.9+a.z*6.)))*smoothstep(.25,.6,c.z+b.z*.5)*.55;}
+ diffuseColor.rgb=mix(vec3(.16,.27,.22),vec3(.012,.07,.085),smoothstep(.1,2.6,deep));
+ diffuseColor.a=clamp(1.-exp(-deep*1.15),0.,1.)*.93;`,
+          )
+          .replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(wn,0.)).xyz);')
+          .replace(
+            '#include <opaque_fragment>',
+            `{vec3 v=normalize(vViewPosition),w=inverseTransformDirection(reflect(-v,normal),viewMatrix);
+ float fr=.02+.98*pow(1.-saturate(dot(normal,v)),5.);
+ // отражение неба: у горизонта дымка, выше синева
+ vec3 sky=mix(fogColor*1.05,fogColor*vec3(.36,.58,.86),smoothstep(.02,.75,max(w.y,0.)));
+ outgoingLight=mix(outgoingLight,sky,fr*.85);diffuseColor.a=max(diffuseColor.a,fr*.8*smoothstep(.0,.25,deep));
+ outgoingLight=mix(outgoingLight,fogColor*1.02,foam);diffuseColor.a=max(diffuseColor.a,foam);}
+ #include <opaque_fragment>`,
+          );
+    },
+  });
+const waterM = wet(uDeep, uSpan);
+/** Колодцы, купели и фонтаны: глубина везде одна. */
+export const pondM = wet({ value: depths(1, () => 1.7) }, { value: 1e6 });
 export const water = new T.Mesh(new T.PlaneGeometry(HALF * 2, HALF * 2, 2, 2).rotateX(-PI / 2), waterM);
 water.position.y = WY;
 water.receiveShadow = true;

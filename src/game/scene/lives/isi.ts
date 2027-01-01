@@ -1,9 +1,15 @@
 import { PI } from '../../core/math';
-import { V3 } from '../../core/shapes';
+import { KIND, V3 } from '../../core/shapes';
+import { BEAST } from '../../world/creatures';
 import type { Scene } from '../director';
 import { halo, wings } from '../looks';
 
 const ROWS = [-9, -4.5, 0];
+const dove = (c: number) => {
+  const m = BEAST.raven(c, c);
+  m.scale.setScalar(0.55);
+  return m;
+};
 /** Сначала молитва, потом плуг. За соседним плугом идут ангелы. */
 export const isi: Scene = {
   id: 'isi',
@@ -65,12 +71,8 @@ export const isi: Scene = {
     await s.say('Работник', ['Догонит он. Ну-ну.', 'Хм. Ну идём.', 'Да я не то чтобы… Ладно. Пошли.'][a]);
     await s.use('Насыпь зерна в мешок у дома', { x: -8, z: 12.4 }, 'Взять зерно', { r: 3 });
     const birds = [0, 1, 2, 3, 4, 5, 6].map((i) =>
-      s.prop(
-        (b) => {
-          b.ball(0.13, 0, 0.16, 0, i % 2 ? 0xe9edf6 : 0xb9c4dc, V3(0.9, 0.9, 1.35), 3);
-          b.ball(0.075, 0, 0.31, 0.12, i % 2 ? 0xe9edf6 : 0xb9c4dc, 1, 3);
-          b.cyl(0.005, 0.025, 0.07, 0, 0.3, 0.21, 0xffb45e, 0, PI / 2);
-        },
+      s.thing(
+        dove(i % 2 ? 0xe6e8ee : 0x9aa4b8),
         -3.4 + Math.cos(i * 2.4) * (0.5 + i * 0.14),
         7.6 + Math.sin(i * 2.4) * (0.5 + i * 0.14),
         i,
@@ -101,7 +103,7 @@ export const isi: Scene = {
           ],
           0.045,
           0.045,
-          0xa8784e,
+          0x6e5238,
         );
         b.tube(
           [
@@ -111,9 +113,9 @@ export const isi: Scene = {
           ],
           0.045,
           0.045,
-          0xa8784e,
+          0x6e5238,
         );
-        b.box(0.14, 0.12, 0.6, 0, 0.1, 1.35, 0xc3cdda, 0.25);
+        b.as(KIND.iron, () => void b.box(0.1, 0.14, 0.62, 0, 0.08, 1.35, 0x6a6e74, 0.25, 0, 0, 0, 0.04));
       });
       if (i === 1)
         for (const q of [0, 1]) {

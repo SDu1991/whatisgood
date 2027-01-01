@@ -1,7 +1,7 @@
 {
   "name": "uzkiy-put",
   "private": true,
-  "version": "2.5.0",
+  "version": "2.6.0",
   "type": "module",
   "description": "Узкий путь: 3D-игра о добродетелях и грехах",
   "engines": {

@@ -1,8 +1,59 @@
-import { PI } from '../../core/math';
-import { V3 } from '../../core/shapes';
+import { mul, PI } from '../../core/math';
+import { C } from '../../core/paint';
+import { KIND, M4, type GB } from '../../core/shapes';
 import type { Scene } from '../director';
-import { halo, lantern, spear, tunic } from '../looks';
+import { baby, halo, lantern, spear, tunic } from '../looks';
 
+/** Пирамида: ступени из глыб, у вершины остатки гладкой облицовки. */
+const pyramid = (b: GB, x: number, z: number, s: number) => {
+  const R = mul(Math.round(x) + 5);
+  const n = 30;
+  const [W, H] = [22 * s, 14 * s];
+  const c = C(0xc2a473);
+  b.as(KIND.cut, () => {
+    for (let i = 0; i < n; i++) {
+      const w = W * (1 - i / n);
+      const h = H / n;
+      const smooth = i > n * 0.8;
+      const g = smooth ? 0 : 0.35 * s;
+      b.box(
+        w - g * R(),
+        h * 1.02,
+        w - g * R(),
+        x + (R() - 0.5) * g * 0.4,
+        (i + 0.5) * h - 1.5,
+        z + (R() - 0.5) * g * 0.4,
+        c.clone().multiplyScalar(smooth ? 1.08 : 0.8 + R() * 0.25),
+        0,
+        0.5,
+        0,
+        0.03,
+        0.05,
+      );
+      // отколотые и сдвинутые глыбы по краям
+      if (smooth) continue;
+      for (let q = 0; q < 10; q++) {
+        const a = 0.5 + ((q % 4) * PI) / 2;
+        const t = (R() - 0.5) * w * 0.9;
+        const r = w / 2 - 0.1;
+        b.box(
+          0.9 * s + R() * s,
+          h * 0.96,
+          0.7 * s,
+          x + Math.sin(a) * r + Math.cos(a) * t,
+          (i + 0.5) * h - 1.5,
+          z + Math.cos(a) * r - Math.sin(a) * t,
+          c.clone().multiplyScalar(0.7 + R() * 0.45),
+          0,
+          a + (R() - 0.5) * 0.1,
+          0,
+          0.04,
+          0.06,
+        );
+      }
+    }
+  });
+};
 /** Иосиф в Евангелии молчит. Здесь он тоже ничего не говорит, только делает. */
 export const jos: Scene = {
   id: 'jos',
@@ -61,13 +112,13 @@ export const jos: Scene = {
     k.tree('palm', 10.5, -51, 1.2);
     k.hut(-8, -50, PI / 2, { c: 0xffe2c0, door: 0x6fb0b8 });
     k.hut(-7, -57, PI / 2, { c: 0xfbd6c4, dome: 1.2 });
-    const b = k.at(-25, -72);
+    k.at(-25, -72);
     for (const [x, z, s] of [
       [0, 0, 1],
       [20, -9, 1.35],
       [39, -2, 0.8],
     ])
-      b.cyl(0.1, 13 * s, 15 * s, x, 6 * s, z, 0xe9c88e, 4);
+      pyramid(k.b, x, z, s);
     k.done();
     k.flowers(5, -44.5);
   },
@@ -80,9 +131,10 @@ export const jos: Scene = {
     await s.say('Мария', 'Сейчас? …Хорошо. Он спит. Я заверну Его потеплее.');
     const babe = s.prop(
       (b) => {
-        b.ball(0.17, 0, 0, 0, 0xfffaf0, V3(1.5, 0.9, 0.9), 4);
-        b.ball(0.1, 0.17, 0.05, 0.02, 0xfbdcc2, 1, 4);
-        b.torus(0.15, 0.014, 0.19, 0.14, 0.02, 0xffe9a8, PI / 2);
+        b.m = M4(0, -0.22, 0, 0, 0, 0, 1.05);
+        baby(b);
+        b.m = null;
+        b.torus(0.15, 0.008, 0.24, 0.2, 0.016, 0xffdf7a, PI / 2);
       },
       -3.4,
       24.6,

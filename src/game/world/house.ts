@@ -194,12 +194,81 @@ function door(b: GB, R: () => number, x: number, y: number, z: number, w: number
   beam(b, R, w + 0.55, 0.2, 0.28, x, y + h + 0.1, z - 0.03);
   b.as(KIND.stone, () => b.box(w + 0.1, 0.12, 0.42, x, y - 0.04, z - 0.04, 0xa79c8b, 0, 0, 0, 0.05, 0.03));
 }
+const tint = { h: 0, s: 0, l: 0 };
+/** Почти белая крыша в описании дома: зима, на скатах лежит снег. */
+export const snowy = (c: Col) => C(c).getHSL(tint, T.SRGBColorSpace).l > 0.94;
+export const SNOW = C(0xdfe6ee);
+/** Скаты под толстым слоем снега, с карнизами и сосульками. */
+function snowRoof(b: GB, R: () => number, L: number, D: number, H: number, y: number, ov: number) {
+  const a = Math.atan2(H, D / 2),
+    S = Math.hypot(H, D / 2) + ov,
+    seed = R() * 50;
+  for (const s of sg) {
+    const at = (x: number, u: number, up: number) => [
+      x,
+      y + H - u * Math.sin(a) + up * Math.cos(a),
+      s * (u * Math.cos(a) + up * Math.sin(a)),
+    ];
+    b.as(KIND.wood, () => {
+      const [, Y, Z] = at(0, S / 2, 0);
+      b.box(L - 0.06, 0.07, S, 0, Y, Z, 0x4a382a, s * a, 0, 0, 0.05, 0);
+      const n = Math.round(L / 0.62);
+      for (let k = 0; k <= n; k++) {
+        const [x, y2, z2] = at(-L / 2 + 0.12 + (k * (L - 0.24)) / n, S - 0.36, -0.1);
+        b.box(0.1, 0.15, 0.72, x, y2, z2, OAK[k % 4], s * a, 0, 0, 0.08, 0.01);
+      }
+      for (const q of sg) {
+        const [x, y2, z2] = at(q * (L / 2 + 0.01), S / 2, 0.02);
+        b.box(0.05, 0.24, S + 0.04, x, y2, z2, OAK[1], s * a, 0, 0, 0.08, 0.01);
+      }
+    });
+    // край черепицы виден из-под снега
+    b.as(KIND.tile, () => {
+      const [, Y, Z] = at(0, S - 0.1, 0.07);
+      b.box(L, 0.05, 0.4, 0, Y, Z, 0x5a4034, s * a, 0, 0, 0.02, 0);
+    });
+    const deep = (x: number, u: number) =>
+      0.17 +
+      0.06 * Math.sin(x * 1.3 + seed) * Math.sin(u * 1.1 + seed * 2) +
+      0.035 * Math.sin(x * 3.7 + u * 2.3 + seed * 3);
+    b.as(KIND.clean, () =>
+      b.put(
+        sheet(
+          (p, q) => {
+            const v = s > 0 ? p : 1 - p,
+              x = (v - 0.5) * (L + 0.1),
+              // у торцов и на карнизе слой скругляется вниз
+              e = Math.min(1, Math.min(v, 1 - v) * L * 4) ** 0.5,
+              lip = S + 0.07 + 0.06 * Math.sin(x * 2.1 + seed),
+              t = Math.min(1, q * 1.12),
+              u = t * lip,
+              k = q > 0.893 ? 1 - (q - 0.893) / 0.107 : Math.min(1, ((lip - u) / 0.22) ** 0.5 * 0.5 + 0.5);
+            return at(x, u - (q > 0.893 ? (1 - k) * 0.12 : 0), 0.04 + deep(x, u) * e * k + (t < 0.03 ? 0.02 : 0));
+          },
+          34,
+          22,
+        ),
+        null,
+        SNOW,
+        -1,
+      ),
+    );
+    b.as(KIND.glass, () => {
+      for (let k = 0; k < L * 3; k++) {
+        const [x, Y, Z] = at(-L / 2 + R() * L, S + 0.03, 0.05),
+          l = 0.08 + R() ** 3 * 0.42;
+        b.cyl(0.022, 0.002, l, x, Y - l / 2, Z, 0xc6d8e4, 7, 0, 0, 0, 0);
+      }
+    });
+  }
+}
 /** Скаты: доски, черепица или солома, конёк, ветровые доски. Конёк вдоль x. */
 function roofing(b: GB, R: () => number, L: number, D: number, H: number, y: number, col: Col, thatch: boolean) {
   const a = Math.atan2(H, D / 2),
     ov = 0.45,
     S = Math.hypot(H, D / 2) + ov,
     c = roofCol(col, thatch);
+  if (snowy(col)) return snowRoof(b, R, L, D, H, y, ov);
   for (const s of sg) {
     const m = S / 2,
       at = (u: number, up: number): [number, number] => [
@@ -560,7 +629,8 @@ export function house(x: number, z: number, ry: number, o: House = {}, B = B0, W
       beam(B, R, 0.09, 0.95, 0.09, s * 0.85, 2.6, D + 0.33, 0, 0.85);
     }
     B.as(KIND.wood, () => B.box(1.95, 0.04, 1.05, 0, 2.99, D + 0.44, 0x5a4230, a, 0, 0, 0.05, 0));
-    if (thatch) B.as(KIND.thatch, () => B.box(2.05, 0.16, 1.12, 0, 3.08, D + 0.45, c, a, 0, 0, 0.05, 0.06));
+    if (snowy(roof)) B.as(KIND.clean, () => B.box(2.08, 0.17, 1.14, 0, 3.09, D + 0.45, SNOW, a, 0, 0, 0.02, 0.08));
+    else if (thatch) B.as(KIND.thatch, () => B.box(2.05, 0.16, 1.12, 0, 3.08, D + 0.45, c, a, 0, 0, 0.05, 0.06));
     else
       B.as(KIND.tile, () => {
         for (let r = 0; r < 4; r++)
@@ -851,10 +921,10 @@ export function steeple(b: GB, l: GB, c: Col, roof: Col) {
   for (let k = 0; k < 4; k++) {
     const q: T.Matrix4 = b.m!;
     b.m = q.clone().multiply(M4(0, 8.7, 0, 0, (k * PI) / 2, 0));
-    const col = clay(roof),
+    const col = snowy(roof) ? SNOW.clone().multiplyScalar(1.1) : clay(roof),
       a = Math.atan2(3.1, 1.85),
       len = Math.hypot(3.1, 1.85);
-    b.as(KIND.tile, () => {
+    b.as(snowy(roof) ? KIND.clean : KIND.tile, () => {
       b.put(
         {
           p: new Float32Array([-1.85, 0, 1.85, 1.85, 0, 1.85, 0, 3.1, 0]),

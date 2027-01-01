@@ -1,18 +1,20 @@
 /** Декорации сцен. Координаты местные: ноль в середине сцены. */
 import * as T from 'three';
-import { lerp, mul, PI, sg, ss } from '../core/math';
+import { lerp, mul, ns, PI, sg, ss } from '../core/math';
 import { matB, matTree, winM } from '../core/solid';
 import { C, earthy, paint } from '../core/paint';
+import { clouds, flames } from '../core/flame';
 import { leafM, uHero } from '../core/foliage';
 import { cam } from '../core/render';
 import { ease, hides, look, shapeOf, type Shape } from '../core/veil';
 import { GB, KIND, LEAF, M4, V3 } from '../core/shapes';
 import { circ, hAt, obb, STAGE_X as SX } from '../world/layout';
-import { earth } from '../world/ground';
+import { earth, pondM } from '../world/ground';
+import { dryRockM, rockM, ROCKS } from '../world/undergrowth';
 import { TRG, uSown } from '../world/nature';
 import { barrel, bed, casement, hut, steeple } from '../world/house';
 import { fence, house } from '../world/villages';
-import { roundWall, sheet, shingles, stall, tablecloth, well, wood, type Goods } from '../world/yard';
+import { roundWall, sheet, shingles, stall, tablecloth, wayside, well, wood, type Goods } from '../world/yard';
 import { FLW, PANE } from '../world/kit';
 
 export interface Ground {
@@ -59,8 +61,15 @@ export function floorOf(g: Ground, [x0, z0, x1, z1]: number[]) {
     return (g.h?.(x, z) ?? 0) + ss(3, 46, out) * up * wave;
   };
 }
-const sown = earth('w.x=vSoil.x;', {}, 'varying vec2 vSoil;', 'vSoil.y');
+const uLand: T.IUniform<T.DataTexture | null> = { value: null };
+const sown = earth(
+  'vec4 ld=texture2D(uLand,vLand);ld.rgb=pow(ld.rgb,vec3(2.2));diffuseColor.rgb=ld.rgb;w.x=ld.a;',
+  { uLand },
+  'uniform sampler2D uLand;varying vec2 vLand;varying float vSoil;',
+  'vSoil',
+);
 const groundM = paint({
+  vertexColors: false,
   roughness: 0.95,
   rim: 0,
   em: 0.25,
@@ -69,8 +78,8 @@ const groundM = paint({
   patch: (s) => {
     sown.patch(s);
     s.vertexShader =
-      'attribute vec2 soil;varying vec2 vSoil;\n' +
-      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvSoil=soil;');
+      'attribute float soil;attribute vec2 land;varying vec2 vLand;varying float vSoil;\n' +
+      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvSoil=soil;vLand=land;');
   },
 });
 const hsl = { h: 0, s: 0, l: 0 };
@@ -80,7 +89,7 @@ const natural = (c: T.Color) => {
   const snow = hsl.l > 0.84 && c.b > c.r * 0.96;
   const green = !snow && hsl.h > 0.17 && hsl.h < 0.45;
   if (green) c.setHSL(Math.max(0.215, hsl.h), Math.min(0.38, hsl.s), hsl.l * 0.5, T.SRGBColorSpace);
-  else if (!snow) c.setHSL(hsl.h, hsl.s * 0.6, hsl.l * 0.74, T.SRGBColorSpace);
+  else if (!snow) c.setHSL(hsl.h, hsl.s * 0.4, hsl.l * 0.7, T.SRGBColorSpace);
   else c.multiplyScalar(0.86);
   return [green ? 0 : 1, snow ? 0.2 : 1];
 };
@@ -91,8 +100,8 @@ export function groundMesh(g: Ground, area: number[], f: (x: number, z: number) 
   const hx = (area[2] - area[0]) / 2 + 125;
   const hz = (area[3] - area[1]) / 2 + 125;
   const pos = new Float32Array((N + 1) ** 2 * 3);
-  const col = new Float32Array((N + 1) ** 2 * 3);
-  const soil = new Float32Array((N + 1) ** 2 * 2);
+  const soil = new Float32Array((N + 1) ** 2);
+  const at = new Float32Array((N + 1) ** 2 * 2);
   const ix: number[] = [];
   // клетки мельче в середине, крупнее у горизонта
   const warp = (u: number) => u * (0.42 + 0.58 * u * u);
@@ -103,30 +112,49 @@ export function groundMesh(g: Ground, area: number[], f: (x: number, z: number) 
   // трава светлее на траве и суше на песке
   uSown.value.copy(A);
   if (natural(uSown.value)[0]) uSown.value.lerp(C(0x7c8a4c), A.b > A.r ? 0 : 0.5);
+  const snow = natural(C(g.c))[1] < 1;
+  // краски земли и дороги в текстуре: края троп остаются плавными
+  const M = 512;
+  const px = new Uint8Array(M * M * 4);
   const c = C(0);
+  for (let j = 0; j < M; j++)
+    for (let i = 0; i < M; i++) {
+      const x = cx + warp(((i + 0.5) / M) * 2 - 1) * hx;
+      const z = cz + warp(((j + 0.5) / M) * 2 - 1) * hz;
+      c.copy(A).lerp(A2, 0.5 + 0.5 * Math.sin(x * 0.19 + Math.sin(z * 0.13) * 2));
+      const t = g.tint?.(x, z);
+      if (t !== null && t !== undefined) c.set(t);
+      const fine = ns(x * 0.9, z * 0.9);
+      const [bare] = natural(c);
+      let soiled = bare;
+      c.multiplyScalar(0.9 + 0.2 * ns(x * 0.12 + 5, z * 0.12));
+      if (g.roads) {
+        const w = 1 - ss(-0.5, 0.7, roadDist(g, x, z) + (fine - 0.5) * 1.3);
+        c.lerp(road, w);
+        soiled += (way[0] - soiled) * w;
+      }
+      c.convertLinearToSRGB();
+      px.set([c.r * 255, c.g * 255, c.b * 255, soiled * 255], (j * M + i) * 4);
+    }
+  const map = new T.DataTexture(px, M, M, T.RGBAFormat);
+  map.minFilter = map.magFilter = T.LinearFilter;
+  map.needsUpdate = true;
+  uLand.value?.dispose();
+  uLand.value = map;
   for (let j = 0; j <= N; j++)
     for (let i = 0; i <= N; i++) {
       const k = j * (N + 1) + i;
       const x = cx + warp((i / N) * 2 - 1) * hx;
       const z = cz + warp((j / N) * 2 - 1) * hz;
       pos.set([x + SX, f(x, z), z], k * 3);
-      c.copy(A).lerp(A2, 0.5 + 0.5 * Math.sin(x * 0.19 + Math.sin(z * 0.13) * 2));
-      const t = g.tint?.(x, z);
-      if (t !== null && t !== undefined) c.set(t);
-      const kind = natural(c);
-      if (g.roads) {
-        const w = 1 - ss(-0.5, 0.7, roadDist(g, x, z) + Math.sin(x * 1.3 + z) * 0.2);
-        c.lerp(road, w);
-        for (const q of [0, 1]) kind[q] += (way[q] - kind[q]) * w;
-      }
-      col.set([c.r, c.g, c.b], k * 3);
-      soil.set(kind, k * 2);
+      at.set([i / N, j / N], k * 2);
+      soil[k] = snow ? 0.2 : 1;
       if (i < N && j < N) ix.push(k, k + N + 1, k + 1, k + 1, k + N + 1, k + N + 2);
     }
   const geo = new T.BufferGeometry();
   geo.setAttribute('position', new T.BufferAttribute(pos, 3));
-  geo.setAttribute('color', new T.BufferAttribute(col, 3));
-  geo.setAttribute('soil', new T.BufferAttribute(soil, 2));
+  geo.setAttribute('soil', new T.BufferAttribute(soil, 1));
+  geo.setAttribute('land', new T.BufferAttribute(at, 2));
   geo.setIndex(ix);
   geo.computeVertexNormals();
   const m = new T.Mesh(geo, groundM);
@@ -368,6 +396,56 @@ export function openView(list: Crown[], dt: number) {
   }
 }
 
+const rockGeo: Partial<Record<'boulder' | 'slab' | 'tall', T.BufferGeometry>> = {};
+/** Колонна высотой h вместе с базой и капителью. */
+export function column(b: GB, h: number, c: T.Color) {
+  const dark = c.clone().multiplyScalar(0.9);
+  b.box(1.0, 0.16, 1.0, 0, 0.08, 0, dark, 0, 0, 0, 0.02, 0.02);
+  b.lathe(
+    [
+      [0.47, 0.16],
+      [0.5, 0.22],
+      [0.47, 0.3],
+      [0.41, 0.34],
+      [0.44, 0.4],
+      [0.38, 0.46],
+    ],
+    0,
+    0,
+    0,
+    c,
+    { n: 40, k: 3 },
+  );
+  b.lathe(
+    [
+      [0.37, 0.44],
+      [0.365, 0.3 + h * 0.35],
+      [0.31, h + 0.02],
+    ],
+    0,
+    0,
+    0,
+    c,
+    { n: 120, k: 6, fold: [20, 0.035], all: 1 },
+  );
+  b.lathe(
+    [
+      [0.31, h],
+      [0.345, h + 0.04],
+      [0.32, h + 0.1],
+      [0.34, h + 0.16],
+      [0.46, h + 0.3],
+      [0.44, h + 0.33],
+    ],
+    0,
+    0,
+    0,
+    c,
+    { n: 40, k: 3 },
+  );
+  b.box(1.0, 0.2, 1.0, 0, h + 0.43, 0, dark, 0, 0, 0, 0.02, 0.025);
+}
+
 /** Набор, которым собирают одну сцену. */
 export class Kit {
   b = new GB(true);
@@ -375,6 +453,20 @@ export class Kit {
   lit = new GB(false, PANE);
   trees: [Tree, number, number, number, number][] = [];
   rnd = mul(7);
+  /** Камни: вид, место, размер, краска. */
+  stones: ['boulder' | 'slab' | 'tall', number, number, number, number][] = [];
+  burning: number[][] = [];
+  misty: number[][] = [];
+  ponds: number[][] = [];
+  /** Зима: на крышах и колодцах снег. */
+  readonly snow: boolean;
+  /** Пески: камни без мха. */
+  readonly dry: boolean;
+  constructor(g: Ground) {
+    const c = C(g.c).getHSL({ h: 0, s: 0, l: 0 }, T.SRGBColorSpace);
+    this.snow = c.l > 0.84;
+    this.dry = this.snow || c.h < 0.17;
+  }
   at(x: number, z: number, ry = 0) {
     this.b.at(SX + x, hAt(SX + x, z), z, ry);
     this.lit.m = this.b.m;
@@ -418,14 +510,8 @@ export class Kit {
     this.done();
   }
   rock(x: number, z: number, s = 1, c = 0xc9bfb2) {
-    this.at(x, z, x + z);
-    const col = earthy(c, 0.5, 0.72);
-    this.b.as(KIND.cut, (b) => {
-      b.blob(0.9 * s, 0, 0.3 * s, 0, col, { s: V3(1.2, 0.8, 1), a: 0.34, f: 1.9, d: 5, j: -1 });
-      b.blob(0.5 * s, 0.9 * s, 0.15 * s, 0.3 * s, col, { s: V3(1.1, 0.8, 1), a: 0.34, f: 2.2, d: 4, j: -1 });
-      b.blob(0.22 * s, -0.95 * s, 0.08 * s, 0.5 * s, col, { a: 0.3, d: 3, j: -1 });
-    });
-    this.done();
+    const k = (['boulder', 'slab', 'tall'] as const)[this.stones.length % 3];
+    this.stones.push([k, x, z, s * (k === 'tall' ? 0.85 : 1), c]);
     this.round(x, z, 0.95 * s);
   }
   house(x: number, z: number, ry: number, o: Parameters<typeof house>[3] = {}) {
@@ -453,33 +539,79 @@ export class Kit {
     const x = (x0 + x1) / 2;
     const z = (z0 + z1) / 2;
     const b = this.at(x, z, a);
-    const stone = earthy(c, 0.5, 0.86);
-    const edge = stone.clone().multiplyScalar(0.92);
+    const R = mul(Math.round(Math.abs(x * 7 + z * 3)) + 3);
+    const stone = earthy(c, 0.42, 0.8);
+    const edge = stone.clone().multiplyScalar(0.9);
+    const m = Math.max(2, Math.round(l / 1.75));
+    const step = l / m;
     b.as(KIND.stone, () => {
-      b.box(1.5, h + 1, l, 0, h / 2 - 0.5, 0, stone, 0, 0, 0, 0.02, 0.05);
-      b.box(1.9, 1.5, l + 0.1, 0, 0, 0, edge, 0, 0, 0, 0.02, 0.1);
-      const m = Math.round(l / 1.5);
+      b.box(1.5, h + 1, l, 0, h / 2 - 0.5, 0, stone, 0, 0, 0, 0.02, 0.03);
+      // подошва стены расширяется книзу
+      for (const s of sg) b.box(0.5, 2.2, l, s * 0.72, 0.1, 0, edge, 0, 0, s * 0.2, 0.02, 0.05);
       for (let k = 0; k < m; k++)
-        for (const s of sg)
-          b.box(0.42, 0.85, l / m / 1.7, s * 0.56, h + 0.45, -l / 2 + ((k + 0.5) * l) / m, stone, 0, 0, 0, 0.03, 0.04);
+        for (const s of sg) {
+          const q = -l / 2 + (k + 0.5) * step;
+          // зубец с прорезью для стрелка
+          for (const e of sg)
+            b.box(0.44, 1.05, step * 0.25, s * 0.66, h + 0.56, q + e * step * 0.17, stone, 0, 0, 0, 0.03, 0.03);
+          b.box(0.44, 0.35, step * 0.16, s * 0.66, h + 0.22, q, stone, 0, 0, 0, 0.03, 0.02);
+          b.box(0.44, 0.3, step * 0.42, s * 0.66, h + 0.2, q + step / 2, stone, 0, 0, 0, 0.03, 0.03);
+        }
     });
     b.as(KIND.cut, () => {
-      const m = Math.round(l / 1.5);
-      b.box(1.75, 0.14, l, 0, h + 0.02, 0, edge, 0, 0, 0, 0.03, 0.03);
-      for (let k = 0; k < m; k++)
-        for (const s of sg)
-          b.box(0.52, 0.1, l / m / 1.55, s * 0.56, h + 0.9, -l / 2 + ((k + 0.5) * l) / m, edge, 0, 0, 0, 0.04, 0.03);
+      for (const s of sg) {
+        b.box(0.34, 0.16, l, s * 0.78, h + 0.01, 0, edge, 0, 0, 0, 0.03, 0.03);
+        // каменные кронштейны под парапетом
+        const n = Math.round(l / 0.62);
+        for (let k = 0; k < n; k++) {
+          const q = -l / 2 + ((k + 0.5) * l) / n;
+          b.box(0.3, 0.2, 0.2, s * 0.84, h - 0.16, q, edge, 0, 0, 0, 0.05, 0.03);
+          b.box(0.17, 0.17, 0.18, s * 0.8, h - 0.34, q, edge, 0, 0, 0, 0.05, 0.03);
+        }
+        // отдельные крупные камни выступают из кладки
+        for (let k = 0; k < l * 2.4; k++)
+          b.box(
+            0.1,
+            0.22 + R() * 0.16,
+            0.3 + R() * 0.4,
+            s * 0.72,
+            0.9 + R() * (h - 1.7),
+            (R() - 0.5) * (l - 0.6),
+            stone.clone().multiplyScalar(0.72 + R() * 0.5),
+            0,
+            0,
+            0,
+            0.05,
+            0.04,
+          );
+        for (let k = 0; k < m; k++)
+          b.box(0.52, 0.12, step * 0.62, s * 0.66, h + 1.12, -l / 2 + (k + 0.5) * step, edge, 0, 0, 0, 0.04, 0.03);
+      }
     });
+    // бойницы
+    for (let k = 1; k < m; k += 2)
+      for (const s of sg) {
+        const q = -l / 2 + (k + 0.5) * step;
+        b.box(0.06, 1.05, 0.11, s * 0.755, h * 0.56, q, 0x14110e, 0, 0, 0, 0, 0);
+        b.as(KIND.cut, () => {
+          for (const e of sg) b.box(0.12, 1.2, 0.17, s * 0.74, h * 0.56, q + e * 0.15, edge, 0, 0, 0, 0.05, 0.03);
+          b.box(0.14, 0.18, 0.56, s * 0.74, h * 0.56 + 0.66, q, edge, 0, 0, 0, 0.05, 0.03);
+        });
+      }
     this.done();
     this.wall(x, z, 1.6, l, a, h);
   }
   tower(x: number, z: number, h = 6.5, c = 0xe3d3b8, roof = 0xd9775c) {
     const b = this.at(x, z);
-    const stone = earthy(c, 0.5, 0.86);
-    roundWall(b, 1.95, 1.7, h + 1, stone, -1, 36);
+    const stone = earthy(c, 0.42, 0.8);
+    roundWall(b, 2.05, 1.7, h + 1, stone, -1, 44);
     b.as(KIND.cut, () => {
-      b.torus(1.74, 0.11, 0, h * 0.5, 0, stone, PI / 2);
-      b.cyl(2, 1.78, 0.35, 0, h - 0.1, 0, stone, 32);
+      b.torus(1.78, 0.1, 0, h * 0.48, 0, stone, PI / 2);
+      b.cyl(2.04, 2.04, 0.3, 0, h - 0.05, 0, stone, 40);
+      for (let k = 0; k < 22; k++) {
+        const a = (k / 22) * 2 * PI;
+        b.box(0.24, 0.42, 0.34, Math.sin(a) * 1.84, h - 0.38, Math.cos(a) * 1.84, stone, 0, a, 0, 0.05, 0.05);
+      }
     });
     shingles(
       b,
@@ -574,18 +706,47 @@ export class Kit {
   table(x: number, z: number, ry = 0, l = 4, cloth = 0xfffaf0) {
     const b = this.at(x, z, ry);
     for (let k = 0; k < 5; k++) wood(b, 0.3, 0.06, l, -0.6 + k * 0.3, 0.98, 0, 0x8a6c4c);
-    tablecloth(b, 1.52, l + 0.02, 1.03, earthy(cloth, 0.7, 0.92), 0.24);
+    tablecloth(b, 1.52, l + 0.02, 1.03, earthy(cloth, 0.45, 0.84), 0.24);
     for (const s of sg) {
       b.box(1, 0.95, 0.2, 0, 0.48, s * l * 0.38, 0xa8784e, 0, 0, 0, 0.03, 0.08);
       b.box(0.5, 0.13, l - 0.2, s * 1.25, 0.5, 0, 0xc0905f, 0, 0, 0, 0.03, 0.06);
       for (const q of sg) b.cyl(0.07, 0.08, 0.46, s * 1.25, 0.24, q * l * 0.4, 0xa8784e);
       for (let k = 0; k < Math.round(l / 1.1); k++) {
         const q = -l / 2 + 0.65 + k * 1.1;
-        b.cyl(0.21, 0.15, 0.05, s * 0.48, 1.09, q, 0x9fc8e8, 20);
-        b.cyl(0.07, 0.06, 0.15, s * 0.42, 1.14, q + 0.36, 0xe09a78);
+        b.lathe(
+          [
+            [0.06, 0],
+            [0.12, 0.01],
+            [0.2, 0.05],
+            [0.19, 0.055],
+            [0, 0.03],
+          ],
+          s * 0.48,
+          1.07,
+          q,
+          0x9a7a5c,
+          { n: 24 },
+        );
+        b.lathe(
+          [
+            [0.05, 0],
+            [0.065, 0.07],
+            [0.055, 0.15],
+            [0.048, 0.15],
+            [0, 0.03],
+          ],
+          s * 0.42,
+          1.07,
+          q + 0.36,
+          0x8a5f42,
+          { n: 18 },
+        );
       }
     }
-    for (let k = 0; k < 3; k++) b.ball(0.16, 0, 1.13, -l * 0.28 + k * l * 0.28, 0xf0bd72, V3(1, 0.7, 1.35), 3);
+    b.as(KIND.cloth, () => {
+      for (let k = 0; k < 3; k++)
+        b.blob(0.16, 0, 1.14, -l * 0.28 + k * l * 0.28, 0x9a6230, { s: V3(1, 0.62, 1.35), a: 0.06, j: -1 });
+    });
     this.done();
     this.wall(x, z, 1.5, l, ry, 1);
   }
@@ -597,23 +758,74 @@ export class Kit {
     this.wall(x, z, 3.2, 1.3, ry, 2.8);
   }
   well(x: number, z: number) {
-    const b = this.at(x, z);
-    well(b, 1, null, x + z);
+    const b = this.at(x, z, x);
+    well(b, 1, this.snow ? 0xf6faff : 0x8a5a44, x + z);
     this.done();
     this.round(x, z, 1.1);
   }
+  cloud(x: number, z: number, s: number, y = 0) {
+    this.misty.push([SX + x, hAt(SX + x, z) + y + s * 0.3, z, s]);
+  }
+  /** Огонь в сцене: местные координаты, высота от земли и размер. */
+  flame(x: number, y: number, z: number, s: number) {
+    this.burning.push([SX + x, hAt(SX + x, z) + y, z, s]);
+  }
   fire(x: number, z: number) {
     const b = this.at(x, z);
-    for (let k = 0; k < 8; k++)
-      b.blob(0.2, Math.cos(k * 0.785) * 0.62, 0.08, Math.sin(k * 0.785) * 0.62, 0xbdb5aa, { d: 3 });
-    for (let k = 0; k < 4; k++) b.cyl(0.07, 0.08, 0.95, 0, 0.17, 0, 0xa8784e, 0, PI / 2 - 0.25, k * 0.8);
-    for (const [r, y, c] of [
-      [0.3, 0.32, 0xff9a5e],
-      [0.22, 0.55, 0xffb45e],
-      [0.13, 0.82, 0xffe08a],
-    ])
-      this.lit.ball(r, 0, y, 0, c, V3(1, 1.5, 1), 4, 0);
+    const R = mul(Math.round(Math.abs(x * 9 + z)) + 2);
+    b.as(KIND.cut, () => {
+      for (let k = 0; k < 11; k++) {
+        const a = (k / 11) * 2 * PI + R() * 0.2;
+        b.blob(
+          0.15 + R() * 0.08,
+          Math.cos(a) * 0.66,
+          0.07,
+          Math.sin(a) * 0.66,
+          C(0x8a8278).multiplyScalar(0.6 + R() * 0.5),
+          { d: 3, a: 0.3, s: V3(1.2, 0.8, 1), j: -1 },
+        );
+      }
+    });
+    b.cyl(0.58, 0.62, 0.03, 0, 0.02, 0, 0x1a1613, 24, 0, 0, 0, -1);
+    b.as(KIND.wood, () => {
+      for (let k = 0; k < 7; k++) {
+        const a = k * 0.9;
+        b.tube(
+          [
+            [Math.cos(a) * 0.56, 0.07, Math.sin(a) * 0.56],
+            [Math.cos(a) * 0.1, 0.34 + (k % 3) * 0.04, Math.sin(a) * 0.1],
+          ],
+          0.065,
+          0.05,
+          C(k % 2 ? 0x2a211a : 0x4f3d2c),
+          { n: 8, m: 4 },
+        );
+      }
+    });
+    for (let k = 0; k < 26; k++) {
+      const a = R() * 7;
+      const r = R() * 0.34;
+      this.lit.blob(
+        0.03 + R() * 0.03,
+        Math.cos(a) * r,
+        0.05 + R() * 0.08,
+        Math.sin(a) * r,
+        k % 2 ? 0xff5a18 : 0xff8a30,
+        {
+          d: 1,
+          a: 0.3,
+          j: -1,
+        },
+      );
+    }
     this.done();
+    for (const [dx, dz, s] of [
+      [0, 0, 0.95],
+      [0.17, 0.1, 0.66],
+      [-0.16, 0.08, 0.72],
+      [0.03, -0.17, 0.6],
+    ])
+      this.flame(x + dx, 0.1, z + dz, s);
     this.round(x, z, 0.75);
   }
   lamp(x: number, z: number, h = 2.6) {
@@ -642,7 +854,7 @@ export class Kit {
   }
   tent(x: number, z: number, ry: number, c = 0xe8697e) {
     const b = this.at(x, z, ry);
-    const cloth = earthy(c, 0.6, 0.66);
+    const cloth = earthy(c, 0.4, 0.56);
     b.as(KIND.cloth, () => {
       for (const s of sg)
         b.put(
@@ -704,20 +916,24 @@ export class Kit {
   }
   altar(x: number, z: number, ry = 0) {
     const b = this.at(x, z, ry);
-    b.box(3.6, 0.25, 2.4, 0, 0.12, 0, 0xe3dacb, 0, 0, 0, 0.02, 0.1);
-    b.box(2.2, 1, 0.95, 0, 0.75, 0, 0xcac1b4, 0, 0, 0, 0.02, 0.1);
-    b.box(2.4, 0.1, 1.15, 0, 1.28, 0, 0xfffaf0, 0, 0, 0, 0.01, 0.05);
-    b.cross(0.9, 0, 1.32, -0.2, 0xffd25a);
+    b.as(KIND.cut, () => {
+      b.box(3.6, 0.25, 2.4, 0, 0.12, 0, 0xb5aa98, 0, 0, 0, 0.02, 0.04);
+      b.box(2, 0.9, 0.85, 0, 0.7, 0, 0xc0b5a2, 0, 0, 0, 0.02, 0.04);
+      for (const s of sg) b.cyl(0.1, 0.12, 0.86, s * 0.94, 0.7, 0.4, 0xcbc0ae, 16);
+    });
+    b.as(KIND.cloth, () => b.box(2.4, 0.07, 1.1, 0, 1.2, 0, 0xe6dfd0, 0, 0, 0, 0.01, 0.02));
+    b.as(KIND.iron, () => b.cross(0.8, 0, 1.24, -0.2, 0xd0a040));
     for (const s of sg) {
-      b.cyl(0.07, 0.08, 0.4, s * 0.8, 1.52, 0, 0xfffaf0);
-      this.lit.ball(0.07, s * 0.8, 1.82, 0, 0xffd98a, V3(0.8, 1.6, 0.8), 3, 0);
+      b.as(KIND.iron, () => b.cyl(0.05, 0.1, 0.16, s * 0.8, 1.3, 0, 0xd0a040, 14));
+      b.cyl(0.03, 0.032, 0.34, s * 0.8, 1.54, 0, 0xe9dfc4, 12);
     }
     this.done();
+    for (const s of sg) this.flame(x + Math.cos(ry) * s * 0.8, 1.69, z - Math.sin(ry) * s * 0.8, 0.13);
     this.wall(x, z, 2.6, 1.3, ry, 1);
   }
   bed(x: number, z: number, ry = 0, c = 0x9fc8e8) {
     const b = this.at(x, z, ry);
-    bed(b, c);
+    bed(b, earthy(c, 0.55, 0.85));
     this.done();
     this.wall(x, z, 1.1, 2.1, ry, 0.6);
   }
@@ -726,22 +942,10 @@ export class Kit {
     this.done();
     this.round(x, z, 0.45 * s);
   }
-  column(x: number, z: number, h = 4, c = 0xf3e9da) {
+  /** Колонна: база, стержень с каннелюрами, капитель. */
+  column(x: number, z: number, h = 4, c = 0xe9dfcd) {
     const b = this.at(x, z);
-    b.box(1.1, 0.3, 1.1, 0, 0.15, 0, c, 0, 0, 0, 0.02, 0.08);
-    b.lathe(
-      [
-        [0.42, 0],
-        [0.38, h * 0.4],
-        [0.33, h],
-      ],
-      0,
-      0.3,
-      0,
-      c,
-      { n: 24, fold: [12, 0.03], all: 1 },
-    );
-    b.box(1, 0.3, 1, 0, h + 0.4, 0, c, 0, 0, 0, 0.02, 0.1);
+    b.as(KIND.cut, () => column(b, h, earthy(c, 0.4, 0.84)));
     this.done();
     this.round(x, z, 0.5);
   }
@@ -785,19 +989,71 @@ export class Kit {
   }
   /** Крест у дороги. */
   cross(x: number, z: number, h = 2.4, ry = 0) {
-    const b = this.at(x, z, ry);
-    b.cyl(0.5, 0.65, 0.5, 0, 0.2, 0, 0xcac1b4);
-    b.cross(h, 0, 0.4, 0, 0xb98a5c);
+    wayside(this.at(x, z, ry), h);
     this.done();
-    this.round(x, z, 0.6);
+    this.round(x, z, 0.7);
   }
   /** Вода: фонтан, купель, озерцо. */
-  pool(x: number, z: number, r: number) {
+  pool(x: number, z: number, r: number, fountain = false) {
     const b = this.at(x, z);
-    b.torus(r, 0.25, 0, 0.1, 0, 0xcac1b4, PI / 2);
-    b.cyl(r, r, 0.1, 0, 0.12, 0, 0x8fd4dc, 40);
+    const R = mul(31);
+    const n = Math.max(12, Math.round(r * 7.5));
+    b.as(KIND.cut, () => {
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * 2 * PI;
+        b.box(
+          ((2 * PI * (r + 0.16)) / n) * 0.985,
+          0.62,
+          0.36,
+          Math.sin(a) * (r + 0.13),
+          0.1 + R() * 0.02,
+          Math.cos(a) * (r + 0.13),
+          C(0xb5a994).multiplyScalar(0.8 + R() * 0.32),
+          0,
+          a,
+          0,
+          0.05,
+          0.04,
+        );
+      }
+      if (!fountain) return;
+      b.lathe(
+        [
+          [0.42, 0],
+          [0.3, 0.14],
+          [0.17, 0.3],
+          [0.15, 0.95],
+          [0.26, 1.08],
+          [0.72, 1.24],
+          [0.78, 1.32],
+          [0.68, 1.3],
+          [0, 1.18],
+        ],
+        0,
+        0.05,
+        0,
+        0xc4b9a6,
+        { n: 40, k: 3 },
+      );
+      b.lathe(
+        [
+          [0.1, 1.2],
+          [0.07, 1.6],
+          [0.13, 1.68],
+          [0.05, 1.78],
+          [0, 1.8],
+        ],
+        0,
+        0.05,
+        0,
+        0xc4b9a6,
+        { n: 20, k: 2 },
+      );
+    });
     this.done();
-    this.round(x, z, r);
+    this.ponds.push([x, 0.3, z, r]);
+    if (fountain) this.ponds.push([x, 1.32, z, 0.72]);
+    this.round(x, z, r + 0.2);
   }
   /** Далёкий лес вокруг сцены. */
   forest(kinds: Tree[], [x0, z0, x1, z1]: number[]) {
@@ -827,6 +1083,34 @@ export class Kit {
     const g = new T.Group();
     if (this.b.q.length) g.add(this.b.mesh(true, matB));
     if (this.lit.q.length) g.add(this.lit.mesh(false, winM));
+    for (const kind of ['boulder', 'slab', 'tall'] as const) {
+      const list = this.stones.filter((q) => q[0] === kind);
+      if (!list.length) continue;
+      const from = (rockGeo[kind] ??= ROCKS[kind](1));
+      const geo = new T.BufferGeometry();
+      for (const n in from.attributes) geo.setAttribute(n, from.attributes[n]);
+      geo.setIndex(from.index);
+      // общий шейдер камней умеет растворяться вдали: здесь он всегда целый
+      const lv = new Float32Array(list.length * 3);
+      list.forEach((_, i) => (lv[i * 3 + 2] = 1));
+      geo.setAttribute('lv', new T.InstancedBufferAttribute(lv, 3));
+      const m = new T.InstancedMesh(geo, this.dry ? dryRockM : rockM, list.length);
+      list.forEach(([, x, z, s, c], i) => {
+        m.setMatrixAt(i, M4(SX + x, hAt(SX + x, z) - 0.12 * s, z, 0, x * 2.3 + z, 0, s));
+        m.setColorAt(i, earthy(c, 0.5, 0.9).multiplyScalar(1.25));
+      });
+      m.castShadow = m.receiveShadow = true;
+      m.frustumCulled = false;
+      g.add(m);
+    }
+    if (this.burning.length) g.add(flames(this.burning));
+    if (this.misty.length) g.add(clouds(this.misty));
+    for (const [x, y, z, r] of this.ponds) {
+      const m = new T.Mesh(new T.CircleGeometry(r, 40).rotateX(-PI / 2), pondM);
+      m.position.set(SX + x, hAt(SX + x, z) + y, z);
+      m.receiveShadow = true;
+      g.add(m);
+    }
     const sets = new Map<string, typeof this.trees>();
     for (const t of this.trees) sets.set(t[0] + t[4], [...(sets.get(t[0] + t[4]) ?? []), t]);
     for (const list of sets.values()) {

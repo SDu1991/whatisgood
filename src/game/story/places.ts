@@ -170,12 +170,18 @@ SAINTS.forEach((s) =>
               toast('Потемнело, и пошёл дождь. Грядки напьются за ночь', 'good');
             },
           ],
+        ['Где его помнят', () => memory(s)],
         !n && ['Войти в историю: ' + LIVES[s.id].title, () => void playScene(LIVES[s.id])],
         ['Идти дальше'],
       ]);
     },
   ),
 );
+/** Знаменитые храмы его имени и место, где хранятся мощи. */
+const memory = (s: (typeof SAINTS)[number]) =>
+  say(s.name, 'Храмы\n' + s.church + '\n\n' + (s.id === 'mic' ? 'След на земле' : 'Мощи') + '\n' + s.relic, [
+    ['Понятно'],
+  ]);
 /** Найденный святой зовёт в сцену из своей жизни. */
 function story(s: (typeof SAINTS)[number]) {
   const life = LIVES[s.id];

@@ -1,5 +1,8 @@
-import { clamp, PI } from '../../core/math';
-import { V3 } from '../../core/shapes';
+import * as T from 'three';
+import { clamp, PI, sg } from '../../core/math';
+import { C } from '../../core/paint';
+import { KIND, V3 } from '../../core/shapes';
+import { BEAST } from '../../world/creatures';
 import type { Scene } from '../director';
 import { halo, sword, wings } from '../looks';
 
@@ -31,6 +34,20 @@ const LIES: [string, string[], string][] = [
     'Страшно. Но вон горят огни, и за каждым кто-то стоит.',
   ],
 ];
+/** Древний змей: тот же зверь, но из ночи. */
+const night = () => {
+  const m = BEAST.dragon();
+  m.traverse((o) => {
+    if (!(o instanceof T.Mesh)) return;
+    const c = o.geometry.attributes.color as T.BufferAttribute;
+    for (let i = 0; i < c.count; i++) {
+      const l = c.getX(i) * 0.4 + c.getY(i) * 0.4 + c.getZ(i) * 0.2;
+      c.setXYZ(i, l * 0.34, l * 0.27, l * 0.46);
+    }
+  });
+  m.scale.setScalar(1.5);
+  return m;
+};
 /** Шёпот выглядит дружелюбно, пока не назовёшь его. */
 export const mic: Scene = {
   id: 'mic',
@@ -56,76 +73,95 @@ export const mic: Scene = {
     h: (x, z) => Math.sin(x * 0.45) * Math.cos(z * 0.4) * 0.28,
   },
   build(k) {
-    for (let i = 0; i < 46; i++) {
-      const a = i * 0.137 * PI;
-      const r = 21 + (i % 5) * 4;
-      const b = k.at(Math.cos(a) * r, -3 + Math.sin(a) * (r + 3));
-      for (let q = 0; q < 4; q++)
-        b.blob(1.7 + (q % 2), (q - 1.5) * 1.6, 0.2 + (i % 3) * 0.4, (q % 2) * 1.2, i % 2 ? 0xfffaff : 0xe6e2ff, {
-          d: 3,
-          a: 0.1,
-          cc: [0, 0, 0, 0.3],
-        });
-      k.done();
+    // море облаков вокруг и редкие клочья на самой площади
+    const R = k.rnd;
+    for (let i = 0; i < 210; i++) {
+      const a = i * 2.39996;
+      const r = 18 + 46 * Math.sqrt((i + 0.5) / 210);
+      k.cloud(Math.cos(a) * r, -3 + Math.sin(a) * (r + 3), 2.6 + R() * 3.4 + (r - 18) * 0.05, (r - 18) * 0.03);
     }
-    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) k.column(s * 5.5, 8 - i * 7.5, 5, 0xfff6e6);
+    for (let i = 0; i < 26; i++) {
+      const a = i * 2.39996;
+      const r = 8.5 + 7.5 * Math.sqrt(R());
+      k.cloud(Math.cos(a) * r, -3 + Math.sin(a) * (r + 2), 0.8 + R() * 0.9, -0.1);
+    }
+    for (const s of sg) for (let i = 0; i < 4; i++) k.column(s * 5.5, 8 - i * 7.5, 5, 0xf3ece0);
+    // мраморная дорога между колоннами
+    for (let i = 0; i < 17; i++)
+      for (let q = -2; q < 3; q++) {
+        const z = 10.6 - i * 1.62;
+        k.at(q * 1.62, z).as(KIND.cut, (b) =>
+          b.box(
+            1.58,
+            0.24,
+            1.58,
+            0,
+            -0.02 + R() * 0.02,
+            0,
+            C((i + q) % 2 ? 0xd9d2c4 : 0xc4bcb0).multiplyScalar(0.9 + R() * 0.15),
+            0,
+            0,
+            0,
+            0.02,
+            0.025,
+          ),
+        );
+      }
     for (const [x, z] of STARS) {
       const b = k.at(x, z);
-      b.cyl(0.35, 0.55, 1, 0, 0.45, 0, 0xffe7b8, 20);
-      b.lathe(
-        [
-          [0.15, 0],
-          [0.55, 0.15],
-          [0.6, 0.35],
-          [0.45, 0.28],
-          [0, 0.15],
-        ],
-        0,
-        0.95,
-        0,
-        0xffd25a,
-        { n: 24 },
+      b.as(KIND.cut, () =>
+        b.lathe(
+          [
+            [0.5, 0],
+            [0.52, 0.12],
+            [0.36, 0.2],
+            [0.26, 0.36],
+            [0.24, 0.72],
+            [0.34, 0.86],
+            [0.36, 0.95],
+            [0, 0.95],
+          ],
+          0,
+          0,
+          0,
+          0xd9d2c4,
+          { n: 36, k: 3 },
+        ),
+      );
+      b.as(KIND.iron, () =>
+        b.lathe(
+          [
+            [0.12, 0],
+            [0.18, 0.05],
+            [0.48, 0.16],
+            [0.6, 0.34],
+            [0.63, 0.36],
+            [0.56, 0.33],
+            [0.42, 0.22],
+            [0, 0.15],
+          ],
+          0,
+          0.94,
+          0,
+          0xb8862f,
+          { n: 40, k: 3 },
+        ),
       );
       k.done();
       k.round(x, z, 0.6);
     }
   },
   async play(s) {
-    const dark = (x: number, z: number, k = 1) =>
-      s.prop(
-        (b) => {
-          b.lathe(
-            [
-              [0, 0],
-              [0.6, 0.02],
-              [0.5, 0.5],
-              [0.36, 1],
-              [0.3, 1.4],
-              [0, 1.75],
-            ],
-            0,
-            0,
-            0,
-            0x6a5a8c,
-            { n: 26, fold: [7, 0.12], s: k },
-          );
-          for (const q of [-1, 1])
-            b.ball(0.065 * k, q * 0.13 * k, 1.32 * k, 0.27 * k, 0xffe9a8, V3(1, 0.7, 0.6), 3, -1);
-          b.tube(
-            [
-              [-0.11 * k, 1.14 * k, 0.33 * k],
-              [0, 1.09 * k, 0.36 * k],
-              [0.11 * k, 1.14 * k, 0.33 * k],
-            ],
-            0.016,
-            0.016,
-            0xffe9a8,
-            { n: 5, j: -1 },
-          );
+    const dark = (x: number, z: number) =>
+      s.man({ c: 0x1a1722, c2: 0x0e0c14, robe: 1, skin: 0x17141d, hair: null, scarf: 0x1a1722 }, x, z, 0, {
+        fixed: true,
+        gear: {
+          // под капюшоном видны только глаза
+          head: (b) => {
+            for (const q of sg) b.ball(0.011, q * 0.032, 0.115, 0.1, 0xffe9a8, V3(1.5, 0.7, 0.6), 2, -1);
+          },
         },
-        x,
-        z,
-      );
+      });
     await s.go('Иди вперёд, к первым огням', 0, 4);
     await s.say('Шёпот', 'Огни на краю неба погасли. Возле каждого стоит тень и приветливо улыбается.');
     const shades = STARS.map(([x, z]) => dark(x + 1.1, z + 0.9));
@@ -151,26 +187,22 @@ export const mic: Scene = {
         } else await s.say('Тень', 'Улыбка съёжилась. ' + own, 'Зажечь огонь');
         shades[i].hide();
         const [x, z] = STARS[i];
-        const f = s.glow(
-          (b) => {
-            for (const [r, y, c] of [
-              [0.34, 0.1, 0xffb45e],
-              [0.25, 0.4, 0xffd25a],
-              [0.14, 0.72, 0xfff3c0],
-            ])
-              b.ball(r, 0, y, 0, c, V3(1, 1.4, 1), 4, 0);
-          },
+        s.burn(
+          [
+            [0, 1.08, 0, 0.95],
+            [0.16, 1.08, 0.08, 0.62],
+            [-0.15, 1.08, -0.06, 0.68],
+          ],
           x,
           z,
         );
-        f.up = 1.15;
         lit++;
         s.sparkle(20);
         void s.sky(0.87 - lit * 0.02, 0, 1);
       },
       { r: 2.8 },
     );
-    const big = dark(0, -21, 3.4);
+    const big = s.thing(night(), 0, -21, 0);
     let grow = 0;
     s.tick((dt) => {
       grow = clamp(grow + dt, 0, 1);

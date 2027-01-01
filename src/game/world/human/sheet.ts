@@ -6,7 +6,19 @@ import { clamp, lerp, PI, ss } from '../../core/math';
 export const BONES = ['body', 'head', 'aL', 'aR', 'fL', 'fR', 'lL', 'lR', 'kL', 'kR'] as const;
 export const [BODY, HEAD, AL, AR, FL, FR, LL, LR, KL, KR] = BONES.map((_, i) => i);
 /** Вид материала: ткань, кожа человека, выделанная кожа, волосы, глаз, металл. */
-export const K = { cloth: 0, skin: 1, leather: 2, hair: 3, eye: 4, metal: 5, gem: 6, flame: 7, fur: 8, wool: 9 };
+export const K = {
+  cloth: 0,
+  skin: 1,
+  leather: 2,
+  hair: 3,
+  eye: 4,
+  metal: 5,
+  gem: 6,
+  flame: 7,
+  fur: 8,
+  wool: 9,
+  scale: 10,
+};
 export type P3 = [number, number, number];
 /** До двух пар «кость, вес». */
 export type Weight = number[];

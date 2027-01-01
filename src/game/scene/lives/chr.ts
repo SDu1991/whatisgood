@@ -1,4 +1,4 @@
-import { clamp, PI } from '../../core/math';
+import { clamp, mul, PI } from '../../core/math';
 import { KIND } from '../../core/shapes';
 import type { Scene } from '../director';
 import { halo, staff } from '../looks';
@@ -181,7 +181,7 @@ export const chr: Scene = {
                 { n: 5, m: 2 },
               ),
             );
-            b.ball(0.15, Math.cos(a) * r * 0.8, y + 0.08, Math.sin(a) * r * 0.8, 0x9ccc7a);
+            b.leaves(mul(k + 3), Math.cos(a) * r * 0.8, y + 0.08, Math.sin(a) * r * 0.8, 0.17, 26, 0.07, 0x5c7c38);
             b.flower(Math.cos(a) * r, y + 0.14, Math.sin(a) * r, k % 2 ? 0xffc4d4 : 0xfff6f2, 1.7);
           }
         },

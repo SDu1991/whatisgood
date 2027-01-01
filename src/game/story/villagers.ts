@@ -8,6 +8,7 @@ import { P, RT } from '../state';
 import { person, sit, talkPose, walkAnim, wave, type Model, type Rig } from '../world/creatures';
 import { gy, push } from '../world/layout';
 import { friend, grudge, visitor } from './memory';
+import './hamlets';
 import { PEOPLE, type Person } from './people';
 import { spotOf } from './presence';
 

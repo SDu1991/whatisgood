@@ -345,45 +345,49 @@ export const twigs = (q: number) => {
 
 /* ---------- камни ---------- */
 /** Камень: скальная фактура с трёх сторон, мох сверху, всё в мировых координатах. */
-export const rockM = paint({
-  roughness: 0.9,
-  rim: 0,
-  em: 0.25,
-  key: 'rock',
-  uniforms: { uSurf: { value: surfaces } },
-  patch: (s) => {
-    s.vertexShader =
-      FADE.head +
-      'varying vec3 vWP,vWN;\n' +
-      s.vertexShader.replace(
-        '#include <begin_vertex>',
-        `#include <begin_vertex>
+const rocky = (moss: number) =>
+  paint({
+    roughness: 0.9,
+    rim: 0,
+    em: 0.25,
+    key: 'rock' + moss,
+    uniforms: { uSurf: { value: surfaces } },
+    patch: (s) => {
+      s.vertexShader =
+        FADE.head +
+        'varying vec3 vWP,vWN;\n' +
+        s.vertexShader.replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
  vWP=position;vWN=normal;
  #ifdef USE_INSTANCING
  vWP=(instanceMatrix*vec4(position,1.)).xyz;vWN=mat3(instanceMatrix)*normal;
  #endif` + FADE.vertex,
-      );
-    s.fragmentShader =
-      'precision highp sampler2DArray;uniform sampler2DArray uSurf;varying vec3 vWP,vWN,vFd;vec4 rk;float ms;\n' +
-      s.fragmentShader
-        .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>' + FADE.fragment)
-        .replace(
-          '#include <color_fragment>',
-          `#include <color_fragment>
+        );
+      s.fragmentShader =
+        'precision highp sampler2DArray;uniform sampler2DArray uSurf;varying vec3 vWP,vWN,vFd;vec4 rk;float ms;\n' +
+        s.fragmentShader
+          .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>' + FADE.fragment)
+          .replace(
+            '#include <color_fragment>',
+            `#include <color_fragment>
  vec3 wn=normalize(vWN),bw=pow(abs(wn),vec3(4.));bw/=bw.x+bw.y+bw.z;vec3 rp=vWP*.42;
  rk=texture(uSurf,vec3(rp.zy,${LAYER.rock}.))*bw.x+texture(uSurf,vec3(rp.xz,${LAYER.rock}.))*bw.y+texture(uSurf,vec3(rp.xy,${LAYER.rock}.))*bw.z;
  vec4 gs=texture(uSurf,vec3(vWP.xz*.9,${LAYER.grass}.));
- ms=smoothstep(.5,.72,wn.y*.62+rk.a*.24+.3*sin(vWP.x*.9+2.)*sin(vWP.z*.8+1.));
+ ms=smoothstep(.5,.72,wn.y*.62+rk.a*.24+.3*sin(vWP.x*.9+2.)*sin(vWP.z*.8+1.))*${moss.toFixed(1)};
  diffuseColor.rgb*=rk.rgb*2.1;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.17,.06)*(.35+gs.a*1.7),ms);`,
-        )
-        .replace(
-          '#include <normal_fragment_begin>',
-          `#include <normal_fragment_begin>
+          )
+          .replace(
+            '#include <normal_fragment_begin>',
+            `#include <normal_fragment_begin>
  {float bh=mix(rk.a*.22,gs.a*.07,ms);vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);
  float fd=dot(sx,r1);vec3 gd=sign(fd)*(dFdx(bh)*r1+dFdy(bh)*r2);normal=normalize(abs(fd)*normal-gd*smoothstep(40.,8.,length(vViewPosition)));}`,
-        );
-  },
-});
+          );
+    },
+  });
+export const rockM = rocky(1);
+/** Камни пустыни и снега: без мха. */
+export const dryRockM = rocky(0);
 /** Угловатый валун: шар, срезанный плоскостями. */
 function boulder(seed: number, d: number, sx: number, sy: number, sz: number, cuts = 15) {
   const R = mul(seed),

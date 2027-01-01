@@ -1,5 +1,6 @@
 import { clamp, PI } from '../../core/math';
-import { V3 } from '../../core/shapes';
+import { BEAST } from '../../world/creatures';
+import { boat } from '../../world/yard';
 import type { Scene } from '../director';
 import { halo } from '../looks';
 
@@ -56,23 +57,7 @@ export const ant: Scene = {
       [15, -5],
     ]) {
       const b = k.at(x, z, x * 0.1);
-      b.lathe(
-        [
-          [0, 0],
-          [0.5, 0.05],
-          [0.9, 0.35],
-          [1, 0.7],
-          [0.92, 0.7],
-          [0.8, 0.4],
-          [0, 0.25],
-        ],
-        0,
-        0,
-        0,
-        0xc98a5c,
-        { n: 30, sz: 2.2 },
-      );
-      b.box(1.5, 0.1, 0.4, 0, 0.6, 0.4, 0xe2c49a);
+      boat(b, x > 0 ? 0x78aace : 0xb8705a);
       k.done();
       k.round(x, z, 1.4);
     }
@@ -105,23 +90,11 @@ export const ant: Scene = {
     const C = [0xff9f6e, 0x7fb6e0, 0xffd25a, 0xa9d6c0, 0xf2a0b4, 0xb3a4e0];
     const fish = Array.from({ length: 33 }, (_, i) => {
       const row = Math.floor(i / 11);
-      const f = s.prop(
-        (b) => {
-          const c = C[i % 6];
-          const r = 0.2 + row * 0.07;
-          b.ball(r, 0, 0, 0, c, V3(0.8, 1.55, 0.95), 4);
-          b.ball(r * 0.72, 0, -0.02, r * 0.42, 0xfff6e6, V3(0.75, 1.5, 0.7), 4);
-          for (const q of [-1, 1]) {
-            b.ball(r * 0.24, q * r * 0.62, r * 0.75, r * 0.4, 0xffffff, 1, 3, -1);
-            b.ball(r * 0.13, q * r * 0.72, r * 0.77, r * 0.56, 0x3a3a4a, 1, 3, -1);
-            b.ball(r * 0.5, q * r * 0.95, -r * 0.3, 0, c, V3(0.7, 0.4, 0.25), 3, 0, { rz: q * 0.6 });
-          }
-          b.ball(r * 0.16, 0, r * 0.3, r * 0.98, 0xe8697e, V3(1, 0.7, 0.5), 3, 0);
-        },
-        -10 + (i % 11) * 2 + (row % 2) * 0.9,
-        -10.4 - row * 2.1,
-        0,
-      );
+      // рыба стоит в воде головой вверх и чуть наклонена к берегу
+      const one = BEAST.fish(C[i % 6]);
+      one.rotation.set(-PI / 2 + 0.35, 0, (i % 5) * 0.12 - 0.24);
+      one.scale.setScalar(0.85 + row * 0.3);
+      const f = s.thing(one, -10 + (i % 11) * 2 + (row % 2) * 0.9, -10.4 - row * 2.1, 0);
       f.hide();
       return f;
     });
