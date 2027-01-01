@@ -17,7 +17,7 @@ import { newDay, refresh } from './story/day';
 import { dogTick } from './story/dog';
 import { planStrangers } from './story/strangers';
 import { dropStage, stageTarget, stageTick } from './scene/director';
-import { fairTick, tripTick } from './story/fair';
+import { fairTick } from './story/fair';
 import { ravenTick, robbery } from './story/encounters';
 import { followers } from './story/followers';
 import { quest } from './story/quests';
@@ -52,7 +52,7 @@ function camera(dt: number) {
   const fy = Math.sin(pitch);
   let d = want;
   // стена за спиной: подойти ближе
-  if (!inside && !RT.trip)
+  if (!inside)
     for (let k = 1; k <= 10; k++) {
       const r = (want * k) / 10;
       if (solid(P.x - fx * r, ty + fy * r, P.z - fz * r)) {
@@ -173,15 +173,14 @@ function stageFrame(dt: number) {
 function playFrame(dt: number) {
   if (RT.stage) return stageFrame(dt);
   if (!P.lock) clock(dt);
-  if (RT.trip) tripTick(dt);
-  else moveHero(dt);
+  moveHero(dt);
   poseHero(dt);
   fairTick(dt);
   villagersTick(dt);
   animalsTick(dt);
   dogTick(dt);
   fishing(dt);
-  if (!P.lock && !RT.trip) {
+  if (!P.lock) {
     ravenTick(dt);
     robbery();
   }

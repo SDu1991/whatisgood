@@ -68,3 +68,10 @@ export const soft = (h: Col) => {
   c.getHSL(hs, T.SRGBColorSpace);
   return c.setHSL(hs.h, Math.min(hs.s * 0.8, 0.7), hs.l * 0.93, T.SRGBColorSpace);
 };
+
+/** Краска настоящих материалов: тише и темнее, чем на палитре. */
+export const earthy = (c: Col, s = 0.55, l = 0.62) => {
+  const q = C(c);
+  q.getHSL(hs, T.SRGBColorSpace);
+  return q.setHSL(hs.h, Math.min(0.6, hs.s * (hs.l > 0.85 ? 0.45 : s)), hs.l * l, T.SRGBColorSpace);
+};

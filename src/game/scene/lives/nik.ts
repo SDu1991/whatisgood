@@ -13,7 +13,7 @@ export const nik: Scene = {
   costume: { look: { c: 0xd9667a, c2: 0xffd25a, robe: 1, beard: 0xd8cfc2, hair: 0xd8cfc2, cross: 1 }, head: halo },
   t: 0.95,
   area: [-22, -20, 22, 20],
-  start: [-13, 11, 2.2],
+  start: [-11, 7.4, 1.8],
   ground: {
     c: 0xa9c8a0,
     c2: 0xb8cfa4,
@@ -78,7 +78,7 @@ export const nik: Scene = {
     let who: ReturnType<typeof s.man> | null = null;
     for (let n = 0; n < 3; n++) {
       await s.use(nights[n], { x: -12.6, z: 11.6 }, 'Взять кошель с золотом', { r: 3 });
-      const gold = s.hold((b) => (b.at(0, 0.6, 0.34, 0, 1.1), purse(b)));
+      const gold = s.hold((b) => (b.at(0, 1.1, 0.42, 0, 0.7), purse(b)));
       let told = false;
       const eye = s.tick(() => {
         if (told || !near(2.6)) return;
@@ -100,7 +100,7 @@ export const nik: Scene = {
             'Сыграли вторую свадьбу. Отец решил выследить, кто приходит',
           ][n],
           () => {
-            s.place(-13, 10.4, 2.2);
+            s.place(-11, 7.4, 1.8);
             guard.put(n ? -12 : 10, 2);
           },
         );

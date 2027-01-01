@@ -1,16 +1,17 @@
 /** Двор героя: дом, грядки, забор, стол, печь, улей. Видно только то, что построено. */
 import * as T from 'three';
 import { PI, sg } from '../core/math';
-import { matB } from '../core/solid';
+import { matB, winM } from '../core/solid';
 import { mat } from '../core/paint';
 import { sc } from '../core/render';
-import { GB, V3 } from '../core/shapes';
+import { GB, KIND, V3 } from '../core/shapes';
 import { S, type Crop } from '../state';
-import { winM } from './buildings';
 import { part } from './creatures';
 import { FLW } from './kit';
 import { circ, hAt, obb, YARD, type Collider } from './layout';
+import { MARY, statue } from './statues';
 import { fence, house, Hs } from './villages';
+import { tablecloth, wood } from './yard';
 
 export const BEDS: [number, number][] = [
   [-17, 35.4],
@@ -42,7 +43,7 @@ function buildHome() {
     home.traverse((m) => m instanceof T.Mesh && m.geometry.dispose());
   }
   const [x, z, ry, o] = Hs[0];
-  const b = new GB();
+  const b = new GB(true);
   const w = new GB();
   house(x, z, ry, S.paint ? { ...o, r: S.paint[0], s: S.paint[1] } : o, b, w);
   home = new T.Group();
@@ -56,11 +57,11 @@ interface Item {
   mesh: T.Object3D;
   walls: Collider[];
 }
-const item = (f: (b: GB, lit: GB) => Collider[] | void): Item => {
-  const b = new GB();
+const item = (f: (b: GB, lit: GB, mesh: T.Group) => Collider[] | void): Item => {
+  const b = new GB(true);
   const lit = new GB();
-  const walls = f(b, lit) ?? [];
   const mesh = new T.Group();
+  const walls = f(b, lit, mesh) ?? [];
   mesh.add(b.mesh(true, matB));
   if (lit.q.length) mesh.add(lit.mesh(false, winM));
   mesh.visible = false;
@@ -127,9 +128,8 @@ const ITEMS: Record<string, Item> = {
   table: item((b) => {
     const [x, z] = TABLE;
     at(b, TABLE);
-    b.box(1.5, 0.13, 4, 0, 1, 0, 0xfffaf0, 0, 0, 0, 0.01, 0.06);
-    for (let k = 0; k < 8; k++)
-      for (const s of sg) b.cyl(0.25, 0.25, 0.05, s * 0.74, 0.95, -1.75 + k * 0.5, 0xffe3ea, 0, 0, 0, PI / 2);
+    for (let k = 0; k < 5; k++) wood(b, 0.3, 0.06, 4, -0.6 + k * 0.3, 0.98, 0, 0x8a6c4c);
+    tablecloth(b, 1.52, 4.02, 1.03, 0xeee6d8, 0.24);
     for (const s of sg) {
       b.box(1, 0.95, 0.2, 0, 0.48, s * 1.5, 0xa8784e, 0, 0, 0, 0.03, 0.08);
       b.box(0.5, 0.13, 3.8, s * 1.25, 0.5, 0, 0xc0905f, 0, 0, 0, 0.03, 0.06);
@@ -224,43 +224,17 @@ const ITEMS: Record<string, Item> = {
     b.m = null;
     return [circ(HIVE[0], HIVE[1], 0.5)];
   }),
-  altar: item((b) => {
+  altar: item((b, _lit, mesh) => {
     at(b, ALTAR, -PI * 0.75);
     b.blob(0.6, 0, 0.2, 0, 0xcac1b4, { s: V3(1.1, 0.6, 1), a: 0.08 });
     b.cyl(0.3, 0.36, 0.7, 0, 0.75, 0, 0xe3dacb);
     b.box(0.95, 0.1, 0.75, 0, 1.13, 0, 0xfffaf0, 0, 0, 0, 0.01, 0.05);
-    b.lathe(
-      [
-        [0, 0],
-        [0.19, 0],
-        [0.16, 0.25],
-        [0.13, 0.48],
-        [0, 0.56],
-      ],
-      0,
-      1.18,
-      0,
-      0xffffff,
-      { fold: [9, 0.06] },
-    );
-    b.ball(0.1, 0, 1.82, 0.02, 0xfbdcc2, 1, 3);
-    b.ball(0.125, 0, 1.83, -0.03, 0xbcd8fb, V3(1, 1.05, 0.95), 3);
-    b.lathe(
-      [
-        [0.17, 0],
-        [0.15, 0.3],
-        [0.1, 0.58],
-      ],
-      0,
-      1.2,
-      -0.03,
-      0xbcd8fb,
-      { phi: [0.9, 2 * PI - 0.9], n: 20 },
-    );
+    b.as(KIND.cut, () => b.box(0.34, 0.06, 0.3, 0, 1.2, 0, 0xb9ae9c, 0, 0, 0, 0.02, 0.01));
     for (const s of sg) b.box(0.07, 1.1, 0.07, s * 0.42, 1.7, -0.2, WOOD);
     b.roof(1.2, 0.9, 0.42, 2.2, 0x7fa8c8, { ts: 0.3, ov: 0.1 });
     for (let k = 0; k < 9; k++) b.flower(-0.6 + k * 0.15, 0.55 + (k % 2) * 0.05, 0.42, FLW[k % 4], 1.9);
     b.m = null;
+    mesh.add(statue(ALTAR[0], hAt(ALTAR[0], ALTAR[1]) + 1.23, ALTAR[1], -PI * 0.75, MARY, 0.52));
     return [circ(ALTAR[0], ALTAR[1], 0.6)];
   }),
 };
@@ -279,7 +253,7 @@ sc.add(
 
 /* ---------- грядки ---------- */
 const soil = (wet: boolean) => {
-  const b = new GB();
+  const b = new GB(true);
   b.box(1.9, 0.26, 3.4, 0, 0.06, 0, WOOD, 0, 0, 0, 0.02, 0.1);
   for (let k = 0; k < 5; k++)
     b.blob(0.5, 0, 0.14, -1.28 + k * 0.64, wet ? 0x7a5644 : 0xa88468, {
@@ -293,7 +267,7 @@ const soil = (wet: boolean) => {
 const SOIL = [soil(false), soil(true)];
 /** Растение на грядке: 0 росток, 1 подросло, 2 созрело. */
 const plant = (k: Crop, n: number) => {
-  const b = new GB();
+  const b = new GB(true);
   const leaf = (x: number, y: number, z: number, r: number, c = 0x8cc46a) =>
     b.ball(r, x, y, z, c, V3(1.25, 0.55, 1), 2);
   const rows = k === 'pumpkin' ? 3 : 5;

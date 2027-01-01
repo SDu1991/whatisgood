@@ -234,14 +234,6 @@ export const RT = {
   birds: 0,
   time: 0,
   stage: null as Stage | null,
-  /** Герой катается: где, на каком месте, сколько осталось и где сойдёт. */
-  trip: null as {
-    id: 'carousel' | 'wheel' | 'swing' | 'coaster' | 'ship' | 'slide';
-    seat: number;
-    t: number;
-    zoom: number;
-    end: { x: number; z: number; yaw: number };
-  } | null,
 };
 
 export function load() {
@@ -259,7 +251,7 @@ export function load() {
 export function save() {
   // в главном меню герой ещё не на месте, сохранять нечего
   if (!S.on || !RT.playing) return;
-  const at = RT.stage?.back ?? RT.trip?.end ?? P;
+  const at = RT.stage?.back ?? P;
   S.pos = [at.x, at.z, at.yaw];
   try {
     localStorage.setItem(KEY, JSON.stringify(S));
@@ -276,7 +268,6 @@ export function wipe() {
   resetState({ mute: S.mute });
   RT.playing = false;
   RT.stage = null;
-  RT.trip = null;
 }
 
 /** Слово по роду героя. */

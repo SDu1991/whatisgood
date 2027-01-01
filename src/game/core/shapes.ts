@@ -1,7 +1,7 @@
 /** Скруглённые формы с сглаженными нормалями. Из них собрано всё: дома, люди, деревья, звери. */
 import * as T from 'three';
-import { clamp, lerp, PI, RJ, sg, ss } from './math';
-import { C, mat, soft, type Col } from './paint';
+import { clamp, lerp, mul, PI, RJ, sg, ss } from './math';
+import { C, earthy, mat, soft, type Col } from './paint';
 
 /** Сетка без цвета: вершины, нормали, индексы. */
 export interface Raw {
@@ -13,12 +13,16 @@ interface Part extends Raw {
   /** Мелочь: без тени и не видна издалека. */
   fine: boolean;
   c: Float32Array;
+  /** Развёртка в метрах и вид материала. */
+  k?: Float32Array;
 }
 /** g: затенение по высоте [низ, верх, тень, свет]; cc: общий центр объёма [x, y, z, сила]. */
 interface Tint {
   fine?: boolean;
   g?: number[];
   cc?: number[];
+  /** Круглая башня: развёртка по углу с таким радиусом. */
+  round?: number;
 }
 interface Lathe extends Tint {
   n?: number;
@@ -163,6 +167,40 @@ function boxG(hx: number, hy: number, hz: number, r: number): Raw {
   BX.set(key, g);
   return g;
 }
+/** Плоская глиняная черепица с закруглённым краем. */
+export const TILE: Raw = (() => {
+  const p: number[] = [],
+    ix: number[] = [],
+    U = 4,
+    W = 4;
+  for (let j = 0; j <= W; j++)
+    for (let i = 0; i <= U; i++) {
+      const u = (i / U) * 2 - 1,
+        v = j / W,
+        e = clamp((v - 0.72) / 0.28, 0, 1),
+        w = Math.sqrt(Math.max(0, 1 - e * e * 0.72));
+      p.push(u * 0.5 * w, 0.05 * (1 - u * u * 0.5), v);
+      if (i < U && j < W) {
+        const k = j * (U + 1) + i;
+        ix.push(k, k + U + 1, k + 1, k + 1, k + U + 1, k + U + 2);
+      }
+    }
+  // толщина переднего края
+  const n0 = p.length / 3,
+    top = W * (U + 1);
+  for (let i = 0; i <= U; i++)
+    for (const d of [0, 0.13]) p.push(p[(top + i) * 3], p[(top + i) * 3 + 1] - d, p[(top + i) * 3 + 2]);
+  for (let i = 0; i < U; i++)
+    ix.push(n0 + i * 2, n0 + i * 2 + 1, n0 + i * 2 + 2, n0 + i * 2 + 2, n0 + i * 2 + 1, n0 + i * 2 + 3);
+  const P = new Float32Array(p);
+  return { p: P, n: normals(P, ix), i: ix };
+})();
+/** Лист: две грани. */
+export const LEAF: Raw = (() => {
+  const P = new Float32Array([0, 0, 0, 0.5, 0.1, 0.42, 0, 0, 1, -0.5, 0.1, 0.42]),
+    i = [0, 2, 1, 0, 3, 2];
+  return { p: P, n: normals(P, i), i };
+})();
 // черепица: выпуклая пластинка с круглым краем
 export const TILE_G: Raw = (() => {
   const p: number[] = [],
@@ -184,9 +222,67 @@ export const TILE_G: Raw = (() => {
   const P = new Float32Array(p);
   return { p: P, n: normals(P, ix), i: ix };
 })();
+/** Материалы построек: штукатурка, бутовый камень, кирпич, солома, железо, стекло, дерево, черепица, лист, тёсаный камень, ткань, целая штукатурка. */
+export const KIND = {
+  auto: 0,
+  plaster: 1,
+  stone: 2,
+  brick: 3,
+  thatch: 4,
+  iron: 5,
+  glass: 6,
+  wood: 7,
+  tile: 8,
+  leaf: 9,
+  cut: 10,
+  cloth: 11,
+  clean: 12,
+};
+const hs = { h: 0, s: 0, l: 0 };
+const known = new Map<number, [number, T.Color]>();
+/** Из какого материала вещь такого цвета. */
+function guess(col: Col): [number, T.Color] {
+  const c = C(col),
+    id = c.getHex(),
+    was = known.get(id);
+  if (was) return was;
+  c.getHSL(hs, T.SRGBColorSpace);
+  const { h, s, l } = hs;
+  let r: [number, T.Color] = [0, c];
+  if (id === 0xffd25a || id === 0xd6a040 || id === 0xe0b34e || id === 0xf0b95a) r = [KIND.iron, C(0xd0a040)];
+  else if (h > 0.045 && h < 0.125 && s > 0.27 && s < 0.6 && l > 0.3 && l < 0.765)
+    r = [KIND.wood, earthy(c, 0.75, 0.62)];
+  else if (s < 0.17 && l > 0.4 && l < 0.78 && c.b > c.r) r = [KIND.iron, earthy(c, 0.5, 0.6)];
+  else if (s < 0.34 && l > 0.55 && l < 0.9 && c.r >= c.b) r = [KIND.cut, earthy(c, 0.8, 0.82)];
+  known.set(id, r);
+  return r;
+}
+/** Обожжённая глина нужного оттенка. */
+export const clay = (c: Col) => earthy(c, 0.62, 0.62).lerp(C(0x7a4a35), 0.22);
+const green = (col: Col) => {
+  C(col).getHSL(hs, T.SRGBColorSpace);
+  return hs.h > 0.19 && hs.h < 0.42 && hs.s > 0.15;
+};
+const sprig = mul(77);
 export class GB {
   q: Part[] = [];
   m: T.Matrix4 | null = null;
+  /** Настоящие материалы вместо палитры: дерево, камень, железо узнаются по цвету. */
+  constructor(
+    public real = false,
+    /** Свои правила для этой постройки: цвет палитры, материал, настоящий цвет. */
+    public rule?: Map<number, [number, T.Color]>,
+  ) {}
+  /** Вид материала для matB, см. KIND. 0: угадать по цвету. */
+  k = 0;
+  /** Построить часть в одном материале. */
+  as(kind: number, f: (b: GB) => void) {
+    const was = this.k;
+    this.k = kind;
+    f(this);
+    this.k = was;
+    return this;
+  }
   at(x: number, y: number, z: number, ry = 0, s = 1) {
     this.m = M4(x, y, z, 0, ry, 0, s);
     return this;
@@ -202,7 +298,13 @@ export class GB {
       p = new Float32Array(l),
       n = new Float32Array(l),
       c = new Float32Array(l),
-      b = j < 0 ? C(col) : soft(col),
+      auto =
+        !this.k && j >= 0 && (this.real || this.rule)
+          ? (this.rule?.get(C(col).getHex()) ?? (this.real ? guess(col) : null))
+          : null,
+      kind = auto ? auto[0] : this.k,
+      K = kind ? new Float32Array(l) : undefined,
+      b = auto?.[0] ? auto[1] : j < 0 || kind ? C(col) : soft(col),
       f = j < 0 ? 1 : 1 + (RJ() - 0.5) * 2 * j,
       G = o.g,
       cc = o.cc,
@@ -246,7 +348,38 @@ export class GB {
       c[i + 1] = b.g * t;
       c[i + 2] = b.b * t;
     }
-    this.q.push({ p, n, c, i: g.i, fine: !!o.fine || g === TILE_G });
+    if (K) {
+      // развёртка по осям самой постройки: у дерева волокно вдоль длинной стороны
+      const F = L ? new T.Matrix3().getNormalMatrix(m!).elements : [1, 0, 0, 0, 1, 0, 0, 0, 1],
+        Q = new Float32Array(l),
+        lo = [1e9, 1e9, 1e9],
+        hi = [-1e9, -1e9, -1e9],
+        shift = kind === KIND.wood ? RJ() * 9 : 0;
+      for (let i = 0; i < l; i += 3)
+        for (let a = 0; a < 3; a++) {
+          const v = L ? L[a] * P[i] + L[4 + a] * P[i + 1] + L[8 + a] * P[i + 2] + L[12 + a] : P[i + a];
+          Q[i + a] = v;
+          lo[a] = Math.min(lo[a], v);
+          hi[a] = Math.max(hi[a], v);
+        }
+      const S = [0, 1, 2].map((a) => hi[a] - lo[a]),
+        long = S[1] >= S[0] && S[1] >= S[2] ? 1 : S[0] > S[2] ? 0 : 2;
+      for (let i = 0; i < l; i += 3) {
+        const [nx, ny, nz] = [0, 1, 2].map((a) => Math.abs(F[a] * N[i] + F[3 + a] * N[i + 1] + F[6 + a] * N[i + 2]));
+        const ax = ny > nx && ny > nz ? 1 : nx > nz ? 0 : 2;
+        let u = ax === 0 ? 2 : 0,
+          v = ax === 1 ? 2 : 1;
+        if (kind === KIND.wood) {
+          v = long;
+          u = long === ax ? (ax + 1) % 3 : 3 - long - ax;
+        }
+        K[i] = Q[i + u] + shift;
+        K[i + 1] = Q[i + v];
+        K[i + 2] = kind;
+        if (o.round) K[i] = Math.atan2(P[i], P[i + 2]) * o.round;
+      }
+    }
+    this.q.push({ p, n, c, i: g.i, fine: !!o.fine || g === TILE_G, k: K });
     return this;
   }
   box(
@@ -273,7 +406,7 @@ export class GB {
     y: number,
     z: number,
     col: Col,
-    { n = 24, k = 3, fold, all, sz = 1, rx = 0, ry = 0, rz = 0, j, phi, g, cc, fine, s = 1 }: Lathe = {},
+    { n = 24, k = 3, fold, all, sz = 1, rx = 0, ry = 0, rz = 0, j, phi, g, cc, fine, round, s = 1 }: Lathe = {},
   ) {
     let q = pts;
     if (k > 1) {
@@ -317,7 +450,7 @@ export class GB {
           N[e] = N[e + 2] = 0;
           N[e + 1] = a < M / 2 ? -1 : 1;
         }
-    return this.put({ p: P, n: N, i: I }, M4(x, y, z, rx, ry, rz, s), col, j, { g, cc, fine });
+    return this.put({ p: P, n: N, i: I }, M4(x, y, z, rx, ry, rz, s), col, j, { g, cc, fine, round });
   }
   cyl(
     a: number,
@@ -426,6 +559,19 @@ export class GB {
     j?: number,
     o?: Tint & { rx?: number; ry?: number; rz?: number },
   ) {
+    if (this.real && !this.k && !(j! < 0) && green(col)) {
+      const q = typeof s === 'number' ? 1 : (s.x + s.y + s.z) / 3;
+      return this.leaves(
+        sprig,
+        x,
+        y,
+        z,
+        r * q * 1.15,
+        Math.round(14 + r * 130),
+        0.07 + r * 0.16,
+        earthy(col, 0.75, 0.5),
+      );
+    }
     // мелочь проще, крупное глаже; явное d важнее
     d = d ?? (r < 0.17 ? 1 : r < 0.3 ? 2 : r < 0.6 ? 3 : 4);
     const g = ico(d);
@@ -457,6 +603,13 @@ export class GB {
       ry = 0,
     }: Tint & { s?: T.Vector3; d?: number; a?: number; f?: number; j?: number; sd?: number; ry?: number } = {},
   ) {
+    if (this.real && !this.k && green(col))
+      return this.leaves(sprig, x, y, z, r * 1.1, Math.round(40 + r * r * 420), 0.1 + r * 0.1, earthy(col, 0.75, 0.5));
+    // валуны угловатые, а не круглые
+    if (this.real && !this.k && r > 0.25 && guess(col)[0] === KIND.cut) {
+      a = Math.max(a, 0.32);
+      f = Math.min(f, 2);
+    }
     const q = ico(d),
       P = new Float32Array(q.p.length);
     for (let i = 0; i < P.length; i += 3) {
@@ -508,7 +661,45 @@ export class GB {
       j,
     );
   }
+  /** Куст листьев в точке: плющ, ящик под окном, мох. n листьев в шаре r. */
+  leaves(
+    R: () => number,
+    x: number,
+    y: number,
+    z: number,
+    r: number,
+    n: number,
+    size: number,
+    c: Col,
+    out: [number, number, number] = [0, 1, 0],
+  ) {
+    const col = C(c);
+    return this.as(KIND.leaf, () => {
+      for (let i = 0; i < n; i++) {
+        const a = R() * 7,
+          e = R() * 2 - 1,
+          q = r * Math.cbrt(R()),
+          s = Math.sqrt(1 - e * e);
+        this.put(
+          LEAF,
+          M4(
+            x + Math.cos(a) * s * q * (1 - Math.abs(out[0]) * 0.6),
+            y + e * q,
+            z + Math.sin(a) * s * q * (1 - Math.abs(out[2]) * 0.6),
+            R() * 1.2 - 0.3 + out[2] * 0.9,
+            R() * 7,
+            out[0] * -0.9 + R() - 0.5,
+            size * (0.7 + R() * 0.6),
+          ),
+          col.clone().multiplyScalar(0.7 + R() * 0.6),
+          -1,
+          { fine: true },
+        );
+      }
+    });
+  }
   flower(x: number, y: number, z: number, col: Col, s = 1, j = 0.05) {
+    if (this.real) return this.bloom(x, y, z, col, s * 0.036);
     this.lathe(
       [
         [0, 0],
@@ -524,6 +715,26 @@ export class GB {
       { n: 10, k: 1, fold: [5, 0.26], all: 1, s, j, rx: 0.25, ry: x * 7, fine: true },
     );
     return this.ball(0.026 * s, x, y + 0.035 * s, z + 0.008 * s, 0xffd25a, V3(1, 0.6, 1), 0, 0, { fine: true });
+  }
+  /** Настоящий цветок: два круга тонких лепестков и серединка. */
+  bloom(x: number, y: number, z: number, col: Col, r: number) {
+    const c = C(col),
+      a0 = x * 7 + z * 3;
+    return this.as(KIND.leaf, () => {
+      for (const [n, q, up] of [
+        [7, 1, 0.25],
+        [5, 0.68, 0.7],
+      ])
+        for (let k = 0; k < n; k++)
+          this.put(
+            LEAF,
+            M4(x, y, z, -up, a0 + up * 3 + (k / n) * 2 * PI, 0, V3(r * 0.85 * q, r * 0.6, r * q)),
+            c.clone().multiplyScalar(0.62 + up * 0.35),
+            -1,
+            { fine: true },
+          );
+      this.ball(r * 0.17, x, y + r * 0.16, z, 0xc79a2e, 1, 1, -1, { fine: true });
+    });
   }
   prism(w: number, h: number, l: number, x: number, y: number, z: number, col: Col, ry = 0, j?: number) {
     const a = w / 2,
@@ -607,7 +818,72 @@ export class GB {
     return this.put({ p: P, n: normals(P, I), i: I }, M4(x, y, z, 0, ry, 0), col, j);
   }
   // крыша: два ската с черепицей, конёк вдоль оси x
+  /** Скаты из мелкой глиняной черепицы на досках. */
+  tiles(L: number, D: number, H: number, y: number, col: Col, { ts = 0.29, ov = 0.35, x = 0, z = 0 } = {}) {
+    const a = Math.atan2(H, D / 2),
+      S = Math.hypot(H, D / 2) + ov,
+      c = clay(col),
+      n = Math.round(S / (ts * 0.86)),
+      w = Math.round(L / ts),
+      sx = L / w;
+    return this.as(KIND.tile, () => {
+      for (const s of sg) {
+        const m = S / 2;
+        this.box(
+          L,
+          0.07,
+          S,
+          x,
+          y + H - m * Math.sin(a),
+          z + s * m * Math.cos(a),
+          c.clone().multiplyScalar(0.7),
+          s * a,
+          0,
+          0,
+          0.02,
+          0,
+        );
+        for (let r = 0; r < n; r++)
+          for (let k = 0; k < w + (r % 2); k++) {
+            const u = (r * S) / n - 0.03,
+              X = clamp(-L / 2 + (k + (r % 2 ? 0 : 0.5)) * sx, -L / 2 + sx * 0.3, L / 2 - sx * 0.3);
+            this.put(
+              TILE,
+              M4(
+                x + X,
+                y + H - u * Math.sin(a) + 0.07,
+                z + s * (u * Math.cos(a) + 0.04),
+                a - 0.07,
+                s > 0 ? 0 : PI,
+                0,
+                V3(sx * 0.97, ts * 2.3, (S / n) * 1.55),
+              ),
+              c.clone().multiplyScalar(0.78 + sprig() * 0.42),
+              -1,
+              { fine: true },
+            );
+          }
+      }
+      const q = Math.round(L / (ts * 1.5));
+      for (let k = 0; k < q; k++)
+        this.cyl(
+          ts * 0.42,
+          ts * 0.48,
+          L / q + 0.05,
+          x - L / 2 + ((k + 0.5) * L) / q,
+          y + H + 0.06,
+          z,
+          c.clone().multiplyScalar(0.85 + sprig() * 0.3),
+          12,
+          0,
+          0,
+          PI / 2,
+          0.02,
+        );
+    });
+  }
   roof(L: number, D: number, H: number, y: number, col: Col, { ts = 0.62, ov = 0.35, x = 0, z = 0 } = {}) {
+    if (this.real) return this.tiles(L, D, H, y, col, { ts: L > 20 ? 0.44 : Math.min(0.3, ts * 0.6), ov, x, z });
     const a = Math.atan2(H, D / 2),
       S = Math.hypot(H, D / 2) + ov,
       n = Math.round(S / (ts * 0.72)),
@@ -660,12 +936,14 @@ export class GB {
     const P = new Float32Array(a),
       N = new Float32Array(a),
       K = new Float32Array(a),
+      M = q.some((o) => o.k) ? new Float32Array(a) : null,
       I = new Uint32Array(b);
     a = b = 0;
     for (const o of q) {
       P.set(o.p, a);
       N.set(o.n, a);
       K.set(o.c, a);
+      if (o.k) M!.set(o.k, a);
       const v = a / 3;
       for (let i = 0; i < o.i.length; i++) I[b + i] = o.i[i] + v;
       a += o.p.length;
@@ -675,6 +953,7 @@ export class GB {
     g.setAttribute('position', new T.BufferAttribute(P, 3));
     g.setAttribute('normal', new T.BufferAttribute(N, 3));
     g.setAttribute('color', new T.BufferAttribute(K, 3));
+    if (M) g.setAttribute('mk', new T.BufferAttribute(M, 3));
     g.setIndex(new T.BufferAttribute(I, 1));
     g.computeBoundingSphere();
     return g;

@@ -87,7 +87,7 @@ export const talents: Scene = {
     );
     await s.use('Подойди к господину', master, 'Взять талант');
     await s.say('Господин', 'Это твоё дело на то время, пока меня нет. Каждому даю по его силе.', 'Взять серебро');
-    const bagOf = s.hold((b) => (b.at(0, 0.62, 0.34, 0, 1.25), purse(b)));
+    const bagOf = s.hold((b) => (b.at(0, 1.1, 0.42, 0, 0.8), purse(b)));
     void master.walk(0, 26, 2.6).then(() => master.hide());
     void five.walk(-6, -5.4, 3.6);
     void two.walk(7, -6.5, 3.4);

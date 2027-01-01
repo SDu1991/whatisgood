@@ -6,7 +6,7 @@ import { uHero } from './core/foliage';
 import { fog, glow, hemi, sc, SHADOW, sun } from './core/render';
 import { P, RT, S, soul } from './state';
 import { FAIR, inNave } from './world/layout';
-import { winM } from './world/buildings';
+import { uDusk, winM } from './core/solid';
 import { skyU } from './world/sky';
 
 const tmp = new T.Color();
@@ -84,10 +84,11 @@ export function light() {
   sun.target.position.copy(at);
   sun.position.copy(at).addScaledVector(toSun, 120);
   winM.color.setScalar(lerp(2.2, 0.55, day));
+  uDusk.value = 1 - day;
   matL.color.setScalar(lerp(1.5, 1.1, day));
 
   // вокруг светлого героя ночью видно дальше
-  glow.position.set(P.x, P.y + 2.2, P.z);
+  glow.position.set(P.x + Math.sin(P.yaw) * 0.7, P.y + 3, P.z + Math.cos(P.yaw) * 0.7);
   const own = stage ? 24 : s > 0 ? 8 + s * 0.55 : Math.max(0, 8 + s * 0.3);
   glow.intensity = (1 - day) * Math.max(S.up.lamp ? 26 : 0, own) + (P.freeT > 0 ? P.freeT * 8 : 0);
   // в церкви свет свечей, на празднике огни гирлянд

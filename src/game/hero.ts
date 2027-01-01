@@ -9,7 +9,23 @@ import { burden, gift, P, S, RT, soul, towing, type Carry } from './state';
 import { toast } from './store';
 import { cart, cartTick, donkey } from './story/animals';
 import { turn, villagers } from './story/villagers';
-import { dress, part, person, trotAnim, walkAnim, type Gear, type Look, type Model, type Rig } from './world/creatures';
+import {
+  dress,
+  freePerson,
+  HIP,
+  kneel,
+  part,
+  person,
+  raise,
+  ride,
+  sit,
+  trotAnim,
+  walkAnim,
+  type Gear,
+  type Look,
+  type Model,
+  type Rig,
+} from './world/creatures';
 import { FLW } from './world/kit';
 import { beyond, deckAt, gy, inNave, LIM, push, STAGE_X } from './world/layout';
 
@@ -41,7 +57,7 @@ export const heroModel = () => hero!.model;
 export function buildHero() {
   if (hero) {
     sc.remove(hero.model);
-    hero.model.traverse((m) => m instanceof T.Mesh && m.geometry.dispose());
+    freePerson(hero.model);
   }
   const model = person(
     costume?.look ?? {
@@ -54,31 +70,26 @@ export function buildHero() {
   );
   if (costume) dress(model, costume);
   const cloth = 0xd9b57e;
-  const sack = part(
-    (b) => {
-      b.blob(0.34, 0, 0, 0, cloth, { s: V3(1, 1.08, 0.82), a: 0.06, sd: 4 });
-      b.lathe(
-        [
-          [0.1, 0],
-          [0.09, 0.06],
-          [0.15, 0.16],
-          [0.2, 0.2],
-          [0.15, 0.17],
-          [0, 0.1],
-        ],
-        0,
-        0.3,
-        0,
-        cloth,
-        { n: 24, fold: [7, 0.12], all: 1 },
-      );
-      b.torus(0.105, 0.025, 0, 0.35, 0, 0xb0764a, PI / 2);
-      b.box(0.16, 0.16, 0.02, 0.1, -0.06, -0.275, 0xe8c896, -0.1, 0, 0.2, 0.02, 0.01);
-    },
-    0,
-    0.95,
-    -0.34,
-  );
+  const sack = part((b) => {
+    b.blob(0.34, 0, 0, 0, cloth, { s: V3(1, 1.08, 0.82), a: 0.06, sd: 4 });
+    b.lathe(
+      [
+        [0.1, 0],
+        [0.09, 0.06],
+        [0.15, 0.16],
+        [0.2, 0.2],
+        [0.15, 0.17],
+        [0, 0.1],
+      ],
+      0,
+      0.3,
+      0,
+      cloth,
+      { n: 24, fold: [7, 0.12], all: 1 },
+    );
+    b.torus(0.105, 0.025, 0, 0.35, 0, 0xb0764a, PI / 2);
+    b.box(0.16, 0.16, 0.02, 0.1, -0.06, -0.275, 0xe8c896, -0.1, 0, 0.2, 0.02, 0.01);
+  });
   const stones = Array.from({ length: 6 }, (_, i) => {
     const m = part(
       (b) => b.blob(0.13, 0, 0, 0, [0xa39cab, 0x948b9c, 0xb2a9b8][i % 3], { d: 3, sd: i * 5, a: 0.14 }),
@@ -90,7 +101,8 @@ export function buildHero() {
     return m;
   });
   const halo = new T.Mesh(new T.TorusGeometry(0.34, 0.028, 12, 48).rotateX(PI / 2), haloM);
-  halo.position.y = 1.98;
+  halo.scale.setScalar(0.62);
+  halo.position.y = 0.37;
   const carry = {
     water: part((b) => {
       b.lathe(
@@ -157,7 +169,17 @@ export function buildHero() {
         b.ball(0.11, ((i % 3) - 1) * 0.19, 0.85, 0.36 + Math.floor(i / 3) * 0.18, 0xf0bd72, V3(1, 0.62, 1), 3);
     }),
   };
-  model.add(sack, halo, ...Object.values(carry));
+  // вещи подняты к ладоням
+  for (const [k, y] of [
+    ['water', 0.33],
+    ['sack', 0.27],
+    ['flowers', 0.3],
+    ['pies', 0.4],
+  ] as const)
+    carry[k].position.set(0, y, -0.03);
+  model.parts.body.add(sack);
+  model.parts.head.add(halo);
+  model.add(...Object.values(carry));
   sc.add(model);
   hero = { model, sack, stones, halo, carry };
 }
@@ -166,7 +188,6 @@ export const hideHero = () => {
 };
 
 export function callDonkey() {
-  if (RT.trip) return;
   if (RT.stage) return toast('Ослик подождёт снаружи истории');
   if (!S.up.donkey) return toast('Ослик продаётся на рынке');
   if (inNave(P.x, P.z)) return toast('Огурец ждёт снаружи');
@@ -279,12 +300,16 @@ export function poseHero(dt: number) {
   const stage = RT.stage;
   const b = stage ? 0 : burden();
   model.visible = true;
-  model.position.set(P.x, P.y + (P.ride ? 0.78 : 0), P.z);
+  model.position.set(P.x, P.y + (P.ride ? 0.47 : 0), P.z);
   model.rotation.set(0, P.yaw, 0);
-  walkAnim(model, P.ph, P.mv * (P.ride ? 0 : 1), !!P.carry);
+  walkAnim(
+    model,
+    P.ph,
+    P.mv * (P.ride ? 0 : 1),
+    !!P.carry || (!!stage && model.children.some((m) => m.userData.hands)),
+  );
   if (P.ride) {
-    u.lL.rotation.x = u.lR.rotation.x = -1.1;
-    u.aL.rotation.x = u.aR.rotation.x = -0.7;
+    ride(model);
     donkey.position.set(P.x, P.y, P.z);
     donkey.rotation.y = P.yaw;
     trotAnim(donkey, P.ph, P.mv);
@@ -293,31 +318,23 @@ export function poseHero(dt: number) {
   cartTick();
   if (towing()) {
     // возница на скамейке
-    model.position.set(0, 0.62, 0.62).applyEuler(cart.rotation).add(cart.position);
+    sit(model, -0.35);
+    model.position.set(0, 0.27, 0.62).applyEuler(cart.rotation).add(cart.position);
     model.rotation.copy(cart.rotation);
   }
   if (P.act > 0) {
     P.act -= dt;
-    u.aR.rotation.x = -2.2 + Math.sin(P.act * 18) * 1.1;
+    raise(model, 'R', -1.1 + Math.sin(P.act * 18) * 0.5, -0.9);
   }
-  if (RT.trip) {
-    u.lL.rotation.x = u.lR.rotation.x = -1.35;
-    u.aL.rotation.x = u.aR.rotation.x = RT.trip.id === 'coaster' ? -2.8 : -0.9;
-    model.position.y -= 0.2;
-  }
-  if (stage?.kneel) {
-    model.position.y -= 0.34;
-    u.lL.rotation.x = u.lR.rotation.x = 1.35;
-    u.aL.rotation.x = u.aR.rotation.x = -1.15;
-  }
+  if (stage?.kneel) kneel(model);
   // чем тяжелее мешок, тем ниже наклон
   const lean = Math.min(0.4, b / 150);
-  u.body.rotation.x = lean;
-  u.head.position.z = lean * 0.75;
-  const k = 0.55 + Math.min(1, b / 70) * 0.95;
+  u.body.rotation.x += lean;
+  u.head.rotation.x -= lean * 0.6;
+  const k = 0.5 + Math.min(1, b / 70) * 0.75;
   sack.visible = !stage && S.stones.length > 0;
   sack.scale.setScalar(k);
-  sack.position.y = 0.98 - k * 0.06;
+  sack.position.set(0, 1.24 - HIP - k * 0.1, -0.12 - k * 0.24);
   stones.forEach((m, i) => (m.visible = i < S.stones.length));
   haloM.opacity = clamp((soul() - 30) / 55, 0, 0.95);
   halo.visible = !stage && haloM.opacity > 0.02;

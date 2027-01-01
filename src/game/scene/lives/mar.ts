@@ -3,7 +3,7 @@ import type { Scene } from '../director';
 import { cloak, halo, helmet, sword } from '../looks';
 
 const ARMOR = { c: 0xc3cdda, c2: 0xa8734c, hair: 0x6e4a32 };
-const half = (b: Parameters<ReturnType<typeof cloak>>[0]) => cloak(0xe8605c, 0.5)(b);
+const half = cloak(0xe8605c, 0.86);
 export const mar: Scene = {
   id: 'mar',
   title: 'Половина плаща',
@@ -115,7 +115,7 @@ export const mar: Scene = {
     }
     await s.use('Отдай половину плаща', poor, 'Разрезать плащ мечом');
     s.wear({ look: ARMOR, head: helmet(), back: half, hand: sword });
-    poor.model.add(s.mesh((b) => cloak(0xe8605c, 0.8)(b)));
+    poor.dress({ back: cloak(0xe8605c, 0.66) });
     s.sparkle(30);
     await s.say('Нищий', 'Он молча закутался по самые глаза. Плащ был ещё тёплый от тебя.');
     for (const [i, p] of pals.entries()) void p.walk(s.x - 2.4 + i * 1.1, s.z + 2.6, 5);

@@ -2,7 +2,7 @@ import { PI } from '../../core/math';
 import type { Scene } from '../director';
 import { cloak, crown, halo, loaf, spear } from '../looks';
 
-const ROYAL = { c: 0x6f8fd8, c2: 0xffd25a, robe: 1, hair: 0xd9a45a, long: 1 };
+const ROYAL = { c: 0x6f8fd8, c2: 0xffd25a, robe: 1, hair: 0xd9a45a, long: 1, man: 1 };
 /** Суд под дубом: сначала выслушай всех, потом решай. */
 export const lou: Scene = {
   id: 'lou',
@@ -11,7 +11,7 @@ export const lou: Scene = {
   ref: 'Жан де Жуанвиль, «История Людовика Святого»',
   intro:
     'После утренней Мессы ты садишься под дубом в Венсенском лесу. Прийти может любой, и никакая стража его не остановит.',
-  costume: { look: ROYAL, head: (b) => (crown(b), halo(b)), back: cloak(0x4f6fc0) },
+  costume: { look: ROYAL, head: [crown, halo], back: cloak(0x4f6fc0) },
   t: 0.37,
   area: [-20, -22, 20, 20],
   start: [0, 12, PI],
@@ -171,7 +171,7 @@ export const lou: Scene = {
         i < 3 ? PI : 0,
         { pose: 'sit', fixed: true },
       );
-    const plates = s.hold((b) => (b.at(0, 0.8, 0.4, 0, 1), loaf(b)));
+    const plates = s.hold((b) => (b.at(0, 1.14, 0.42, 0, 0.62), loaf(b)));
     const thanks = [
       'Сам король? Я думал, это шутка.',
       'Горячий! Давно горячего не ел.',

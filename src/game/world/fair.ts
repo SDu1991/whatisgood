@@ -4,8 +4,7 @@ import { lerp, mul, PI, sg, ss } from '../core/math';
 import { mat, matL } from '../core/paint';
 import { coarse, sc } from '../core/render';
 import { GB, V3 } from '../core/shapes';
-import { matB } from '../core/solid';
-import { winM } from './buildings';
+import { matB, winM } from '../core/solid';
 import { circ, FAIR, hAt, obb, WIDE_ROAD } from './layout';
 
 const [FX, FZ] = FAIR;
@@ -30,7 +29,7 @@ const at = (g: T.Object3D, x: number, z: number, y = 0, ry = 0) => {
 };
 /** Твёрдое и светящееся вместе. */
 function pair(f: (b: GB, l: GB) => void, m: T.Material = mat) {
-  const b = new GB(),
+  const b = new GB(true),
     l = new GB(),
     g = new T.Group();
   f(b, l);
@@ -342,7 +341,7 @@ const track = new T.CatmullRomCurve3(coasterPts, true, 'centripetal');
 const TRACK = track.getLength();
 const cars: T.Group[] = [];
 {
-  const b = new GB(),
+  const b = new GB(true),
     M = Math.round(TRACK / 0.95),
     p = V3(0, 0, 0),
     t = V3(0, 0, 0),
@@ -519,7 +518,7 @@ const slideAt = (u: number): [number, number, number, number] => {
   return [SLIDE.x + Math.sin(a) * r, lerp(SLIDE.h, 0.35, u), SLIDE.z + Math.cos(a) * r, a + PI / 2];
 };
 {
-  const b = new GB(),
+  const b = new GB(true),
     l = new GB();
   for (let k = 0; k < 12; k++)
     b.lathe(
@@ -591,7 +590,7 @@ const slideAt = (u: number): [number, number, number, number] => {
 }
 /* ---------- столики под зонтами и скамейки ---------- */
 {
-  const b = new GB();
+  const b = new GB(true);
   for (const [x, z, c] of [
     [-6, 19, RED],
     [-10.5, 15.5, TEAL],
@@ -641,7 +640,7 @@ const slideAt = (u: number): [number, number, number, number] => {
 /* ---------- шатёр вечного праздника ---------- */
 export const TENT = { x: 0, z: -44 };
 {
-  const b = new GB(),
+  const b = new GB(true),
     l = new GB(),
     R = 11;
   for (let k = 0; k < 28; k++) {
@@ -885,7 +884,7 @@ const balloon = pair((b) => {
 });
 at(balloon, 42, -46, 9);
 {
-  const b = new GB(),
+  const b = new GB(true),
     l = new GB(),
     N = 14,
     R = 37,
@@ -965,7 +964,7 @@ at(bunch, BALLOONS[0] + 0.45, BALLOONS[1]);
 
 /* ---------- широкая дорога и врата ---------- */
 {
-  const b = new GB(),
+  const b = new GB(true),
     l = new GB();
   // фонари, бордюр и клумбы идут точно вдоль дороги
   let run = 0;
@@ -1040,7 +1039,7 @@ at(bunch, BALLOONS[0] + 0.45, BALLOONS[1]);
           0.01,
           0.02,
         );
-        b.ball(0.5, X + dx * 1.2, y + 0.1, Z + dz * 1.2, 0x4f7f3a, V3(1.3, 0.7, 1.3), 2, 0.1);
+        b.ball(0.5, X + dx * 1.2, y + 0.1, Z + dz * 1.2, 0x8fbf6a, V3(1.3, 0.7, 1.3));
         for (let k = 0; k < 7; k++)
           b.flower(
             X + dx * 1.2 + Math.cos(k * 2.4) * 0.45,
@@ -1135,7 +1134,7 @@ function burst(dark: number) {
   }
 }
 
-/** Где место на аттракционе в этот миг: x, y, z и куда лицом. */
+/** Где лошадка, кабина или вагончик в этот миг: x, y, z и куда лицом. */
 const v1 = V3(0, 0, 0),
   v2 = V3(0, 0, 0);
 const CAR = 7.2;
@@ -1144,7 +1143,7 @@ const carU = (t: number, k: number) => {
   const u = (((t * CAR) / TRACK) % 1) + 1 - (k * 1.75) / TRACK;
   return u % 1;
 };
-export const seats = {
+const seats = {
   carousel(t: number, k = 0) {
     const a = t * 0.55 + (k / CAROUSEL.n) * 2 * PI;
     return [
@@ -1163,15 +1162,6 @@ export const seats = {
       r = 3.7 + Math.sin(0.72) * 5.4;
     return [FX + SWING.x + Math.cos(a) * r, GY + 9.3 - Math.cos(0.72) * 5.4, FZ + SWING.z + Math.sin(a) * r, -a];
   },
-  ship(t: number) {
-    const a = Math.sin(t * 1.25) * 0.95,
-      r = SHIP.l - 0.35;
-    return [FX + SHIP.x, GY + SHIP.h - Math.cos(a) * r, FZ + SHIP.z - Math.sin(a) * r - 1, 0, -a];
-  },
-  slide(t: number) {
-    const [x, y, z, yaw] = slideAt(Math.min(1, Math.max(0, t)));
-    return [FX + x, GY + y + 0.3, FZ + z, yaw, 0];
-  },
   coaster(t: number, k = 0) {
     const u = carU(t, k);
     track.getPointAt(u, v1);
@@ -1180,7 +1170,6 @@ export const seats = {
   },
 };
 const rock = (t: number) => Math.sin(t * 1.25) * 0.95;
-export type Seat = keyof typeof seats;
 /** Крутить всё, что крутится. near: насколько герой близко, dark: ночь. */
 export function fairAnim(t: number, dt: number, near: boolean, dark: number) {
   all.visible = near;

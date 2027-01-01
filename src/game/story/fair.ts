@@ -1,415 +1,67 @@
-/** Город Довольства: аттракционы, игры, сладости и шатёр, из которого не хочется уходить. */
-import { SFX, tone } from '../audio';
-import { ss } from '../core/math';
-import { VERSE } from '../data';
-import { callDonkey, view } from '../hero';
-import { g, P, RT, S, soul } from '../state';
-import { hud, toast, type Option } from '../store';
-import { gain, good, pay, sin } from '../soul';
-import { later, say } from '../talk';
-import { person, walkAnim, type Look, type Model, type Rig } from '../world/creatures';
-import {
-  BALLOONS,
-  BOOTHS,
-  CAROUSEL,
-  fairAnim,
-  GY,
-  seats,
-  SHIP,
-  SLIDE,
-  STAGE,
-  SWING,
-  TENT,
-  WHEEL,
-  type Seat,
-} from '../world/fair';
-import { FAIR, push } from '../world/layout';
+/** Широкие врата и Город Довольства за ними: вопрос у входа, толпа и музыка вдали. */
+import { tone } from '../audio';
 import { sc } from '../core/render';
+import { ss } from '../core/math';
+import { view } from '../hero';
+import { P, RT, S, soul } from '../state';
+import { ui } from '../store';
+import { good } from '../soul';
+import { say } from '../talk';
+import { person, raise, walkAnim, wave, type Look, type Model, type Rig } from '../world/creatures';
+import { BALLOONS, BOOTHS, fairAnim, GY, STAGE, SWING, TENT, WHEEL } from '../world/fair';
+import { FAIR, gy, push } from '../world/layout';
 import { skyU } from '../world/sky';
 import { ending } from './endings';
 import { it } from './spots';
 
 const [FX, FZ] = FAIR;
-const fun = () => S.d.fun ?? 0;
-/** Сколько длится круг, где выйти, откуда смотрит камера. */
-const RIDES: Record<
-  Seat,
-  { name: string; at: [number, number]; r: number; pr: number; len: number; zoom: number; seat: number; words: string }
-> = {
-  carousel: {
-    name: 'Карусель',
-    at: [CAROUSEL.x, CAROUSEL.z + 7.4],
-    r: 4,
-    pr: 2,
-    len: 34,
-    zoom: 9,
-    seat: 2,
-    words: 'Лошадки в гирляндах едут по кругу. Они очень стараются и никуда не приезжают.',
-  },
-  wheel: {
-    name: 'Колесо обозрения',
-    at: [WHEEL.x, WHEEL.z + 6.4],
-    r: 3.6,
-    pr: 3,
-    len: 38,
-    zoom: 8,
-    seat: 0,
-    words: 'Сверху видно всю долину. Говорят, если присмотреться, на горе видно и другие врата, узкие.',
-  },
-  swing: {
-    name: 'Цепочная карусель',
-    at: [SWING.x, SWING.z + 5.4],
-    r: 3.6,
-    pr: 2,
-    len: 26,
-    zoom: 11,
-    seat: 3,
-    words: 'Ноги болтаются, ветер в лицо, внизу мелькают огни.',
-  },
-  coaster: {
-    name: 'Горки',
-    at: [26.6, 20],
-    r: 3.4,
-    pr: 4,
-    len: 42,
-    zoom: 8,
-    seat: 1,
-    words: 'Вагончики грохочут, кто-то визжит, и непонятно, от страха или от счастья.',
-  },
-  ship: {
-    name: 'Корабль-качели',
-    at: [SHIP.x - 3.4, SHIP.z + 1],
-    r: 3,
-    pr: 2,
-    len: 26,
-    zoom: 11,
-    seat: 0,
-    words: 'Ладья с золотым носом летит вверх, замирает и падает вниз. Плывёт весь день и всё у того же причала.',
-  },
-  slide: {
-    name: 'Горка-маяк',
-    at: [SLIDE.x + 4.6, SLIDE.z + 2.4],
-    r: 2.8,
-    pr: 1,
-    len: 9,
-    zoom: 9,
-    seat: 0,
-    words: 'Наверх по лесенке долго, вниз по жёлобу быстро. Дети спорят, кто съехал уже сто раз.',
-  },
-};
-/** Сесть. Номер места подбираем так, чтобы кабина была внизу. */
-function board(id: Seat) {
-  const r = RIDES[id];
-  if (P.ride) callDonkey();
-  let seat = r.seat;
-  if (id === 'wheel') {
-    let low = 1e9;
-    for (let k = 0; k < WHEEL.n; k++) {
-      const y = seats.wheel(RT.time, k)[1];
-      if (y < low) {
-        low = y;
-        seat = k;
-      }
-    }
-  }
-  RT.trip = { id, seat, t: r.len, zoom: view.zoom, end: { x: FX + r.at[0], z: FZ + r.at[1], yaw: 0 } };
-  view.zoom = r.zoom;
-  P.carry = null;
-  S.d.fun = fun() + 1;
-  // время здесь летит незаметно
-  S.t = Math.min(0.94, S.t + 0.03);
-  SFX.free();
-  hud();
-}
-export function getOff() {
-  const trip = RT.trip;
-  if (!trip) return;
-  RT.trip = null;
-  view.zoom = trip.zoom;
-  Object.assign(P, { x: trip.end.x, z: trip.end.z, vy: 0 });
-  P.y = GY;
-  hud();
-  if (fun() === 3) later(() => toast('Кажется, прошло пять минут. А солнце уже передвинулось'), 900);
-}
-/** Герой сидит: место считается вместе с аттракционом. */
-export function tripTick(dt: number) {
-  const trip = RT.trip;
-  if (!trip) return;
-  const [x, y, z, yaw] = seats[trip.id](trip.id === 'slide' ? 1 - trip.t / RIDES.slide.len : RT.time, trip.seat);
-  Object.assign(P, { x, y, z, vy: 0, mv: 0 });
-  if (trip.id !== 'wheel') {
-    P.yaw = yaw;
-    if (view.hold <= 0) {
-      let d = (yaw - view.yaw) % 6.28318;
-      if (d > 3.14159) d -= 6.28318;
-      if (d < -3.14159) d += 6.28318;
-      view.yaw += d * Math.min(1, dt * 1.6);
-    }
-  } else P.yaw = view.yaw;
-  trip.t -= dt;
-  if (trip.t < 0 && (trip.id !== 'wheel' || y < GY + 2.2)) getOff();
-}
-for (const id in RIDES) {
-  const r = RIDES[id as Seat];
-  it(
-    FX + r.at[0],
-    FZ + r.at[1],
-    r.r,
-    () => r.name,
-    () => {
-      const n = fun();
-      const late = n >= 5;
-      const go = () => {
-        if (!pay(r.pr)) return;
-        if (late && !S.d.funsin) {
-          S.d.funsin = 1;
-          sin('sloth', 'Весь день на аттракционах, пока дела ждали', 5);
-        }
-        board(id as Seat);
-      };
-      say(
-        r.name,
-        late
-          ? 'Билетёр зевает: «Снова ты? День всё равно пропал, катайся до темноты. Дела никуда не денутся. Их кто-нибудь другой сделает».'
-          : r.words,
-        [
-          [late ? 'Махнуть рукой на дела и кататься' : 'Прокатиться', go, r.pr + ' ' + (r.pr < 5 ? 'монеты' : 'монет')],
-          [late ? 'Хватит на сегодня' : 'Не сейчас'],
-        ],
-      );
-    },
-  );
-}
-const place = (b: number[], out = 2.5): [number, number] => [
-  FX + b[0] + Math.sin(b[2]) * out,
-  FZ + b[1] + Math.cos(b[2]) * out,
-];
-it(
-  ...place(BOOTHS.sweet),
-  2.8,
-  () => 'Сладости',
-  () => {
-    const n = S.d.sweet ?? 0;
-    say(
-      'Лавка сладостей',
-      n < 2
-        ? 'Сахарная вата, яблоки в карамели, пряники с глазурью. Пахнет так, что ноги сами подошли.'
-        : 'Живот уже просит пощады. Продавец подмигивает: «Третья порция вкуснее второй! Четвёртая ещё вкуснее!»',
-      [
-        [
-          n < 2 ? 'Съесть сахарную вату' : 'Съесть ещё, хотя уже не лезет',
-          () => {
-            if (!pay(2)) return;
-            S.d.sweet = n + 1;
-            P.fed = 60;
-            SFX.pick();
-            if (n === 2) sin('glut', 'Сладкое через силу, лишь бы ещё', 5);
-            else toast('Сладко! Минуту бежишь быстрее');
-            hud();
-          },
-          '2 монеты',
-        ],
-        ['Пройти мимо'],
-      ],
-    );
-  },
-);
-it(
-  ...place(BOOTHS.rings),
-  2.8,
-  () => 'Набрось кольцо',
-  () =>
-    say(
-      'Набрось кольцо',
-      'Пять бутылок, три кольца. Хозяин прищурился: «Попадёшь дважды, приз твой. Тут всё честно. Почти».',
-      [
-        [
-          'Бросить',
-          () => {
-            if (!pay(3)) return;
-            const hits = [0, 1, 2].filter(() => Math.random() < 0.52).length;
-            SFX.chop();
-            if (hits > 1) {
-              gain(hits === 3 ? 12 : 6);
-              toast('Попал' + g('', 'а') + ' ' + hits + ' раза из трёх!', 'good');
-            } else
-              toast(hits ? 'Одно кольцо на горлышке, два в траве' : 'Все три в траве. Бутылки будто сами отодвинулись');
-          },
-          '3 монеты',
-        ],
-        ['Не сегодня'],
-      ],
-    ),
-);
-const luck = (): void => {
-  const n = S.d.luck ?? 0;
+/** Врата стоят поперёк дороги. За эту черту без ответа не пройти. */
+const GATE = { x: 190, z: -146, half: 9 };
+const RIM = 78;
+/** Вопрос уже задан: снова спросим, когда герой отойдёт от врат. */
+let asked = false;
+function askGate() {
+  asked = true;
+  P.mv = 0;
   say(
-    'Колесо удачи',
-    n < 3
-      ? 'Колесо трещит, стрелка дрожит. «Поставь пять, забери пятнадцать! Кому-то же сегодня повезёт».'
-      : 'Пальцы сами тянутся к кошельку. «Отыграешься! Ещё один раз. Последний». Рядом на скамейке человек смотрит в пустые ладони.',
+    'Широкие врата',
+    'Музыка, огни, запах карамели. Привратник улыбается: «С мешком? Конечно, с мешком! У нас все с мешками. Ничего менять не надо. Никогда».\n\nВойти?',
     [
+      ['Войти', () => ending('wide')],
       [
-        n < 3 ? 'Поставить пять монет' : 'Поставить ещё, чтобы отыграться',
+        'Повернуть назад',
         () => {
-          if (!pay(5)) return;
-          S.d.luck = n + 1;
-          const win = Math.random() < 0.27;
-          for (let i = 0; i < 9; i++) tone(700 + (i % 2) * 90, 0.04, 0.05, 'square', i * 0.09 + i * i * 0.008);
-          if (win) gain(15);
-          toast(win ? 'Стрелка замерла на золотом!' : 'Чуть-чуть не дошла. Всегда чуть-чуть', win ? 'good' : undefined);
-          if (n === 3) sin('greed', 'Ставка за ставкой, чтобы отыграться', 6);
-          else later(luck, 700);
+          P.yaw = view.yaw = 0;
+          if (S.stones.length && S.d.turn === undefined) {
+            S.d.turn = 1;
+            good('turn', 'Шаг назад от широких врат', 4);
+          }
         },
-        '5 монет',
       ],
-      ['Отойти от колеса'],
     ],
   );
-};
-it(...place(BOOTHS.luck), 2.8, () => 'Колесо удачи', luck);
-it(
-  ...place(BOOTHS.toys),
-  2.6,
-  () => 'Игрушки',
-  () =>
-    say('Лавка игрушек', 'Волчки, вертушки, деревянные солдатики. У каждого нарисована одна и та же улыбка.', [
-      !S.d.toy && [
-        'Купить вертушку и подарить ребёнку в толпе',
-        () => {
-          if (!pay(3)) return;
-          S.d.toy = 1;
-          good('toy', 'Вертушка для незнакомого ребёнка', 2);
-        },
-        '3 монеты',
-      ],
-      ['Пойти дальше'],
-    ]),
-);
-it(
-  FX + BALLOONS[0],
-  FZ + BALLOONS[1],
-  2.6,
-  () => 'Продавец шаров',
-  () =>
-    say(
-      'Продавец шаров',
-      '«Один шарик, одна монета. Отпустишь, улетит выше всех! Вернётся ли? Нет, у нас тут ничего не возвращается».',
-      [
-        [
-          'Купить и отпустить в небо',
-          () => {
-            if (!pay(1)) return;
-            SFX.free();
-            toast('Красная точка стала крошечной и пропала в облаках');
-          },
-          '1 монета',
-        ],
-        [
-          'Спросить, как выйти',
-          () => say('Продавец шаров', '«Выйти? Туда же, где вошёл. Странно, об этом почти никто не спрашивает».'),
-        ],
-        ['Идти дальше'],
-      ],
-    ),
-);
-// заблудившаяся девочка и уставший скрипач
-const GIRL: [number, number] = [FX - 9, FZ + 37];
-it(
-  ...GIRL,
-  2.6,
-  () => (S.d.girl ? null : 'Девочка плачет'),
-  () =>
-    say(
-      'Девочка',
-      'Лет шести, кулачки мокрые. «Я каталась и каталась. А теперь не помню, где мама. Она сказала ждать у ворот, а тут везде одинаковые огни…»',
-      [
-        [
-          'Взять за руку и отвести к воротам',
-          () => {
-            S.d.girl = 1;
-            S.t = Math.min(0.95, S.t + 0.01);
-            good('lostgirl', g('Отвёл', 'Отвела') + ' потерявшуюся девочку к маме', 5);
-            say('У ворот', 'Мама обняла её так, что шарик лопнул. Никто из них этого даже не заметил.');
-          },
-        ],
-        ['Дать монету на карусель', () => pay(1) && toast('Девочка посмотрела на монету и заплакала громче')],
-        ['Сказать, что некогда'],
-      ],
-    ),
-);
-it(
-  FX + STAGE.x + Math.sin(2.2) * 4.6,
-  FZ + STAGE.z + Math.cos(2.2) * 4.6,
-  3,
-  () => 'Музыканты',
-  () =>
-    say(
-      'Скрипач',
-      'Улыбка нарисована, глаза закрываются. Он шепчет, не опуская смычка: «Нам нельзя останавливаться. Если музыка смолкнет, все услышат, как тихо внутри».',
-      [
-        [
-          S.d.play ? 'Ещё послушать' : 'Постоять рядом и спросить, как его зовут',
-          () => {
-            if (S.d.play) return toast('Вальс пошёл на новый круг');
-            S.d.play = 1;
-            good('fiddler', 'Разговор с усталым скрипачом', 3);
-            say(
-              'Скрипач',
-              '«Йозеф. …Меня давно никто не спрашивал. Знаешь, я ведь раньше играл в церкви на горе. Там после последней ноты можно было помолчать».',
-            );
-          },
-        ],
-        ['Танцевать дальше', () => toast('Раз-два-три, раз-два-три')],
-      ],
-    ),
-);
-// шатёр: здесь решается, остаться ли насовсем
-it(
-  FX + TENT.x,
-  FZ + TENT.z + 12.6,
-  4.4,
-  () => 'Шатёр вечного праздника',
-  () =>
-    say(
-      'Шатёр вечного праздника',
-      'Распорядитель в золотом камзоле приподнимает занавес. Внутри столы без конца, музыка без пауз, и ни одного окна.\n\n«Оставайся! Завтра не наступит, никто ни о чём не спросит, мешок можно не снимать, у нас все с мешками. Только обратно здесь обычно не ходят».\n\n«' +
-        VERSE.gate +
-        '»\n' +
-        VERSE.gateR,
-      [
-        ['Остаться навсегда', () => ending('wide')],
-        [
-          'Опустить занавес и уйти',
-          () => {
-            if (S.stones.length && S.d.turn === undefined) {
-              S.d.turn = 1;
-              good('turn', g('Ушёл', 'Ушла') + ' из шатра вечного праздника', 4);
-            }
-          },
-        ],
-      ],
-    ),
-);
-it(
-  183.6,
-  -140.6,
-  3.4,
-  () => 'Привратник широких врат',
-  () =>
-    say(
-      'Широкие врата',
-      'Музыка, огни, запах карамели. Привратник улыбается: «С мешком? Конечно, с мешком! У нас все с мешками. Ничего менять не надо. Никогда. Проходи, врата всегда открыты».',
-      [
-        ['Войти на праздник', () => toast('Горки, карусели и колесо обозрения впереди, у площади')],
-        [
-          'Повернуть назад',
-          () =>
-            S.stones.length && S.d.turn === undefined && ((S.d.turn = 1), good('turn', 'Шаг назад от широких врат', 4)),
-        ],
-      ] as Option[],
-    ),
-);
+}
+it(183.6, -140.6, 3.4, () => 'Широкие врата', askGate);
+/** Город Довольства виден с дороги, но внутрь ведёт только ответ у врат. */
+function gateTick() {
+  const d = Math.hypot(P.x - FX, P.z - FZ);
+  const z = GATE.z + 3.4;
+  const atGate = Math.abs(P.x - GATE.x) < GATE.half + 4 && P.z < z && P.z > GATE.z - 30;
+  if (!atGate && d > RIM) {
+    if (P.z > GATE.z + 6.5 || Math.hypot(P.x - GATE.x, P.z - GATE.z) > 15) asked = false;
+    return;
+  }
+  if (atGate || d < RIM - 12) {
+    // сохранение могло остаться внутри города
+    if (!atGate) P.x = GATE.x;
+    P.z = z;
+  } else {
+    P.x = FX + ((P.x - FX) / d) * RIM;
+    P.z = FZ + ((P.z - FZ) / d) * RIM;
+  }
+  P.y = Math.max(gy(P.x, P.z), P.y);
+  if (!asked && !ui().dialog && !P.lock) askGate();
+}
 
 /* ---------- толпа ---------- */
 interface Guest {
@@ -480,12 +132,6 @@ guest(
   { kind: 'stand', x: 182.4 - FX, z: -141.6 - FZ, ry: 0.5 },
   { c: 0x7a2f3c, c2: 0xe8b23c, hat: 0xe8b23c, beard: 0xb5703a },
 );
-guest(
-  67,
-  { kind: 'stand', x: GIRL[0] - FX, z: GIRL[1] - FZ, ry: 0.6 },
-  { c: 0xe86a96, hair: 0xd9b070, long: 1, s: 0.62, hat: undefined },
-);
-const girl = crowd[crowd.length - 1];
 for (let i = 0; i < 3; i++) {
   // музыканты на помосте
   const u = (i - 1) * 2.1,
@@ -511,12 +157,13 @@ let beat = 0;
 let beatIn = 0;
 const p = { x: 0, z: 0 };
 export function fairTick(dt: number) {
+  if (RT.playing) gateTick();
   const d = Math.hypot(P.x - FX, P.z - FZ);
   const near = d < 290;
   const dark = skyU.n.value;
   fairAnim(RT.time, dt, near, dark);
   for (const n of crowd) {
-    const close = d < 130 && (n !== girl || !S.d.girl);
+    const close = d < 130;
     n.m.visible = close;
     if (!close) continue;
     let x = n.x,
@@ -548,19 +195,17 @@ export function fairTick(dt: number) {
     n.m.position.set(p.x, GY + y, p.z);
     n.m.rotation.y = ry;
     walkAnim(n.m, n.ph, k);
-    const { aL, aR, body, head } = n.m.parts;
-    if (n.kind === 'dance') aL.rotation.x = aR.rotation.x = -1.35;
-    else if (band.includes(n)) {
-      aL.rotation.x = -1.5;
-      aR.rotation.x = -1.2 + Math.sin(RT.time * 7 + n.ph) * 0.35;
+    const { body } = n.m.parts;
+    if (n.kind === 'dance') {
+      raise(n.m, 'L', -1.15, -0.45);
+      raise(n.m, 'R', -1.15, -0.45);
+    } else if (band.includes(n)) {
+      raise(n.m, 'L', -0.75, -1.35);
+      raise(n.m, 'R', -0.45, -1.25 + Math.sin(RT.time * 7 + n.ph) * 0.35);
       body.rotation.z = Math.sin(RT.time * 3.9) * 0.05;
-    } else if (n === girl) {
-      aL.rotation.x = aR.rotation.x = -2.3;
-      head.rotation.x = 0.35;
-      body.position.y += Math.sin(RT.time * 9) * 0.004;
     } else if (n.kind === 'stand') {
       body.rotation.z = Math.sin(RT.time * 1.2 + n.ph) * 0.02;
-      if (toHero < 9) aR.rotation.x = -2.6 + Math.sin(RT.time * 6 + n.ph) * 0.3;
+      if (toHero < 9) wave(n.m, RT.time * 6 + n.ph);
     }
   }
   // вальс слышен ещё с дороги

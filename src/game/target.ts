@@ -3,7 +3,6 @@ import { P, q, RT, S } from './state';
 import { hud, toast } from './store';
 import { gain, setq, sin } from './soul';
 import { goat, GOAT, lost } from './story/animals';
-import { getOff } from './story/fair';
 import { petDog } from './story/dog';
 import { ravenTalk } from './story/encounters';
 import { followers } from './story/followers';
@@ -51,7 +50,6 @@ export function findTarget(): Target | null {
     bestD = d;
     best = { label, act };
   };
-  if (RT.trip) return { label: 'Сойти', act: getOff };
   const to = (x: number, z: number) => Math.hypot(P.x - x, P.z - z);
 
   for (const n of villagers) {

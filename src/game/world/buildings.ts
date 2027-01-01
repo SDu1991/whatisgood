@@ -1,24 +1,24 @@
 /** Собирает постройки в сцену. */
 import * as T from 'three';
 import './villages';
-import './church';
+import { niche } from './church';
 import './shrines';
 import { PI } from '../core/math';
 import { matL } from '../core/paint';
 import { sc } from '../core/render';
-import { matB } from '../core/solid';
-import { GB } from '../core/shapes';
+import { hallM, matB, winM } from '../core/solid';
+import { GB, KIND, M4 } from '../core/shapes';
+import { sheet, wood } from './yard';
 import { B, GL, HALL, W } from './kit';
 import { FY, hAt } from './layout';
 
-export const winM = new T.MeshBasicMaterial({ vertexColors: true });
 sc.add(B.chunks(40, matB), W.mesh(false, winM), GL.mesh(false, matL));
 /** Костёл по частям. */
 const hall = Object.fromEntries(
   Object.entries(HALL).map(([k, { b, g }]) => {
     const q = new T.Group();
     q.add(b.chunks(60, matB));
-    if (g.q.length) q.add(g.mesh(false, matL));
+    if (g.q.length) q.add(g.mesh(false, hallM));
     sc.add(q);
     return [k, q];
   }),
@@ -57,6 +57,7 @@ export function hallView(inside: boolean, c: T.Vector3, day: number) {
   hall.e.visible = !inside || c.x < 7.7;
   hall.n.visible = !inside || c.z > -87.5;
   hall.s.visible = !inside || c.z < -59.4;
+  niche.visible = hall.s.visible;
   hall.top.visible = !inside || c.y < FY + 7.2;
   beams.visible = inside && day > 0.05;
   beamM.color.setScalar(day * 0.3);
@@ -64,19 +65,30 @@ export function hallView(inside: boolean, c: T.Vector3, day: number) {
 // крылья мельницы и колокол
 export const sails = new T.Group();
 {
-  const b = new GB();
-  b.ball(0.42, 0, 0, 0.05, 0xb98a5c);
+  const b = new GB(true);
+  b.as(KIND.wood, () => b.cyl(0.34, 0.34, 0.5, 0, 0, 0.05, 0x5f4632, 16, PI / 2));
+  b.as(KIND.iron, () => b.cyl(0.36, 0.36, 0.08, 0, 0, 0.24, 0x3d3b3a, 18, PI / 2));
   for (let k = 0; k < 4; k++) {
-    const a = (k * PI) / 2,
-      s = Math.sin(a),
-      c = Math.cos(a),
-      P = (u: number, v: number, z: number): [number, number, number] => [-s * v + c * u, c * v + s * u, z];
-    b.tube([P(0, 0, 0), P(0, 5.8, 0)], 0.13, 0.09, 0xa8784e);
-    for (let q = 0; q < 6; q++)
-      b.tube([P(0, 1.3 + q * 0.86, 0.02), P(1.25, 1.3 + q * 0.86, 0.02)], 0.045, 0.04, 0xb98a5c, { n: 6, m: 1 });
-    b.box(1.15, 4.5, 0.09, ...P(0.64, 3.45, 0.07), 0xfffaf0, 0, 0, a, 0.01, 0.04);
+    b.m = M4(0, 0, 0, 0, 0, (k * PI) / 2);
+    wood(b, 0.2, 5.9, 0.16, 0, 2.95, 0, 0x5f4632);
+    // решётка и натянутая парусина
+    for (let q = 0; q < 12; q++) wood(b, 1.5, 0.045, 0.045, 0.62, 1.15 + q * 0.41, 0.06, 0x7a5e42);
+    for (const x of [-0.1, 0.5, 0.93, 1.35]) wood(b, 0.045, 4.6, 0.045, x, 3.4, 0.03, 0x7a5e42);
+    b.as(KIND.cloth, () =>
+      b.put(
+        sheet(
+          (u, v) => [0.1 + u * 1.22, 5.55 - v * 4.2, 0.1 + Math.sin(u * PI) * 0.09 + Math.sin(v * 9 + u * 3) * 0.02],
+          8,
+          16,
+        ),
+        null,
+        0xd9cdb4,
+        -1,
+      ),
+    );
+    b.m = null;
   }
-  sails.add(b.mesh());
+  sails.add(b.mesh(true, matB));
   sails.position.set(62, hAt(62, -28) + 7.4, -25);
 }
 sc.add(sails);

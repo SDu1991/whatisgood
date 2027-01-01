@@ -5,7 +5,7 @@ import { paint } from '../core/paint';
 import { sc } from '../core/render';
 import { GB } from '../core/shapes';
 import { P, RT } from '../state';
-import { person, walkAnim, type Model, type Rig } from '../world/creatures';
+import { person, sit, talkPose, walkAnim, wave, type Model, type Rig } from '../world/creatures';
 import { gy, push } from '../world/layout';
 import { friend, grudge, visitor } from './memory';
 import { PEOPLE, type Person } from './people';
@@ -56,6 +56,7 @@ export const turn = (a: number, b: number) => {
 export const villagers = PEOPLE.map((p) => {
   const model = person(p.look);
   const badge = new T.Mesh(badgeG, badgeM);
+  badge.scale.setScalar(0.8 / (p.look.s ?? 1));
   model.add(badge);
   sc.add(model);
   return Object.assign(p, {
@@ -119,23 +120,22 @@ export function villagersTick(dt: number) {
     n.model.rotation.y = n.yaw;
     walkAnim(n.model, walking ? n.ph : 0, walking ? 1 : 0);
     if (!walking) {
-      const { body, head, aL, aR, lL, lR } = n.model.parts;
-      body.rotation.z = Math.sin(time * 1.3 + n.hx) * 0.015;
-      head.rotation.z = Math.sin(time * 0.8 + n.hz) * 0.05;
-      if (cold) head.rotation.x = d < 5 ? 0.25 : 0;
+      const { head, aR, fR } = n.model.parts;
+      if (cold) head.rotation.x = d < 5 ? 0.3 : 0;
       else if (spot?.sit) {
-        n.model.position.y -= 0.16;
-        lL.rotation.x = lR.rotation.x = -1.45;
-        aR.rotation.x = -0.9 - Math.max(0, Math.sin(time * 1.6 + n.hx)) * 0.8;
-        aL.rotation.x = -0.9;
+        sit(n.model);
+        // рука с ложкой
+        const k = Math.max(0, Math.sin(time * 1.6 + n.hx));
+        aR.rotation.x = -0.45 - k * 0.35;
+        fR.rotation.x = -1.1 - k * 1.05;
       }
       // друзья машут издалека
-      else if (d > 3 && d < 10 && friend(n.id)) aR.rotation.x = -2.7 + Math.sin(time * 7) * 0.3;
-      else if (d < 4) aR.rotation.x = -0.3 - Math.sin(time * 2.5) * 0.18;
+      else if (d > 3 && d < 10 && friend(n.id)) wave(n.model, time * 7);
+      else if (d < 4) talkPose(n.model, time * 2.5 + n.hx);
     }
     n.badge.material = cold ? hurtM : badgeM;
     n.badge.visible = cold || visitor() === n.id || !!n.mark?.();
     n.badge.rotation.y = time * 2;
-    n.badge.position.y = lerp(2.12, 2.24, Math.sin(time * 3) * 0.5 + 0.5);
+    n.badge.position.y = (n.look.hat ? 0.08 : 0) + lerp(1.97, 2.07, Math.sin(time * 3) * 0.5 + 0.5);
   }
 }

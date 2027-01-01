@@ -129,7 +129,7 @@ export const prodigal: Scene = {
     const pals = [
       s.man({ c: 0xe8697e, c2: 0xffd25a, hair: 0x4a3a32 }, -2.2, -23, 1.2),
       s.man({ c: 0x6fb8b0, c2: 0x5a6a9a, hair: 0xd9a45a, cap: 0x5a6a9a }, 2.2, -24.5, -1.2),
-      s.man({ c: 0xa983d0, c2: 0xffcf5c, hair: 0x7a4a2a, robe: 1, long: 1 }, 0, -27, 0),
+      s.man({ c: 0xa983d0, c2: 0xffcf5c, hair: 0x7a4a2a, robe: 1, long: 1, man: 1 }, 0, -27, 0),
     ];
     const farmer = s.man(
       { c: 0xa9a27c, c2: 0x6b5a48, hat: 0xe3c078, beard: 0x6e5040, hair: 0x6e5040 },
@@ -176,7 +176,7 @@ export const prodigal: Scene = {
       'Долю получают, когда отца уже нет. Ты это знаешь.\n\nОн помолчал и не стал удерживать. Вынес кошель и отдал в руки.',
       'Взять',
     );
-    const gold = s.hold((b) => (b.at(-0.3, 0.62, 0.22), purse(b)));
+    const gold = s.hold((b) => (b.at(-0.2, 0.84, 0.08, 0, 0.5), purse(b)), false);
     void father.walk(1, 17);
     await s.go('Иди по дороге в далёкую страну', 0, -19, 3.4);
     await s.say(

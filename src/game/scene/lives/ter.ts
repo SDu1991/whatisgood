@@ -1,5 +1,6 @@
 import { PI } from '../../core/math';
-import { V3 } from '../../core/shapes';
+import { KIND, V3 } from '../../core/shapes';
+import { wood } from '../../world/yard';
 import type { Scene } from '../director';
 import { halo } from '../looks';
 
@@ -106,8 +107,8 @@ export const ter: Scene = {
       ),
     );
     const broom = s.hold((b) => {
-      b.cyl(0.025, 0.025, 1.25, 0.34, 0.72, 0.16, 0xc99a68);
-      b.cyl(0.05, 0.17, 0.32, 0.34, 0.16, 0.16, 0xe8c878);
+      wood(b, 0.03, 1.45, 0.03, 0.06, 0.95, 0.5, 0x8a6c4c, -0.16);
+      b.as(KIND.thatch, () => b.cyl(0.04, 0.16, 0.4, 0.06, 0.16, 0.63, 0xb39a5c, 14, -0.16));
     });
     await s.all(
       'Подмети двор',

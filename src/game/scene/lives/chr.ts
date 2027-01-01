@@ -1,4 +1,5 @@
 import { clamp, PI } from '../../core/math';
+import { KIND } from '../../core/shapes';
 import type { Scene } from '../director';
 import { halo, staff } from '../looks';
 
@@ -93,10 +94,14 @@ export const chr: Scene = {
     const old = s.man({ c: 0x9fb4c8, c2: 0x6b6a70, beard: 0xefeae0, hair: 0xefeae0, hat: 0xb99b70 }, -1.6, 13, 0);
     await s.use('Перенеси старика через реку', old, 'Посадить на плечи');
     old.hide();
-    const load = s.hold((b) => {
-      b.ball(0.24, 0, 1.52, -0.14, 0x9fb4c8, 1, 4);
-      b.ball(0.2, 0, 1.88, -0.1, 0xfbdcc2, 1, 4);
-      b.ball(0.21, 0, 1.96, -0.14, 0xefeae0, 1, 4);
+    const load = s.shoulders({
+      c: 0x9fb4c8,
+      c2: 0x6b6a70,
+      beard: 0xefeae0,
+      hair: 0xefeae0,
+      hat: 0xb99b70,
+      man: 1,
+      s: 0.86,
     });
     pull = 0.7;
     await s.go('Перейди реку', 0, -13, 2.6);
@@ -115,12 +120,7 @@ export const chr: Scene = {
     await s.use('Кто-то зовёт у воды', child, 'Подойти к ребёнку');
     await s.say('Ребёнок', 'Христофор, перенеси меня, пожалуйста.', 'Садись. Ты лёгкий');
     child.hide();
-    const kid = s.hold((b) => {
-      b.ball(0.2, 0, 1.5, -0.12, 0xfffaf0, 1, 4);
-      b.ball(0.19, 0, 1.82, -0.08, 0xfbdcc2, 1, 4);
-      b.ball(0.2, 0, 1.89, -0.12, 0xd9a45a, 1, 4);
-      b.torus(0.25, 0.022, 0, 2.14, -0.1, 0xffe9a8, PI / 2);
-    });
+    const kid = s.shoulders({ c: 0xfffaf0, c2: 0xffe2a0, hair: 0xd9a45a, s: 0.6 });
     s.task('Перенеси ребёнка', 0, -13);
     const steps: [number, string, number, number][] = [
       [5, 'Вода поднимается. Ребёнок стал тяжелее', 0.75, 1.1],
@@ -153,19 +153,37 @@ export const chr: Scene = {
       s.place(-3, -13, PI + 0.5);
       s.prop(
         (b) => {
-          b.cyl(0.04, 0.05, 1.9, 0, 0.9, 0, 0xa8784e);
-          for (let k = 0; k < 16; k++)
-            b.ball(
-              0.16,
-              Math.cos(k * 2.4) * (0.5 - k * 0.022),
-              1.2 + k * 0.07,
-              Math.sin(k * 2.4) * (0.5 - k * 0.022),
-              0x9ccc7a,
-              1,
-              3,
+          b.as(KIND.wood, () =>
+            b.tube(
+              [
+                [0, 0, 0],
+                [0.03, 0.9, 0.02],
+                [-0.02, 1.9, 0],
+              ],
+              0.045,
+              0.025,
+              0x6b5038,
+            ),
+          );
+          for (let k = 0; k < 14; k++) {
+            const a = k * 2.4;
+            const r = 0.5 - k * 0.026;
+            const y = 1 + k * 0.075;
+            b.as(KIND.wood, () =>
+              b.tube(
+                [
+                  [0, y - 0.12, 0],
+                  [Math.cos(a) * r, y + 0.1, Math.sin(a) * r],
+                ],
+                0.012,
+                0.005,
+                0x6b5038,
+                { n: 5, m: 2 },
+              ),
             );
-          for (let k = 0; k < 9; k++)
-            b.flower(Math.cos(k * 2.1) * 0.5, 1.3 + k * 0.1, Math.sin(k * 2.1) * 0.5, k % 2 ? 0xffb0c4 : 0xffffff, 2.2);
+            b.ball(0.15, Math.cos(a) * r * 0.8, y + 0.08, Math.sin(a) * r * 0.8, 0x9ccc7a);
+            b.flower(Math.cos(a) * r, y + 0.14, Math.sin(a) * r, k % 2 ? 0xffc4d4 : 0xfff6f2, 1.7);
+          }
         },
         -4.6,
         -16,

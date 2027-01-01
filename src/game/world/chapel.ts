@@ -2,11 +2,11 @@
 import * as T from 'three';
 import { PI, sg } from '../core/math';
 import { sc } from '../core/render';
-import { matB } from '../core/solid';
-import { GB, V3 } from '../core/shapes';
+import { matB, winM } from '../core/solid';
+import { GB, KIND, V3 } from '../core/shapes';
 import { S } from '../state';
-import { winM } from './buildings';
 import { FLW } from './kit';
+import { wood } from './yard';
 import { CHAPEL, hAt, obb } from './layout';
 
 const [X, Z] = CHAPEL;
@@ -19,7 +19,7 @@ const STONE = [0xd8cfc0, 0xcdc3b4, 0xe2d9ca];
 const wall = obb(X, Z, L + 0.4, W + 0.4, 0, 1.4);
 
 const layer = (f: (b: GB, lit: GB) => void) => {
-  const b = new GB().at(X, Y, Z, -PI / 2);
+  const b = new GB(true).at(X, Y, Z, -PI / 2);
   const lit = new GB().at(X, Y, Z, -PI / 2);
   f(b, lit);
   const g = new T.Group();
@@ -41,7 +41,7 @@ const bricks = (b: GB, top: (x: number, z: number) => number) => {
         // проём двери
         if (z > L / 2 - 0.1 && Math.abs(x) < 0.85 && y < 2.3) continue;
         if (y > top(x, z)) continue;
-        b.box(side ? 0.5 : 0.76, 0.4, side ? 0.76 : 0.5, x, y, z, STONE[(r * 3 + k) % 3], 0, 0, 0, 0.05, 0.11);
+        b.box(side ? 0.5 : 0.76, 0.4, side ? 0.76 : 0.5, x, y, z, STONE[(r * 3 + k) % 3], 0, 0, 0, 0.05, 0.05);
       }
   };
   row(-W / 2, L / 2, W / 2, L / 2, false);
@@ -156,8 +156,14 @@ const LAYERS: [T.Object3D, (s: number) => boolean][] = [
   ],
   [
     layer((b, lit) => {
-      b.box(1.5, 1.9, 0.18, 0, 1.15, L / 2 + 0.06, 0xa8734c, 0, 0, 0, 0.03, 0.08);
-      b.cyl(0.75, 0.75, 0.18, 0, 2.08, L / 2 + 0.06, 0xa8734c, 0, PI / 2);
+      for (let k = 0; k < 8; k++) {
+        const x = -0.66 + k * 0.188;
+        const h = 1.95 + Math.sqrt(0.5625 - x * x);
+        wood(b, 0.18, h, 0.08, x, 0.15 + h / 2, L / 2 + 0.08, 0x6b4e36);
+      }
+      b.as(KIND.iron, () => {
+        for (const y of [0.7, 1.9]) for (const s of sg) b.box(0.6, 0.06, 0.02, s * 0.4, y, L / 2 + 0.13, 0x3d3b3a);
+      });
       for (const s of sg) b.ball(0.06, s * 0.12, 1.25, L / 2 + 0.2, 0xffd25a);
       b.cross(0.62, 0, 1.5, L / 2 + 0.17, 0xffd25a);
       b.torus(0.56, 0.1, 0, H + 0.85, L / 2 + 0.16, 0xfffaf0);

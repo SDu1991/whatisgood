@@ -37,7 +37,19 @@ function fbm(u: number, v: number, p: number, s: number, oct = 4) {
 }
 
 /* ---------- поверхности: цвет вокруг серого и высота в альфе ---------- */
-export const LAYER = { grass: 0, soil: 1, litter: 2, rock: 3, plaster: 4, wood: 5, cobble: 6 };
+export const LAYER = {
+  grass: 0,
+  soil: 1,
+  litter: 2,
+  rock: 3,
+  plaster: 4,
+  wood: 5,
+  cobble: 6,
+  masonry: 7,
+  brick: 8,
+  thatch: 9,
+};
+const LAYERS = 10;
 const S = 512;
 type Px = [number, number, number, number];
 /** Раскидать камешки, листья или травинки по бесшовному холсту. */
@@ -77,7 +89,7 @@ const leafPath = (x: CanvasRenderingContext2D, l: number, w: number) => {
   x.quadraticCurveTo(-l * 0.1, w, -l / 2, 0);
 };
 export const surfaces = (() => {
-  const data = new Uint8Array(S * S * 4 * 7);
+  const data = new Uint8Array(S * S * 4 * LAYERS);
   const fill = (layer: number, f: (u: number, v: number, i: number) => Px) => {
     let k = layer * S * S * 4;
     for (let j = 0; j < S; j++)
@@ -215,7 +227,65 @@ export const surfaces = (() => {
       c = lerp(0.24, 0.44 + id * 0.2 + (f - 0.5) * 0.2, e);
     return [c * 1.02, c, c * 0.96, e * (0.7 + id * 0.3) + f * 0.1];
   });
-  const t = new T.DataArrayTexture(data, S, S, 7);
+  // бутовая кладка: вытянутые камни в рядах, швы из раствора
+  const MX = 5,
+    MY = 9;
+  fill(LAYER.masonry, (u, v) => {
+    const wob = (fbm(u, v, 6, 131, 2) - 0.5) * 0.5,
+      X = u * MX,
+      Y = v * MY + wob;
+    let d1 = 9,
+      d2 = 9,
+      id = 0;
+    for (let a = -2; a < 3; a++)
+      for (let b = -1; b < 2; b++) {
+        const cy = Math.floor(Y) + b,
+          n = ((cy % MY) + MY) % MY,
+          cx = Math.floor(X) + a,
+          m = ((cx % MX) + MX) % MX,
+          dx = cx + 0.5 + (n % 2) * 0.5 + (hash(m, n, 15) - 0.5) * 0.55 - X,
+          dy = cy + 0.5 + (hash(m, n, 16) - 0.5) * 0.3 - Y,
+          // квадратная мера делает камни угловатыми
+          d = Math.pow(Math.abs(dx * 0.95) ** 2.6 + Math.abs(dy * 1.1) ** 2.6, 1 / 2.6);
+        if (d < d1) {
+          d2 = d1;
+          d1 = d;
+          id = hash(m, n, 17);
+        } else if (d < d2) d2 = d;
+      }
+    const e = ss(0.03, 0.15, d2 - d1),
+      f = fbm(u, v, 14, 141, 5),
+      c = lerp(0.46 + (f - 0.5) * 0.16, 0.34 + id * 0.24 + (f - 0.5) * 0.34, e),
+      warm = (hash((id * 99) | 0, 3, 9) - 0.5) * 0.09 * e;
+    return [c * (1.02 + warm), c, c * (0.95 - warm), e * (0.62 + id * 0.25) + f * 0.16];
+  });
+  // кирпич: 4 на 12 в метре, перевязка через ряд
+  fill(LAYER.brick, (u, v) => {
+    const wob = (fbm(u, v, 8, 151, 2) - 0.5) * 0.05,
+      Y = v * 12 + wob,
+      r = Math.floor(Y),
+      X = u * 4 + (((r % 2) + 2) % 2) * 0.5 + wob,
+      k = Math.floor(X),
+      fx = X - k,
+      fy = Y - r,
+      id = hash(((k % 4) + 4) % 4, ((r % 12) + 12) % 12, 21),
+      e = ss(0.015, 0.05, Math.min(fx, 1 - fx)) * ss(0.05, 0.16, Math.min(fy, 1 - fy)),
+      f = fbm(u, v, 20, 161, 4),
+      c = 0.3 + id * 0.17 + (f - 0.5) * 0.24;
+    return [lerp(0.5, c * 1.5, e), lerp(0.48, c * 0.86, e), lerp(0.44, c * 0.66, e), e * (0.7 + id * 0.2) + f * 0.14];
+  });
+  // солома: пучки стеблей вдоль v, уложенные рядами
+  fill(LAYER.thatch, (u, v) => {
+    const row = v * 5,
+      r = Math.floor(row),
+      q = row - r,
+      a = tn(u * 96 + r * 13, v * 6, 96, 171),
+      b = tn(u * 40 + r * 7, v * 3, 40, 181),
+      edge = ss(0, 0.1, q),
+      c = (0.24 + a * 0.24 + b * 0.16) * lerp(0.6, 1, edge);
+    return [c * 1.06, c, c * 0.84, (a * 0.5 + b * 0.25) * edge + q * 0.2];
+  });
+  const t = new T.DataArrayTexture(data, S, S, LAYERS);
   t.format = T.RGBAFormat;
   t.wrapS = t.wrapT = T.RepeatWrapping;
   t.minFilter = T.LinearMipmapLinearFilter;

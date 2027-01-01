@@ -40,7 +40,7 @@ export const mic: Scene = {
   intro:
     'Самый светлый из ангелов решил, что он не хуже Бога. Вокруг него темнеет, и темнота умеет говорить ласково.\n\nТвоё имя на древнем языке и есть вопрос: «Кто как Бог?»',
   costume: {
-    look: { c: 0xfffaf0, c2: 0xffd25a, robe: 1, hair: 0xf0c060, long: 1 },
+    look: { c: 0xfffaf0, c2: 0xffd25a, robe: 1, hair: 0xf0c060, long: 1, man: 1 },
     head: halo,
     back: wings,
     hand: sword,

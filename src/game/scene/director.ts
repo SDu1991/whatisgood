@@ -4,6 +4,7 @@ import { SFX } from '../audio';
 import { clamp, lerp, PI } from '../core/math';
 import { cam, sc } from '../core/render';
 import { GB, V3 } from '../core/shapes';
+import { matB } from '../core/solid';
 import { sparkle } from '../effects';
 import { heroModel, input, view, wear, type Costume } from '../hero';
 import { P, RT, S, save, type Carry } from '../state';
@@ -14,7 +15,11 @@ import { turn } from '../story/villagers';
 import {
   BEAST,
   dress,
+  kneel,
   person,
+  ride,
+  sit,
+  talkPose,
   trotAnim,
   walkAnim,
   type Gear,
@@ -68,6 +73,8 @@ export class Actor {
   follow = 0;
   /** Поднять над землёй. */
   up = 0;
+  /** Сидит верхом. */
+  riding = false;
   /** Спит на кровати: x, z, поворот изголовья. */
   bed: [number, number, number] | null = null;
   speed = 3;
@@ -94,6 +101,10 @@ export class Actor {
   }
   put(x: number, z: number, yaw = this.yaw) {
     Object.assign(this, { x, z, yaw, path: null });
+  }
+  /** Дать вещь по ходу истории. */
+  dress(o: Gear) {
+    dress(this.model as Model<Rig>, o);
   }
   hide(off = true) {
     this.model.visible = !off;
@@ -130,32 +141,28 @@ export class Actor {
     if (this.paws) trotAnim(m as Model<Paws>, this.ph, going);
     if (!this.rig) return;
     walkAnim(m as Model<Rig>, this.ph, going);
-    const { aL, aR, lL, lR, head } = this.rig;
+    const { aL, aR, fL, fR } = this.rig;
+    const man = m as Model<Rig>;
     if (going) return;
-    head.rotation.z = Math.sin(RT.time * 0.8 + this.x) * 0.04;
     if (this.pose === 'sit') {
-      m.position.y -= 0.16;
-      lL.rotation.x = lR.rotation.x = -1.45;
-      aL.rotation.x = aR.rotation.x = -0.7;
-    } else if (this.pose === 'kneel') {
-      m.position.y -= 0.34;
-      lL.rotation.x = lR.rotation.x = 1.35;
-      aL.rotation.x = aR.rotation.x = -1.15;
-    } else if (this.pose === 'lie') {
+      if (this.riding) ride(man);
+      else sit(man);
+    } else if (this.pose === 'kneel') kneel(man);
+    else if (this.pose === 'lie') {
       m.rotation.order = 'YXZ';
       m.rotation.x = -PI / 2;
-      m.position.y += 0.28;
+      m.position.y += 0.13;
       if (this.bed) {
         // голова на подушке, ноги под одеялом
-        const k = 1.42 * m.scale.y - 0.72;
+        const k = 1.63 * m.scale.y - 0.72;
         const [x, z, ry] = this.bed;
-        m.position.set(SX + x + Math.sin(ry) * k, hAt(SX + x, z) + 0.74, z + Math.cos(ry) * k);
+        m.position.set(SX + x + Math.sin(ry) * k, hAt(SX + x, z) + 0.64, z + Math.cos(ry) * k);
         m.rotation.y = ry;
-        aL.rotation.set(-0.5, 0, -0.1);
-        aR.rotation.set(-0.5, 0, 0.1);
-        lL.rotation.x = lR.rotation.x = 0;
+        aL.rotation.set(-0.35, 0, 0.1);
+        aR.rotation.set(-0.35, 0, -0.1);
+        fL.rotation.x = fR.rotation.x = -1;
       }
-    } else aR.rotation.x = -0.15 - Math.sin(RT.time * 1.8 + this.x) * 0.12;
+    } else if (gap < 6) talkPose(man, RT.time * 1.8 + this.x);
   }
 }
 
@@ -326,8 +333,8 @@ export class Director {
     return this.live(undefined);
   }
   /** Посадить одного на другого. */
-  mount(rider: Actor, on: Actor, up = 0.72) {
-    Object.assign(rider, { pose: 'sit', fixed: true, up });
+  mount(rider: Actor, on: Actor, up = 0.47) {
+    Object.assign(rider, { pose: 'sit', fixed: true, up, riding: true });
     return this.tick(() => rider.put(on.x, on.z, on.yaw));
   }
   /** Занавес: слова, пока за ним всё меняется. */
@@ -394,7 +401,7 @@ export class Director {
     const cover = part((b) => {
       b.ball(0.5, 0, 0.66, 0.3, c, V3(0.98, 0.62, 1.55 * s + 0.1), 5, 0.02);
       b.box(1.06, 0.1, 0.3, 0, 0.86, -0.34, 0xfffaf0, 0.12, 0, 0, 0.01, 0.05);
-      b.ball(0.16, 0, 0.84, 1.4 * s - 0.62, c, V3(1.5, 1, 0.9), 3, 0.02);
+      b.ball(0.16, 0, 0.84, 1.63 * s - 0.72, c, V3(1.5, 1, 0.9), 3, 0.02);
     });
     cover.position.set(SX + bed[0], hAt(SX + bed[0], bed[1]), bed[1]);
     cover.rotation.y = bed[2];
@@ -410,10 +417,10 @@ export class Director {
   }
   /** Вещь, которую можно двигать и прятать. */
   prop(f: (b: GB) => void, x: number, z: number, yaw = 0) {
-    const b = new GB();
+    const b = new GB(true);
     f(b);
     const g = new T.Group();
-    g.add(b.mesh());
+    g.add(b.mesh(true, matB));
     return this.add(new Actor(g, x, z, yaw, { fixed: true }));
   }
   /** Светящаяся вещь: огонь, лампада. */
@@ -425,15 +432,24 @@ export class Director {
     return this.add(new Actor(g, x, z, 0, { fixed: true }));
   }
   mesh(f: (b: GB) => void) {
-    const b = new GB();
+    const b = new GB(true);
     f(b);
-    return b.mesh();
+    return b.mesh(true, matB);
   }
   /** Прикрепить вещь к герою. */
-  hold(f: (b: GB) => void) {
-    const b = new GB();
+  hold(f: (b: GB) => void, hands = true) {
+    const b = new GB(true);
     f(b);
-    const m = b.mesh();
+    const m = b.mesh(true, matB);
+    m.userData.hands = hands;
+    heroModel().add(m);
+    return m;
+  }
+  /** Посадить кого-нибудь герою на плечи. */
+  shoulders(look: Look) {
+    const m = person(look);
+    ride(m, false);
+    m.position.set(0, 1.64 - 0.9 * (look.s ?? 1), -0.1);
     heroModel().add(m);
     return m;
   }

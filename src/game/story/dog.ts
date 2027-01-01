@@ -11,7 +11,7 @@ import { V3 } from '../core/shapes';
 const HOME = SAINTS.find((s) => s.id === 'roc')!;
 const model = BEAST.dog();
 sc.add(model);
-const loaf = part((b) => b.ball(0.075, 0, 0, 0, 0xf0bd72, V3(1.5, 0.7, 0.8), 3), 0, -0.06, 0.25);
+const loaf = part((b) => b.ball(0.075, 0, 0, 0, 0xf0bd72, V3(1.5, 0.7, 0.8), 3), 0, 0.11, 0.35);
 model.parts.head.add(loaf);
 
 const at = { x: HOME.x + 1.5, z: HOME.z - 1.3, yaw: Math.PI, phase: 0 };
