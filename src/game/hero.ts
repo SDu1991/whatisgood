@@ -9,9 +9,9 @@ import { burden, gift, P, S, RT, soul, type Carry } from './state';
 import { toast } from './store';
 import { donkey } from './story/animals';
 import { turn, villagers } from './story/villagers';
-import { part, person, trotAnim, walkAnim, type Model, type Rig } from './world/creatures';
+import { dress, part, person, trotAnim, walkAnim, type Gear, type Look, type Model, type Rig } from './world/creatures';
 import { FLW } from './world/kit';
-import { deckAt, gy, inNave, LIM, push } from './world/layout';
+import { deckAt, gy, inNave, LIM, push, STAGE_X } from './world/layout';
 
 /** Ввод: клавиши и экранный джойстик. */
 export const input = { up: false, down: false, left: false, right: false, run: false, jump: false, joyX: 0, joyY: 0 };
@@ -28,15 +28,31 @@ interface Hero {
 let hero: Hero | null = null;
 const haloM = new T.MeshBasicMaterial({ color: 0xffe9a8, transparent: true, opacity: 0, fog: false });
 
+/** Кем герой стал внутри истории: одежда и вещи. */
+export interface Costume extends Gear {
+  look: Look;
+}
+let costume: Costume | null = null;
+export function wear(c: Costume | null) {
+  costume = c;
+  buildHero();
+}
+export const heroModel = () => hero!.model;
 export function buildHero() {
-  if (hero) sc.remove(hero.model);
-  const model = person({
-    c: S.sex === 'f' ? 0xe8697e : 0x5b8fe8,
-    c2: S.sex === 'f' ? 0x8a74a8 : 0x9a7452,
-    hair: S.sex === 'f' ? 0xb06a42 : 0x8a5a38,
-    long: S.sex === 'f' ? 1 : 0,
-    s: 0.98,
-  });
+  if (hero) {
+    sc.remove(hero.model);
+    hero.model.traverse((m) => m instanceof T.Mesh && m.geometry.dispose());
+  }
+  const model = person(
+    costume?.look ?? {
+      c: S.sex === 'f' ? 0xe8697e : 0x5b8fe8,
+      c2: S.sex === 'f' ? 0x8a74a8 : 0x9a7452,
+      hair: S.sex === 'f' ? 0xb06a42 : 0x8a5a38,
+      long: S.sex === 'f' ? 1 : 0,
+      s: 0.98,
+    },
+  );
+  if (costume) dress(model, costume);
   const cloth = 0xd9b57e;
   const sack = part(
     (b) => {
@@ -141,7 +157,7 @@ export function buildHero() {
         b.ball(0.11, ((i % 3) - 1) * 0.19, 0.85, 0.36 + Math.floor(i / 3) * 0.18, 0xf0bd72, V3(1, 0.62, 1), 3);
     }),
   };
-  model.add(sack, halo, carry.water, carry.sack, carry.pies);
+  model.add(sack, halo, ...Object.values(carry));
   sc.add(model);
   hero = { model, sack, stones, halo, carry };
 }
@@ -150,6 +166,7 @@ export const hideHero = () => {
 };
 
 export function callDonkey() {
+  if (RT.stage) return toast('Ослик подождёт снаружи истории');
   if (!S.up.donkey) return toast('Ослик продаётся на рынке');
   if (inNave(P.x, P.z)) return toast('Огурец ждёт снаружи');
   if (P.carry) return toast('Руки заняты');
@@ -170,7 +187,8 @@ export function moveHero(dt: number) {
     mz /= l;
     l = 1;
   }
-  const b = burden();
+  const stage = RT.stage;
+  const b = stage ? 0 : burden();
   let speed =
     (run ? 7.6 : 4.8) *
     (S.up.boots ? 1.15 : 1) *
@@ -180,6 +198,7 @@ export function moveHero(dt: number) {
     (1 - Math.min(0.48, b / 130));
   if (P.ride) speed = Math.max(speed, (gift('geo') ? 16.5 : 13) * (1 - Math.min(0.35, b / 200)));
   if (P.carry === 'sack') speed *= 0.62;
+  if (stage) speed = (run ? 7.6 : 4.8) * stage.slow;
 
   if (l > 0.05) {
     const fx = Math.sin(view.yaw);
@@ -201,8 +220,14 @@ export function moveHero(dt: number) {
         nz = oz;
       }
     }
-    P.x = clamp(nx, -LIM, LIM);
-    P.z = clamp(nz, -196.4, LIM);
+    if (stage) {
+      const [x0, z0, x1, z1] = stage.area;
+      P.x = STAGE_X + clamp(nx - STAGE_X, x0, x1);
+      P.z = clamp(nz, z0, z1);
+    } else {
+      P.x = clamp(nx, -LIM, LIM);
+      P.z = clamp(nz, -196.4, LIM);
+    }
     push(P, 0.38);
     for (const n of villagers) {
       if (!n.model.visible) continue;
@@ -223,7 +248,7 @@ export function moveHero(dt: number) {
     if (stride > (P.ride ? 2.6 : 1.7)) {
       stride = 0;
       SFX.step();
-      if (soul() > 35 && !inNave(P.x, P.z) && deckAt(P.x, P.z) < 0) flowerPrint();
+      if (!stage && soul() > 35 && !inNave(P.x, P.z) && deckAt(P.x, P.z) < 0) flowerPrint();
     }
     if (view.hold <= 0 && mz > -0.4) view.yaw += turn(view.yaw, P.yaw) * Math.min(1, dt * 1.1);
   }
@@ -245,7 +270,8 @@ export function poseHero(dt: number) {
   if (!hero) return;
   const { model, sack, stones, halo, carry } = hero;
   const u = model.parts;
-  const b = burden();
+  const stage = RT.stage;
+  const b = stage ? 0 : burden();
   model.visible = true;
   model.position.set(P.x, P.y + (P.ride ? 0.78 : 0), P.z);
   model.rotation.y = P.yaw;
@@ -262,17 +288,22 @@ export function poseHero(dt: number) {
     P.act -= dt;
     u.aR.rotation.x = -2.2 + Math.sin(P.act * 18) * 1.1;
   }
+  if (stage?.kneel) {
+    model.position.y -= 0.34;
+    u.lL.rotation.x = u.lR.rotation.x = 1.35;
+    u.aL.rotation.x = u.aR.rotation.x = -1.15;
+  }
   // чем тяжелее мешок, тем ниже наклон
   const lean = Math.min(0.4, b / 150);
   u.body.rotation.x = lean;
   u.head.position.z = lean * 0.75;
   const k = 0.55 + Math.min(1, b / 70) * 0.95;
-  sack.visible = S.stones.length > 0;
+  sack.visible = !stage && S.stones.length > 0;
   sack.scale.setScalar(k);
   sack.position.y = 0.98 - k * 0.06;
   stones.forEach((m, i) => (m.visible = i < S.stones.length));
   haloM.opacity = clamp((soul() - 30) / 55, 0, 0.95);
-  halo.visible = haloM.opacity > 0.02;
+  halo.visible = !stage && haloM.opacity > 0.02;
   halo.rotation.z = Math.sin(RT.time) * 0.05;
   for (const c of ['water', 'sack', 'pies', 'flowers'] as const) carry[c].visible = P.carry === c;
 }

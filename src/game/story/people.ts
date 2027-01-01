@@ -8,6 +8,7 @@ import { later, market, say } from '../talk';
 import type { Look } from '../world/creatures';
 import { confess } from './confession';
 import { dropFollower } from './followers';
+import { here, meetStranger, STRANGERS } from './strangers';
 
 export interface Person {
   id: string;
@@ -1246,3 +1247,6 @@ export function moveGav() {
   n.z = n.hz = -38;
   n.ry = 1;
 }
+
+// незнакомцы у дорог: сегодня одни, завтра другие
+for (const t of STRANGERS) npc(t.id, t.name, 0, 0, 0, t.look, () => meetStranger(t.id), { when: () => here(t.id) });

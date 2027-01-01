@@ -14,6 +14,8 @@ import { hud, setUi, toast, ui } from './store';
 import { animalsTick } from './story/animals';
 import { newDay, refresh } from './story/day';
 import { dogTick } from './story/dog';
+import { planStrangers } from './story/strangers';
+import { dropStage, stageTarget, stageTick } from './scene/director';
 import { ravenTick, robbery } from './story/encounters';
 import { followers } from './story/followers';
 import { quest } from './story/quests';
@@ -21,7 +23,7 @@ import { villagersTick } from './story/villagers';
 import { closePanel, say } from './talk';
 import { findTarget, type Target } from './target';
 import { bell, sails, upper } from './world/buildings';
-import { gy, inNave, solid, zoneOf } from './world/layout';
+import { gy, inNave, solid, STAGE_X, zoneOf } from './world/layout';
 import { grassAt } from './world/nature';
 import { clouds, sky } from './world/sky';
 
@@ -35,13 +37,16 @@ export function act() {
 
 let dist = 0;
 let dip = 0;
+let swing = 0;
 function camera(dt: number) {
   const inside = inNave(P.x, P.z);
   const want = inside ? Math.min(view.zoom, 6.5) : P.ride ? view.zoom + 1.5 : view.zoom;
   const pitch = inside ? Math.max(view.pitch, 0.5) : view.pitch;
   const ty = P.y + 1.45 + (P.ride ? 0.7 : 0);
-  const fx = Math.sin(view.yaw) * Math.cos(pitch);
-  const fz = Math.cos(view.yaw) * Math.cos(pitch);
+  // внутри истории во время разговора смотрим сбоку, чтобы видеть обоих
+  swing = lerp(swing, RT.stage && ui().dialog ? 0.7 : 0, Math.min(1, dt * 3));
+  const fx = Math.sin(view.yaw + swing) * Math.cos(pitch);
+  const fz = Math.cos(view.yaw + swing) * Math.cos(pitch);
   const fy = Math.sin(pitch);
   let d = want;
   // стена за спиной: подойти ближе
@@ -107,7 +112,8 @@ const mark = new T.Vector3();
 function questMarker() {
   const el = live.marker;
   if (!el) return;
-  const q = quest();
+  const task = RT.stage?.task;
+  const q = task ? { x: task.x && task.x + STAGE_X, z: task.z } : quest();
   let show = false;
   if (q.x !== undefined && q.z !== undefined && !P.lock) {
     const d = Math.hypot(q.x - P.x, q.z - P.z);
@@ -124,12 +130,12 @@ function questMarker() {
 }
 const dayPart = (h: number) => (h < 5 || h >= 22 ? 'ночь' : h < 11 ? 'утро' : h < 17 ? 'день' : 'вечер');
 function refreshHud() {
-  target = P.lock ? null : findTarget();
+  target = P.lock ? null : RT.stage ? stageTarget() : findTarget();
   const prompt = target?.label ?? null;
-  const zone = zoneOf(P.x, P.z) + ', ' + dayPart(S.t * 24);
+  const zone = RT.stage ? RT.stage.title : zoneOf(P.x, P.z) + ', ' + dayPart(S.t * 24);
   const now = ui();
   if (now.prompt !== prompt || now.zone !== zone) setUi({ prompt, zone });
-  drawMini();
+  if (!RT.stage) drawMini();
   questMarker();
 }
 
@@ -137,7 +143,6 @@ function refreshHud() {
 function menuFrame(dt: number) {
   const a = RT.time * 0.05 + 0.6;
   P.x = P.z = P.y = 0;
-  S.t = 0.335;
   cam.position.set(Math.sin(a) * 8 + 24, 13, Math.cos(a) * 6 + 34);
   cam.lookAt(-2, 7, -34);
   upper.visible = true;
@@ -148,7 +153,20 @@ function menuFrame(dt: number) {
   hideHero();
   grassAt(12, 8);
 }
+/** Кадр внутри притчи или жизни святого: большой мир в это время стоит. */
+function stageFrame(dt: number) {
+  view.hold -= dt;
+  moveHero(dt);
+  poseHero(dt);
+  stageTick(dt);
+  light();
+  camera(dt);
+  grassAt(P.x, P.z);
+  effectsTick(dt);
+  ambience(dt);
+}
 function playFrame(dt: number) {
+  if (RT.stage) return stageFrame(dt);
   if (!P.lock) clock(dt);
   moveHero(dt);
   poseHero(dt);
@@ -194,9 +212,11 @@ export function frame(ms: number) {
   else menuFrame(dt);
   sails.rotation.z = RT.time * (RT.rain ? 1.4 : 0.5);
   bell.rotation.x = Math.sin(RT.time * 2.4) * 0.05;
+  // облака идут над тем местом, где сейчас герой
+  const over = RT.stage ? STAGE_X : 0;
   for (const c of clouds) {
     c.position.x += dt * 1.3;
-    if (c.position.x > 320) c.position.x = -320;
+    if (Math.abs(c.position.x - over) > 330) c.position.x = over + (((c.position.x % 640) + 640) % 640) - 320;
   }
   sky.position.copy(cam.position);
   lodTick();
@@ -246,6 +266,7 @@ export function start(name: string) {
   wakeAudio();
   const fresh = !S.on;
   if (!RT.playing) {
+    dropStage();
     if (fresh) {
       S.name = name.trim() || g('Марк', 'Вера');
       S.on = 1;
@@ -255,6 +276,7 @@ export function start(name: string) {
       RT.rain = 0;
     } else {
       refresh();
+      if (!S.d.str) planStrangers();
       if (S.pos) [P.x, P.z, P.yaw] = S.pos;
     }
     P.y = gy(P.x, P.z);

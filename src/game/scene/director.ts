@@ -1,0 +1,594 @@
+/** Режиссёр: переносит героя внутрь истории и ведёт её шаг за шагом. */
+import * as T from 'three';
+import { SFX } from '../audio';
+import { clamp, lerp, PI } from '../core/math';
+import { cam, sc } from '../core/render';
+import { GB } from '../core/shapes';
+import { sparkle } from '../effects';
+import { heroModel, input, view, wear, type Costume } from '../hero';
+import { P, RT, S, save, type Carry } from '../state';
+import { hud, setUi, toast, ui } from '../store';
+import { good } from '../soul';
+import { closePanel, say, shut } from '../talk';
+import { turn } from '../story/villagers';
+import {
+  BEAST,
+  dress,
+  person,
+  trotAnim,
+  walkAnim,
+  type Gear,
+  type Look,
+  type Model,
+  type Paws,
+  type Rig,
+} from '../world/creatures';
+import { water } from '../world/ground';
+import { clearStage, gy, hAt, setFloor, STAGE_X as SX, WY } from '../world/layout';
+import { floorOf, groundMesh, Kit, openView, roadDist, type Crown, type Ground } from './kit';
+
+export interface Scene {
+  id: string;
+  title: string;
+  /** Кем становится герой. */
+  role: string;
+  /** Откуда история. */
+  ref: string;
+  intro: string;
+  costume: Costume;
+  t: number;
+  rain?: number;
+  ground: Ground;
+  area: number[];
+  /** x, z и куда смотрит. */
+  start: [number, number, number];
+  build: (k: Kit) => void;
+  play: (s: Director) => Promise<Finale>;
+}
+export interface Finale {
+  text: string;
+  quote?: string;
+}
+export type Pose = 'stand' | 'sit' | 'kneel' | 'lie';
+interface ActorOptions {
+  pose?: Pose;
+  /** Не поворачивается к герою. */
+  fixed?: boolean;
+  gear?: Gear;
+}
+/** Участник сцены: человек, зверь или вещь. */
+export class Actor {
+  x: number;
+  z: number;
+  yaw: number;
+  pose: Pose;
+  fixed: boolean;
+  /** Идёт за героем на таком расстоянии. */
+  follow = 0;
+  /** Поднять над землёй. */
+  up = 0;
+  speed = 3;
+  private path: { x: number; z: number; done: () => void } | null = null;
+  private ph = 0;
+  readonly model: T.Group;
+  private rig?: Rig;
+  private paws?: Paws;
+  constructor(model: T.Group, x: number, z: number, yaw: number, o: ActorOptions = {}) {
+    this.model = model;
+    const parts = (model as Partial<Model<Rig & Paws>>).parts;
+    if (parts && 'aR' in parts) this.rig = parts;
+    else if (parts && 'legs' in parts) this.paws = parts;
+    this.x = x;
+    this.z = z;
+    this.yaw = yaw;
+    this.pose = o.pose ?? 'stand';
+    this.fixed = !!o.fixed;
+  }
+  /** Дойти до места. */
+  walk(x: number, z: number, speed = 3) {
+    this.speed = speed;
+    return new Promise<void>((done) => (this.path = { x, z, done }));
+  }
+  put(x: number, z: number, yaw = this.yaw) {
+    Object.assign(this, { x, z, yaw, path: null });
+  }
+  hide(off = true) {
+    this.model.visible = !off;
+  }
+  tick(dt: number) {
+    const hx = P.x - SX;
+    let going = 0;
+    let to = this.path as { x: number; z: number; done?: () => void } | null;
+    const gap = Math.hypot(hx - this.x, P.z - this.z);
+    if (!to && this.follow && gap > this.follow) to = { x: hx, z: P.z };
+    if (to) {
+      const dx = to.x - this.x;
+      const dz = to.z - this.z;
+      const d = Math.hypot(dx, dz);
+      const v = this.path ? this.speed : clamp(gap * 1.6, 2, 9);
+      const s = Math.min(d, v * dt);
+      if (d > 0.05) {
+        this.x += (dx / d) * s;
+        this.z += (dz / d) * s;
+        this.yaw += turn(this.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 9);
+        going = 1;
+        this.ph += s * 2.3;
+      }
+      if (this.path && d < 0.12) {
+        const { done } = this.path;
+        this.path = null;
+        done();
+      }
+    } else if (!this.fixed && this.rig && gap < 6 && this.pose === 'stand')
+      this.yaw += turn(this.yaw, Math.atan2(hx - this.x, P.z - this.z)) * Math.min(1, dt * 4);
+    const m = this.model;
+    m.position.set(SX + this.x, hAt(SX + this.x, this.z) + this.up, this.z);
+    m.rotation.set(0, this.yaw, 0);
+    if (this.paws) trotAnim(m as Model<Paws>, this.ph, going);
+    if (!this.rig) return;
+    walkAnim(m as Model<Rig>, this.ph, going);
+    const { aL, aR, lL, lR, head } = this.rig;
+    if (going) return;
+    head.rotation.z = Math.sin(RT.time * 0.8 + this.x) * 0.04;
+    if (this.pose === 'sit') {
+      m.position.y -= 0.16;
+      lL.rotation.x = lR.rotation.x = -1.45;
+      aL.rotation.x = aR.rotation.x = -0.7;
+    } else if (this.pose === 'kneel') {
+      m.position.y -= 0.34;
+      lL.rotation.x = lR.rotation.x = 1.35;
+      aL.rotation.x = aR.rotation.x = -1.15;
+    } else if (this.pose === 'lie') {
+      m.rotation.order = 'YXZ';
+      m.rotation.x = -PI / 2;
+      m.position.y += 0.28;
+    } else aR.rotation.x = -0.15 - Math.sin(RT.time * 1.8 + this.x) * 0.12;
+  }
+}
+
+interface Use {
+  /** Может двигаться: волк, раненый на ослике. */
+  at: { x: number; z: number };
+  r: number;
+  label: string;
+  act: () => void;
+}
+let scene: Scene | null = null;
+let crowns: Crown[] = [];
+/** Огонь светит сам и не темнеет в тени. */
+const fireM = new T.MeshBasicMaterial({ vertexColors: true, fog: false, transparent: true, opacity: 0.86 });
+let set: T.Group | null = null;
+let actors: Actor[] = [];
+let uses: Use[] = [];
+let waits: { ok: (dt: number) => boolean; done: () => void }[] = [];
+let ticks: ((dt: number) => void)[] = [];
+let kept: Carry | null = null;
+/** Номер запуска: шаги прошлой сцены больше ни на что не влияют. */
+let run = 0;
+
+const wait = (ok: (dt: number) => boolean) => new Promise<void>((done) => waits.push({ ok, done }));
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const FADE = 480;
+
+export class Director {
+  readonly id = run;
+  /** Где герой, в координатах сцены. */
+  get x() {
+    return P.x - SX;
+  }
+  get z() {
+    return P.z;
+  }
+  get stage() {
+    return RT.stage!;
+  }
+  private live<V>(v: V): Promise<V> {
+    // сцену покинули: дальше истории нет
+    return this.id === run && RT.stage ? Promise.resolve(v) : new Promise<V>(() => {});
+  }
+  task(text: string, x?: number, z?: number) {
+    if (RT.stage) RT.stage.task = { text, x, z };
+    hud();
+  }
+  say(who: string, text: string, button = 'Дальше') {
+    return new Promise<void>((done) => say(who, text, [[button, () => done()]])).then(() => this.live(undefined));
+  }
+  /** Вопрос с выбором: возвращает номер ответа. */
+  ask(who: string, text: string, answers: string[]) {
+    return new Promise<number>((done) =>
+      say(
+        who,
+        text,
+        answers.map((a, i) => [a, () => done(i)]),
+      ),
+    ).then((v) => this.live(v));
+  }
+  async go(text: string, x: number, z: number, r = 2.6) {
+    this.task(text, x, z);
+    await wait(() => !P.lock && Math.hypot(this.x - x, this.z - z) < r);
+    return this.live(undefined);
+  }
+  /** Ждать, пока что-то случится. */
+  async until(ok: () => boolean) {
+    await wait(() => !P.lock && ok());
+    return this.live(undefined);
+  }
+  async pause(sec: number) {
+    await wait((dt) => (sec -= dt) < 0);
+    return this.live(undefined);
+  }
+  /** Одно действие в одном месте. Если guard вернул слова, ещё рано. */
+  async use(
+    text: string,
+    at: { x: number; z: number },
+    label: string,
+    o: { r?: number; guard?: () => string | null } = {},
+  ) {
+    this.task(text, at.x, at.z);
+    const stop = this.tick(() => RT.stage && Object.assign(RT.stage.task, { x: at.x, z: at.z }));
+    await new Promise<void>((done) => {
+      const u: Use = {
+        at,
+        r: o.r ?? 2.5,
+        label,
+        act: () => {
+          const no = o.guard?.();
+          if (no) return toast(no);
+          uses = uses.filter((v) => v !== u);
+          P.act = 0.5;
+          SFX.pick();
+          done();
+        },
+      };
+      uses.push(u);
+    });
+    stop();
+    return this.live(undefined);
+  }
+  /** Несколько дел в любом порядке. */
+  async all(
+    text: string,
+    list: [x: number, z: number, label: string][],
+    each?: (i: number) => unknown,
+    o: { r?: number; guard?: (i: number) => string | null } = {},
+  ) {
+    const left = new Set(list.keys());
+    const near = () => {
+      let best = -1;
+      let bd = 1e9;
+      for (const i of left) {
+        const d = Math.hypot(list[i][0] - this.x, list[i][1] - this.z);
+        if (d < bd) [bd, best] = [d, i];
+      }
+      const n = list.length - left.size;
+      if (RT.stage && best >= 0)
+        RT.stage.task = { text: `${text}: ${n} из ${list.length}`, x: list[best][0], z: list[best][1] };
+    };
+    near();
+    hud();
+    const stop = this.tick(near);
+    await new Promise<void>((done) => {
+      list.forEach(([x, z, label], i) => {
+        const u: Use = {
+          at: { x, z },
+          r: o.r ?? 2.4,
+          label,
+          act: async () => {
+            const no = o.guard?.(i);
+            if (no) return toast(no);
+            uses = uses.filter((v) => v !== u);
+            P.act = 0.5;
+            SFX.pick();
+            left.delete(i);
+            near();
+            hud();
+            await each?.(i);
+            if (!left.size) done();
+          },
+        };
+        uses.push(u);
+      });
+    });
+    stop();
+    return this.live(undefined);
+  }
+  /** Постоять на месте в тишине: молитва, ожидание. */
+  async still(text: string, x: number, z: number, sec = 6, o: { r?: number; kneel?: boolean } = {}) {
+    const near = () => Math.hypot(this.x - x, this.z - z) < (o.r ?? 2.2);
+    let left = sec;
+    this.task(text, x, z);
+    await wait((dt) => {
+      const calm = near() && !P.lock && P.mv < 0.15;
+      if (RT.stage) {
+        RT.stage.kneel = o.kneel !== false && calm;
+        RT.stage.task = calm
+          ? { text: text + ': ' + Math.ceil(left) }
+          : { text: near() ? 'Постой спокойно' : text, x, z };
+      }
+      if (calm) left -= dt;
+      hud();
+      return left <= 0;
+    });
+    if (RT.stage) RT.stage.kneel = false;
+    return this.live(undefined);
+  }
+  /** Посадить одного на другого. */
+  mount(rider: Actor, on: Actor, up = 0.72) {
+    Object.assign(rider, { pose: 'sit', fixed: true, up });
+    return this.tick(() => rider.put(on.x, on.z, on.yaw));
+  }
+  /** Занавес: слова, пока за ним всё меняется. */
+  async cut(text: string, change: () => void, hold = 900 + text.length * 34) {
+    setUi({ curtain: text });
+    P.lock = true;
+    await sleep(FADE);
+    await this.live(undefined);
+    if (RT.stage) RT.stage.kneel = false;
+    change();
+    view.hold = 0;
+    await sleep(Math.min(hold, 3800));
+    await this.live(undefined);
+    setUi({ curtain: null });
+    shut();
+    return this.live(undefined);
+  }
+  tick(f: (dt: number) => unknown) {
+    const g = (dt: number) => void f(dt);
+    ticks.push(g);
+    return () => {
+      ticks = ticks.filter((t) => t !== g);
+    };
+  }
+  /** Поставить героя. */
+  place(x: number, z: number, yaw: number) {
+    P.x = SX + x;
+    P.z = z;
+    P.y = gy(P.x, z);
+    P.yaw = view.yaw = yaw;
+  }
+  /** Снести в сторону, например течением. */
+  drift(x: number) {
+    P.x = SX + x;
+  }
+  /** Оттолкнуть от точки. */
+  push(x: number, z: number, d: number) {
+    const l = Math.hypot(this.x - x, P.z - z) || 1;
+    P.x += ((this.x - x) / l) * d;
+    P.z += ((P.z - z) / l) * d;
+  }
+  wear(c: Costume) {
+    wear(c);
+  }
+  carry(c: Carry | null) {
+    P.carry = c;
+  }
+  private add(a: Actor) {
+    actors.push(a);
+    set?.add(a.model);
+    a.tick(0);
+    return a;
+  }
+  man(look: Look, x: number, z: number, yaw = 0, o: ActorOptions = {}) {
+    const m = person(look);
+    if (o.gear) dress(m, o.gear);
+    return this.add(new Actor(m, x, z, yaw, o));
+  }
+  beast(k: 'sheep' | 'goat' | 'wolf' | 'dog' | 'donkey' | 'pig' | 'ox' | 'hare', x: number, z: number, yaw = 0) {
+    return this.add(new Actor(BEAST[k](), x, z, yaw, { fixed: true }));
+  }
+  /** Вещь, которую можно двигать и прятать. */
+  prop(f: (b: GB) => void, x: number, z: number, yaw = 0) {
+    const b = new GB();
+    f(b);
+    const g = new T.Group();
+    g.add(b.mesh());
+    return this.add(new Actor(g, x, z, yaw, { fixed: true }));
+  }
+  /** Светящаяся вещь: огонь, лампада. */
+  glow(f: (b: GB) => void, x: number, z: number) {
+    const b = new GB();
+    f(b);
+    const g = new T.Group();
+    g.add(b.mesh(false, fireM));
+    return this.add(new Actor(g, x, z, 0, { fixed: true }));
+  }
+  mesh(f: (b: GB) => void) {
+    const b = new GB();
+    f(b);
+    return b.mesh();
+  }
+  /** Прикрепить вещь к герою. */
+  hold(f: (b: GB) => void) {
+    const b = new GB();
+    f(b);
+    const m = b.mesh();
+    heroModel().add(m);
+    return m;
+  }
+  clear(...list: Actor[]) {
+    for (const a of list) {
+      a.model.removeFromParent();
+      actors = actors.filter((v) => v !== a);
+    }
+  }
+  toast(text: string) {
+    toast(text, 'good');
+  }
+  sparkle(n?: number) {
+    sparkle(n);
+  }
+  /** Плавно сменить время суток и погоду. */
+  async sky(t: number, rain = this.stage.rain, sec = 2.5) {
+    const from = this.stage.t;
+    let k = 0;
+    this.stage.rain = rain;
+    await wait((dt) => {
+      k = Math.min(1, k + dt / sec);
+      if (RT.stage) RT.stage.t = lerp(from, t, k);
+      return k >= 1;
+    });
+    return this.live(undefined);
+  }
+}
+
+function enter(s: Scene) {
+  closePanel();
+  const back = RT.stage?.back ?? { x: P.x, z: P.z, yaw: P.yaw };
+  tidy();
+  const f = floorOf(s.ground, s.area);
+  setFloor(f);
+  RT.stage = {
+    title: s.title,
+    role: s.role,
+    t: s.t,
+    rain: s.rain ?? 0,
+    slow: 1,
+    area: s.area,
+    grass:
+      s.ground.grass === false
+        ? null
+        : (x, z) =>
+            f(x, z) < 7 &&
+            f(x, z) > (s.ground.water ?? -99) + 0.2 &&
+            roadDist(s.ground, x, z) > 0.5 &&
+            !s.ground.tint?.(x, z),
+    back,
+    task: { text: '' },
+  };
+  scene = s;
+  set = new T.Group();
+  set.add(groundMesh(s.ground, s.area, f));
+  const k = new Kit();
+  s.build(k);
+  if (s.ground.far) k.forest(s.ground.far, s.area);
+  set.add(k.group());
+  crowns = k.crowns;
+  sc.add(set);
+  water.position.set(SX, s.ground.water ?? -60, 0);
+  P.ride = false;
+  kept = P.carry;
+  P.carry = null;
+  P.vy = 0;
+  const [x, z, yaw] = s.start;
+  P.x = SX + x;
+  P.z = z;
+  P.y = gy(P.x, z);
+  P.yaw = view.yaw = yaw;
+  view.pitch = 0.3;
+  view.hold = 0;
+  Object.assign(input, { up: false, down: false, left: false, right: false, run: false, jump: false });
+  wear(s.costume);
+  setUi({ stage: true, prompt: null });
+}
+function tidy() {
+  run++;
+  set?.traverse((m) => {
+    if (m instanceof T.Mesh && !m.userData.shared) m.geometry.dispose();
+    if (m instanceof T.InstancedMesh) m.dispose();
+  });
+  if (set) sc.remove(set);
+  set = null;
+  actors = [];
+  uses = [];
+  waits = [];
+  ticks = [];
+  crowns = [];
+  clearStage();
+}
+/** Убрать сцену без занавеса: новая игра или выход. */
+export function dropStage() {
+  tidy();
+  scene = null;
+  setFloor(null);
+  water.position.set(0, WY, 0);
+  const back = RT.stage?.back;
+  RT.stage = null;
+  setUi({ stage: false, curtain: null });
+  if (!back) return wear(null);
+  P.carry = kept;
+  kept = null;
+  P.x = back.x;
+  P.z = back.z;
+  P.yaw = view.yaw = back.yaw;
+  P.y = gy(P.x, P.z);
+  P.vy = 0;
+  wear(null);
+}
+/** Выйти из истории по своей воле. */
+export async function leaveStage() {
+  if (!RT.stage || ui().curtain !== null) return;
+  const me = ++run;
+  setUi({ curtain: '', dialog: null });
+  P.lock = true;
+  await sleep(FADE);
+  if (me !== run) return;
+  dropStage();
+  shut();
+}
+
+export const played = (id: string) => S.tales[id] ?? 0;
+export async function playScene(s: Scene) {
+  if (ui().curtain !== null) return;
+  closePanel();
+  setUi({ curtain: s.title });
+  P.lock = true;
+  await sleep(FADE);
+  enter(s);
+  const d = new Director();
+  await sleep(1100);
+  if (d.id !== run) return;
+  setUi({ curtain: null });
+  shut();
+  await d.say(s.title, s.intro, 'Начать');
+  const end = await s.play(d);
+  if (d.id !== run) return;
+  SFX.free();
+  sparkle(50);
+  d.task('');
+  await d.say(s.title, end.text + (end.quote ? '\n\n' + end.quote : ''), 'Вернуться в долину');
+  setUi({ curtain: '' });
+  P.lock = true;
+  await sleep(FADE);
+  if (d.id !== run) return;
+  dropStage();
+  shut();
+  const first = !S.tales[s.id];
+  S.tales[s.id] = (S.tales[s.id] ?? 0) + 1;
+  if (first) good('tale_' + s.id, 'Пережито: ' + s.title, 5);
+  hud();
+  save();
+}
+
+export function stageTick(dt: number) {
+  for (const f of ticks) f(dt);
+  for (const a of actors) a.tick(dt);
+  openView(crowns, cam.position, P, dt);
+  // герой не проходит сквозь людей
+  if (!P.lock)
+    for (const a of actors) {
+      if (!a.model.visible || a.follow || a.up > 1.5) continue;
+      const dx = P.x - SX - a.x;
+      const dz = P.z - a.z;
+      const d = Math.hypot(dx, dz);
+      if (d < 0.7 && d > 0.01) {
+        P.x += (dx / d) * (0.7 - d);
+        P.z += (dz / d) * (0.7 - d);
+      }
+    }
+  const ready = waits.filter((w) => w.ok(dt));
+  if (!ready.length) return;
+  waits = waits.filter((w) => !ready.includes(w));
+  for (const w of ready) w.done();
+}
+export function stageTarget() {
+  let best: Use | null = null;
+  let bd = 1e9;
+  for (const u of uses) {
+    const d = Math.hypot(P.x - SX - u.at.x, P.z - u.at.z);
+    if (d < u.r && d < bd) [bd, best] = [d, u];
+  }
+  return best && { label: best.label, act: best.act };
+}
+/** Для проверок: что сейчас можно сделать. */
+export const stageUses = () => uses;
+export const sceneNow = () => scene;

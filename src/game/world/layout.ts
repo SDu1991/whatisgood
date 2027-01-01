@@ -176,7 +176,12 @@ export const N = 360,
   CL = 520 / 360,
   HG = new Float32Array((N + 1) * (N + 1));
 for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) HG[j * (N + 1) + i] = hRaw(i * CL - HALF, j * CL - HALF);
+/** Сцена историй стоит далеко за краем мира, у неё своя земля. */
+export const STAGE_X = 2000;
+let floor: ((x: number, z: number) => number) | null = null;
+export const setFloor = (f: typeof floor) => (floor = f);
 export function hAt(x: number, z: number) {
+  if (x > 1000) return floor ? floor(x - STAGE_X, z) : 0;
   let u = clamp((x + HALF) / CL, 0, N - 0.001),
     v = clamp((z + HALF) / CL, 0, N - 0.001);
   const i = u | 0,
@@ -229,6 +234,10 @@ function reg(c: Collider, r: number) {
 export const circ = (x: number, z: number, r: number) => reg({ x, z, r, w: 0, d: 0, c: 1, s: 0, h: 0 }, r + 1),
   obb = (x: number, z: number, w: number, d: number, a = 0, h = 5) =>
     reg({ x, z, w: w / 2, d: d / 2, c: Math.cos(a), s: Math.sin(a), h }, Math.hypot(w, d) / 2 + 1);
+/** Убрать стены прошлой сцены. */
+export function clearStage() {
+  for (const [k, l] of GRID) if (l[0].x > 1000) GRID.delete(k);
+}
 const loc = (c: Collider, x: number, z: number) => {
   const dx = x - c.x,
     dz = z - c.z;

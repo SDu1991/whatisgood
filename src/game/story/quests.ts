@@ -2,6 +2,7 @@
 import { gift, P, q, S } from '../state';
 import { bedOpen, NIGHTS, SIGN } from '../world/homestead';
 import { CHAPEL, GROT } from '../world/layout';
+import { BOOK } from './spots';
 import { stage } from './chapel';
 import { following } from './followers';
 import { visitor } from './memory';
@@ -158,6 +159,8 @@ export function questList() {
               : 'Накрой стол и позови кого-нибудь.',
       { x: SIGN[0], z: SIGN[1] },
     );
+    if (!Object.keys(S.tales).length)
+      Q('Книга у входа в храм', 'В истории из этой книги можно войти самому.', { x: BOOK[0], z: BOOK[1] });
     const now = stage();
     if (now)
       Q(

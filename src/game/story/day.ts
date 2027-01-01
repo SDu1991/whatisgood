@@ -14,6 +14,7 @@ import { dropFollower } from './followers';
 import { growGarden, guestNote, nightKnock } from './home';
 import { planVisit, visitor } from './memory';
 import { moveGav, who } from './people';
+import { planStrangers } from './strangers';
 import { setDry, setWheat } from './places';
 
 export function newDay() {
@@ -29,6 +30,7 @@ export function newDay() {
   S.guests = [];
   S.ch.crew = [];
   planVisit();
+  planStrangers();
   RT.rain = random() < 0.18 ? 2 : 0;
   RT.ravenIn = rr(50, 90);
   refresh();

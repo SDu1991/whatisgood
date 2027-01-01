@@ -320,6 +320,18 @@ export function person(o: Look): Model<Rig> {
   g.scale.setScalar(o.s || 1);
   return Object.assign(g, { parts: { body, head, aL, aR, lL, lR } });
 }
+/** Вещи поверх одежды: на голове, за спиной, в правой руке. */
+export interface Gear {
+  /** Центр головы на высоте 0.27. */
+  head?: (b: GB) => void;
+  back?: (b: GB) => void;
+  hand?: (b: GB) => void;
+}
+export function dress(m: Model<Rig>, o: Gear) {
+  if (o.head) m.parts.head.add(part(o.head));
+  if (o.back) m.parts.body.add(part(o.back));
+  if (o.hand) m.parts.aR.add(part(o.hand));
+}
 export function walkAnim(g: Model<Rig>, ph: number, k: number, carry = false) {
   const u = g.parts,
     s = Math.sin(ph) * k;
@@ -548,6 +560,8 @@ export const BEAST = {
     return g;
   },
   wolf: () => beast({ c: 0xa3a8b4, mz: 0xdadde4, h: 0.62, f: 0.32, l: 1.35, tail: 0.7, bush: 1, ear: 1.1 }),
+  pig: () => beast({ c: 0xf6bdb6, mz: 0xffd3cc, nose: 0xe89a94, h: 0.34, f: 0.34, l: 1.05, ear: 0.55, hoof: 0xb98078 }),
+  ox: (c = 0xd9a878) => beast({ c, mz: 0xfff0dc, horn: 1, h: 0.85, f: 0.48, l: 1.2, ear: 0.7, tail: 0.6, neck: 1 }),
   donkey: () => {
     const g = beast({
       c: 0xb9b1ae,

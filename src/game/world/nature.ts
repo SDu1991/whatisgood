@@ -6,8 +6,9 @@ import { mat, matW, paint, soft } from '../core/paint';
 import { coarse, sc } from '../core/render';
 import { GB, M4, V3 } from '../core/shapes';
 import { SAINTS } from '../data';
+import { RT } from '../state';
 import { FLW } from './kit';
-import { bare, circ, FLAT, GROT, hAt, inCh, roadD, YARD } from './layout';
+import { bare, circ, FLAT, GROT, hAt, inCh, roadD, STAGE_X, YARD } from './layout';
 
 // q=1: подробная модель, q=0: та же форма издалека
 const crown = (b: GB, L: number[][], q: number, cc: number[], y0: number, y1: number, s = V3(1, 1, 1), k = 0.32) =>
@@ -25,7 +26,7 @@ const crown = (b: GB, L: number[][], q: number, cc: number[], y0: number, y1: nu
   );
 const bark = (b: GB, q: number, p: number[][], a: number, c: number, col: number) =>
   b.tube(p, a, c, col, { n: q ? 14 : 5, m: q ? undefined : 2 });
-const TRG = {
+export const TRG = {
   broad(q: number) {
     const b = new GB();
     bark(
@@ -514,6 +515,7 @@ const matG = paint({ wind: true, roughness: 0.8, rim: 0, side: T.DoubleSide });
 export const GR = [tuft(coarse ? 1500 : 3000, gG, matG), tuft(coarse ? 130 : 260, gF, matG)],
   NONE = new T.Matrix4().makeScale(0, 0, 0);
 export function grassAt(px: number, pz: number) {
+  const stage = px > 1000;
   for (const { q, d } of GR) {
     let ch = 0;
     d.forEach((g, i) => {
@@ -524,15 +526,16 @@ export function grassAt(px: number, pz: number) {
       g[5] = z;
       ch = 1;
       const h = hAt(x, z),
-        bad =
-          h < -0.1 ||
-          roadD(x, z) < 0.6 ||
-          inCh(x, z) ||
-          bare(x, z) ||
-          Math.hypot(x, z) < 13 ||
-          Math.hypot(x - 150, z + 5) < 12 ||
-          (x > 44 && x < 84 && z > 14 && z < 62) ||
-          (h > 18 && z < -90 && z > -199);
+        bad = stage
+          ? !RT.stage?.grass?.(x - STAGE_X, z)
+          : h < -0.1 ||
+            roadD(x, z) < 0.6 ||
+            inCh(x, z) ||
+            bare(x, z) ||
+            Math.hypot(x, z) < 13 ||
+            Math.hypot(x - 150, z + 5) < 12 ||
+            (x > 44 && x < 84 && z > 14 && z < 62) ||
+            (h > 18 && z < -90 && z > -199);
       q.setMatrixAt(i, bad ? NONE : M4(x, h - 0.03, z, 0, g[3], 0, g[2]));
     });
     if (ch) q.instanceMatrix.needsUpdate = true;

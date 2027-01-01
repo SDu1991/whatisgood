@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Box } from '@mui/material';
 import { mount } from '../game/engine';
 import { useUi } from '../game/store';
+import { Curtain } from './Curtain';
 import { Ending } from './Ending';
 import { Hud } from './Hud';
 import { MainMenu } from './MainMenu';
@@ -27,6 +28,7 @@ export default function Game() {
       {screen === 'play' && !ending && <Hud />}
       <TalkDialog />
       <PanelDialog />
+      <Curtain />
       {ending && <Ending kind={ending} />}
     </>
   );

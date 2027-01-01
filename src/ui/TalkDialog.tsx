@@ -41,7 +41,13 @@ export function TalkDialog() {
             {dialog.who}
           </Typography>
           <Typography sx={{ whiteSpace: 'pre-line' }}>{dialog.text}</Typography>
-          <Box sx={{ display: 'grid', gap: 0.85 }}>
+          <Box
+            sx={{
+              display: 'grid',
+              gap: 0.85,
+              gridTemplateColumns: dialog.options.length > 6 ? 'repeat(auto-fit, minmax(190px, 1fr))' : undefined,
+            }}
+          >
             {dialog.options.map(([label, , hint, disabled], i) => (
               <Button
                 key={i}

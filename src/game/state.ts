@@ -118,6 +118,12 @@ export interface Save {
   ch: ChapelSave;
   /** Когда собраны кучи камней. */
   rocks: Marks;
+  /** Пережитые сцены: притчи и жизни святых. */
+  tales: Marks;
+  /** Незнакомцы у дорог сегодня. */
+  str: { id: string; x: number; z: number }[];
+  /** Кого узнал под маской и с кем уже говорил. */
+  masks: Marks;
   fin0?: number;
   fin1?: number;
 }
@@ -168,6 +174,9 @@ export const DEF = (): Save => ({
   guests: [],
   ch: { s: 0, stone: 0, wood: 0, coin: 0, free: 0, by: {}, crew: [], name: '' },
   rocks: {},
+  tales: {},
+  str: [],
+  masks: {},
 });
 /** Всё, что сохраняется между заходами. */
 export const S: Save = DEF();
@@ -196,6 +205,24 @@ export const P = {
   ph: 0,
   mv: 0,
 };
+/** Сцена, внутри которой сейчас герой. */
+export interface Stage {
+  title: string;
+  role: string;
+  /** Время суток, 0 сухо, 2 дождь, 3 снег. */
+  t: number;
+  rain: number;
+  /** Множитель скорости героя. */
+  slow: number;
+  /** Где можно ходить: [x0, z0, x1, z1]. */
+  area: number[];
+  grass: ((x: number, z: number) => boolean) | null;
+  /** Герой стоит на коленях. */
+  kneel?: boolean;
+  /** Куда вернуться. */
+  back: { x: number; z: number; yaw: number };
+  task: { text: string; x?: number; z?: number };
+}
 /** Временное: не сохраняется. */
 export const RT = {
   playing: false,
@@ -206,6 +233,7 @@ export const RT = {
   ravenIn: 70,
   birds: 0,
   time: 0,
+  stage: null as Stage | null,
 };
 
 export function load() {
@@ -221,8 +249,10 @@ export function load() {
   }
 }
 export function save() {
-  if (!S.on) return;
-  S.pos = [P.x, P.z, P.yaw];
+  // в главном меню герой ещё не на месте, сохранять нечего
+  if (!S.on || !RT.playing) return;
+  const at = RT.stage?.back ?? P;
+  S.pos = [at.x, at.z, at.yaw];
   try {
     localStorage.setItem(KEY, JSON.stringify(S));
   } catch {
@@ -237,6 +267,7 @@ export function wipe() {
   }
   resetState({ mute: S.mute });
   RT.playing = false;
+  RT.stage = null;
 }
 
 /** Слово по роду героя. */

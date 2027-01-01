@@ -27,6 +27,9 @@ import * as spots from './game/story/spots';
 import * as quests from './game/story/quests';
 import * as talk from './game/talk';
 import * as target from './game/target';
+import * as director from './game/scene/director';
+import * as scenes from './game/scene';
+import * as strangers from './game/story/strangers';
 import * as layout from './game/world/layout';
 
 Object.assign(window, {
@@ -59,6 +62,9 @@ Object.assign(window, {
     ...quests,
     ...talk,
     ...target,
+    ...strangers,
+    ...director,
+    ...scenes,
     ...layout,
   },
 });

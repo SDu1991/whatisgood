@@ -9,6 +9,9 @@ import { cap, filled, g, gift, has, P, q, RT, S } from '../state';
 import { hud, toast, type Option } from '../store';
 import { add, gain, good, neutral, pay, res, setq, sin, take } from '../soul';
 import { later, market, prayers, say } from '../talk';
+import { LIVES } from '../scene';
+import { playScene } from '../scene/director';
+import './book';
 import { part } from '../world/creatures';
 import { GROT, hAt, roadD } from '../world/layout';
 import { APPL, DRY, dryM, wheatM, WSET } from '../world/nature';
@@ -145,6 +148,7 @@ SAINTS.forEach((s) =>
           n ? 'Попросить о помощи' : 'Постоять рядом',
           () => {
             if (n) {
+              later(() => story(s), 1400);
               S.saints[s.id] = 1;
               good('saint_' + s.id, s.name + ': ' + s.gift.toLowerCase(), 4);
               SFX.free();
@@ -165,11 +169,25 @@ SAINTS.forEach((s) =>
               toast('Потемнело, и пошёл дождь. Грядки напьются за ночь', 'good');
             },
           ],
+        !n && ['Войти в историю: ' + LIVES[s.id].title, () => void playScene(LIVES[s.id])],
         ['Идти дальше'],
       ]);
     },
   ),
 );
+/** Найденный святой зовёт в сцену из своей жизни. */
+function story(s: (typeof SAINTS)[number]) {
+  const life = LIVES[s.id];
+  say(
+    s.name,
+    'Образ потеплел под рукой, и вокруг стало тихо. Кажется, можно шагнуть внутрь и прожить одну сцену из этой жизни.\n\n' +
+      life.title,
+    [
+      ['Шагнуть', () => void playScene(life)],
+      ['Потом', () => toast('Вернуться можно у образа или в журнале, вкладка «Истории»')],
+    ],
+  );
+}
 // поле, лес, причал
 WSET.forEach((p, i) =>
   it(

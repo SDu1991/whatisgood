@@ -32,6 +32,8 @@ const SITE: Spot[] = [
 ].map(([x, z]) => ({ x: X + x, z: Z + z, ry: Math.atan2(-x, -z) }));
 
 export function spotOf(id: string): Spot | null {
+  const way = S.str.find((s) => s.id === id);
+  if (way) return { ...way, ry: Math.atan2(-way.x, -way.z) };
   const seat = S.guests.indexOf(id);
   if (seat >= 0) return SEATS[seat] ?? null;
   if (S.visit === id) return { x: GATE[0], z: GATE[1], ry: PI };

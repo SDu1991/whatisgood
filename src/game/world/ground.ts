@@ -127,7 +127,7 @@ const waterM = paint({
         );
   },
 });
-const water = new T.Mesh(new T.PlaneGeometry(520, 520, 2, 2).rotateX(-PI / 2), waterM);
+export const water = new T.Mesh(new T.PlaneGeometry(520, 520, 2, 2).rotateX(-PI / 2), waterM);
 water.position.y = WY;
 water.receiveShadow = true;
 sc.add(water);

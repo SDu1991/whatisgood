@@ -58,6 +58,18 @@ rain.frustumCulled = false;
 rain.visible = false;
 sc.add(rain);
 
+const flakes = new T.BufferAttribute(
+  new Float32Array(Array.from({ length: coarse ? 900 : 1500 }, (_, i) => (i % 3 === 1 ? rr(0, 12) : rr(-15, 15)))),
+  3,
+);
+const snow = new T.Points(
+  new T.BufferGeometry().setAttribute('position', flakes),
+  new T.PointsMaterial({ map: dot, size: 0.2, transparent: true, depthWrite: false, color: 0xffffff }),
+);
+snow.frustumCulled = false;
+snow.visible = false;
+sc.add(snow);
+
 const PRINTS = 70;
 const prints = new T.InstancedMesh(gF, matW, PRINTS);
 prints.frustumCulled = false;
@@ -82,7 +94,19 @@ export function effectsTick(dt: number) {
     if (v[3] <= 0) pos[i * 3 + 1] = -99;
   });
   sparkG.attributes.position.needsUpdate = true;
-  rain.visible = RT.rain === 2 && !inNave(P.x, P.z);
+  const falls = RT.stage ? RT.stage.rain : RT.rain;
+  snow.visible = falls === 3;
+  if (snow.visible) {
+    snow.position.set(P.x, P.y, P.z);
+    const a = flakes.array as Float32Array;
+    for (let i = 0; i < a.length; i += 3) {
+      a[i] += Math.sin(RT.time + i) * dt * 0.4;
+      a[i + 1] -= dt * 1.6;
+      if (a[i + 1] < 0) a[i + 1] += 12;
+    }
+    flakes.needsUpdate = true;
+  }
+  rain.visible = falls === 2 && !inNave(P.x, P.z);
   if (!rain.visible) return;
   rain.position.set(P.x, P.y, P.z);
   for (let i = 0; i < DROPS; i++) {

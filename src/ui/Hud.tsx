@@ -6,9 +6,10 @@ import Church from '@mui/icons-material/Church';
 import Pause from '@mui/icons-material/Pause';
 import { clamp } from '../game/core/math';
 import { GOODS, type Good } from '../game/data';
+import { leaveStage } from '../game/scene/director';
 import { act, pause } from '../game/engine';
 import { live } from '../game/minimap';
-import { cap, coins, filled, soul, stonesText } from '../game/state';
+import { cap, coins, filled, RT, soul, stonesText } from '../game/state';
 import { useUi, type Tone } from '../game/store';
 import { quest } from '../game/story/quests';
 import { bigMap, journal, prayers } from '../game/talk';
@@ -107,6 +108,48 @@ function Pocket() {
           {q.t}
         </Typography>
       </Pane>
+    </Stack>
+  );
+}
+
+/** Внутри истории: кто ты и что делать. */
+function Role() {
+  const stage = RT.stage;
+  if (!stage) return null;
+  return (
+    <Stack sx={{ alignItems: 'flex-start', gap: 0.75 }}>
+      <Pane>
+        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+          {stage.role}
+        </Typography>
+      </Pane>
+      {stage.task.text && (
+        <Pane sx={{ py: 1 }}>
+          <Typography variant="body2">{stage.task.text}</Typography>
+        </Pane>
+      )}
+    </Stack>
+  );
+}
+function StageMenu() {
+  const zone = useUi((s) => s.zone);
+  return (
+    <Stack sx={{ alignItems: 'flex-end', gap: 0.75, pointerEvents: 'auto' }}>
+      <Pane sx={{ maxWidth: 260 }}>
+        <Typography variant="h3" component="p" sx={{ textAlign: 'center' }}>
+          {zone}
+        </Typography>
+      </Pane>
+      <Button color="secondary" size="small" onClick={() => void leaveStage()}>
+        Выйти из истории
+      </Button>
+      <IconButton
+        sx={{ bgcolor: 'glass', '&:hover': { bgcolor: 'background.paper' } }}
+        onClick={pause}
+        aria-label="Пауза"
+      >
+        <Pause />
+      </IconButton>
     </Stack>
   );
 }
@@ -240,6 +283,7 @@ function ActButton() {
 export function Hud() {
   useSave();
   const touch = useUi((s) => s.touch);
+  const stage = useUi((s) => s.stage);
   const marker = useRef<HTMLDivElement>(null);
   useEffect(() => {
     live.marker = marker.current;
@@ -257,7 +301,7 @@ export function Hud() {
           position: 'absolute',
           inset: 0,
           background: 'radial-gradient(transparent 40%, #4b3a63)',
-          opacity: clamp(-soul() / 110, 0, 0.7),
+          opacity: stage ? 0 : clamp(-soul() / 110, 0, 0.7),
           transition: 'opacity 1.5s',
         }}
       />
@@ -291,20 +335,20 @@ export function Hud() {
               }
         }
       >
-        <SoulBar />
+        {!stage && <SoulBar />}
       </Box>
       <Box
         sx={{
           position: 'absolute',
           left: side,
-          top: touch ? 'calc(100px + env(safe-area-inset-top))' : top,
+          top: touch && !stage ? 'calc(100px + env(safe-area-inset-top))' : top,
           width: { xs: 'min(230px, 52vw)', md: 'min(290px, 30vw)' },
         }}
       >
-        <Pocket />
+        {stage ? <Role /> : <Pocket />}
       </Box>
       <Box sx={{ position: 'absolute', right: 'calc(12px + env(safe-area-inset-right))', top }}>
-        <MiniMap />
+        {stage ? <StageMenu /> : <MiniMap />}
       </Box>
       <Toasts />
       <ActButton />

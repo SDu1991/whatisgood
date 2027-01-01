@@ -23,13 +23,13 @@ export function choose(i: number) {
 }
 export function shut() {
   setUi({ dialog: null });
-  P.lock = !!ui().panel || !!ui().ending;
+  P.lock = !!ui().panel || !!ui().ending || ui().curtain !== null;
   hud();
 }
 /** Сделать позже, когда игрок освободится. */
 export function later(f: () => void, ms = 900) {
   setTimeout(() => {
-    if (P.lock || !S.on) later(f, 700);
+    if (P.lock || !S.on || ui().stage) later(f, 700);
     else f();
   }, ms);
 }
@@ -40,9 +40,11 @@ export function openPanel(panel: Panel) {
 export function closePanel() {
   if (!ui().panel) return;
   setUi({ panel: null });
-  if (!ui().dialog && !ui().ending) P.lock = false;
+  if (!ui().dialog && !ui().ending && ui().curtain === null) P.lock = false;
   hud();
 }
+/** Книга притч и жизней святых. */
+export const tales = () => openPanel({ kind: 'tales' });
 export const journal = (tab = 0) => openPanel({ kind: 'journal', tab });
 export const prayers = (tab = 0, prayer?: string) => openPanel({ kind: 'prayers', tab, prayer });
 export const market = (title: string, rate = 1) => openPanel({ kind: 'market', title, rate });

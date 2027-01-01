@@ -21,7 +21,8 @@ export type Panel =
   | { kind: 'market'; title: string; rate: number }
   | { kind: 'map' }
   | { kind: 'home'; tab: number }
-  | { kind: 'chapel' };
+  | { kind: 'chapel' }
+  | { kind: 'tales' };
 export interface UiState {
   screen: 'menu' | 'play';
   /** Растёт при каждом изменении состояния игры: интерфейс перечитывает S. */
@@ -33,6 +34,10 @@ export interface UiState {
   prompt: string | null;
   zone: string;
   ending: 'narrow' | 'wide' | null;
+  /** Занавес между сценами: экран светлеет, на нём несколько слов. */
+  curtain: string | null;
+  /** Герой внутри истории. */
+  stage: boolean;
   touch: boolean;
 }
 export const useUi = create<UiState>(() => ({
@@ -44,6 +49,8 @@ export const useUi = create<UiState>(() => ({
   prompt: null,
   zone: '',
   ending: null,
+  curtain: null,
+  stage: false,
   touch: false,
 }));
 export const ui = useUi.getState;

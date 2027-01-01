@@ -20,13 +20,13 @@ const HOLD: Record<string, Hold> = {
   ShiftLeft: 'run',
   ShiftRight: 'run',
 };
-const PRESS: Record<string, () => void> = {
+const PRESS: Record<string, () => unknown> = {
   KeyE: act,
   Enter: act,
   Space: () => (input.jump = true),
-  KeyM: bigMap,
-  KeyJ: () => journal(),
-  KeyP: () => prayers(),
+  KeyM: () => ui().stage || bigMap(),
+  KeyJ: () => ui().stage || journal(),
+  KeyP: () => ui().stage || prayers(),
   KeyO: callDonkey,
   Escape: pause,
 };
@@ -37,7 +37,7 @@ export function useControls(host: RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       const now = ui();
-      if (now.screen !== 'play' || now.ending) return;
+      if (now.screen !== 'play' || now.ending || now.curtain !== null) return;
       wakeAudio();
       if (now.dialog) {
         const n = /^(?:Digit|Numpad)([1-6])$/.exec(e.code);

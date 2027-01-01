@@ -10,6 +10,7 @@ import { MapView } from './MapView';
 import { Buy, Sell } from './Market';
 import { Prayers } from './Prayers';
 import { Rosary } from './Rosary';
+import { Tales } from './Tales';
 
 function content(p: Panel): { title: string; tab: number; tabs: [string, ReactNode][] } {
   switch (p.kind) {
@@ -22,6 +23,7 @@ function content(p: Panel): { title: string; tab: number; tabs: [string, ReactNo
           ['Люди', <People />],
           ['Совесть', <Conscience />],
           ['Святые', <Saints />],
+          ['Истории', <Tales />],
           ['Мысли', <Thoughts />],
         ],
       };
@@ -54,6 +56,8 @@ function content(p: Panel): { title: string; tab: number; tabs: [string, ReactNo
       };
     case 'chapel':
       return { title: 'Часовня на лугу', tab: 0, tabs: [['Стройка', <ChapelWork />]] };
+    case 'tales':
+      return { title: 'Истории', tab: 0, tabs: [['Истории', <Tales />]] };
     case 'map':
       return { title: 'Карта', tab: 0, tabs: [['Карта', <MapView />]] };
   }

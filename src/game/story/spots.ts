@@ -13,3 +13,5 @@ export interface Place {
 export const PLACES: Place[] = [];
 export const it = (x: number, z: number, r: number, label: () => string | null, act: () => unknown, low = false) =>
   PLACES.push({ x, z, r, label, act, low });
+/** Книга притч у входа в храм. */
+export const BOOK = [3.9, -58.7];

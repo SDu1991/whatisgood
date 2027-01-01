@@ -4,6 +4,7 @@ import { callDonkey } from '../game/hero';
 import { stonesText } from '../game/state';
 import { standings } from '../game/story/memory';
 import { questList } from '../game/story/quests';
+import { masked, STRANGERS } from '../game/story/strangers';
 import { closePanel } from '../game/talk';
 import { zoneOf } from '../game/world/layout';
 import { Grid, Info, Note } from './kit';
@@ -63,6 +64,18 @@ export function Conscience() {
           </Info>
         )}
       </Grid>
+      {Object.keys(s.masks).length > 0 && (
+        <div>
+          <Typography variant="h3" sx={{ mb: 0.75 }}>
+            Узнаны под маской: {7 - masked().length} из 7
+          </Typography>
+          {STRANGERS.filter((t) => t.vice && s.masks[t.id]).map((t) => (
+            <Note key={t.id}>
+              <b>{VICE[t.vice!]}</b>, {t.name}. {t.end}
+            </Note>
+          ))}
+        </div>
+      )}
       {log.length > 0 && (
         <div>
           <Typography variant="h3" sx={{ mb: 0.75 }}>

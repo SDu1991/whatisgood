@@ -6,6 +6,7 @@ import { bond as warm, gain, good } from '../soul';
 import { say } from '../talk';
 import { syncHome } from '../world/homestead';
 import { PEOPLE, type Person } from './people';
+import { isStranger } from './strangers';
 
 /** Кого задела каждая история. */
 const TOUCHED: Record<string, string[]> = {
@@ -94,7 +95,7 @@ export interface Standing {
   value: number;
 }
 export function standings(): Standing[] {
-  return PEOPLE.filter((n) => (!n.when || n.when()) && (S.seen['met_' + n.id] || bond(n.id)))
+  return PEOPLE.filter((n) => !isStranger(n.id) && (!n.when || n.when()) && (S.seen['met_' + n.id] || bond(n.id)))
     .map((n) => {
       const value = bond(n.id);
       const r = outcomeFor(n.id);
@@ -256,6 +257,7 @@ function thank(n: Person) {
 
 /** Подойти к жителю: сначала то, что между вами, потом обычный разговор. */
 export function meet(n: Person) {
+  if (isStranger(n.id)) return n.talk();
   S.seen['met_' + n.id] = 1;
   if (visitor() === n.id) return thank(n);
   if (grudge(n.id))

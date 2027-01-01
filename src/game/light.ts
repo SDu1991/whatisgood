@@ -13,13 +13,15 @@ const mix = (out: T.Color, a: number, b: number, k: number) => out.set(a).lerp(t
 const tint = (out: T.Color, c: number, k: number) => out.lerp(tmp.set(c), k);
 
 export function light() {
-  const a = (S.t - 0.25) * 2 * PI;
+  const stage = RT.stage;
+  const a = ((stage?.t ?? (RT.playing ? S.t : 0.335)) - 0.25) * 2 * PI;
   const height = Math.sin(a);
-  const s = soul();
+  const s = stage ? 0 : soul();
   const day = ss(-0.1, 0.25, height);
   const gold = ss(0.55, 0.05, Math.abs(height)) * day;
   const sad = clamp(-s / 90, 0, 1) * 0.7;
-  const wet = RT.rain === 2 ? 0.7 : RT.rain ? 0.35 : 0;
+  const rain = stage ? stage.rain : RT.rain;
+  const wet = rain === 2 ? 0.7 : rain ? 0.35 : 0;
   const grey = Math.max(sad, wet) * day;
 
   const dir = skyU.s.value.set(Math.cos(a) * 0.8, Math.max(height, -0.3), 0.45).normalize();
@@ -35,6 +37,10 @@ export function light() {
   fog.near = lerp(60, 25, wet);
   fog.far = lerp(290, 150, Math.max(wet, sad * 0.8));
 
+  if (stage) {
+    fog.near = lerp(34, 22, wet);
+    fog.far = lerp(135, 95, wet);
+  }
   mix(sun.color, 0xb4c6ff, 0xfff2da, day);
   tint(sun.color, 0xffc890, gold * 0.6);
   sun.intensity = lerp(0.62, 1.9, day) * (1 - wet * 0.55) * (1 - sad * 0.35);
@@ -52,6 +58,6 @@ export function light() {
 
   // вокруг светлого героя ночью видно дальше
   glow.position.set(P.x, P.y + 2.2, P.z);
-  const own = s > 0 ? 8 + s * 0.55 : Math.max(0, 8 + s * 0.3);
+  const own = stage ? 24 : s > 0 ? 8 + s * 0.55 : Math.max(0, 8 + s * 0.3);
   glow.intensity = (1 - day) * Math.max(S.up.lamp ? 26 : 0, own) + (P.freeT > 0 ? P.freeT * 8 : 0);
 }
