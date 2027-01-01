@@ -43,6 +43,16 @@ React 19, TypeScript, Material UI, three.js, Zustand и Vite. Пакеты ст�
 | `npm run typecheck` | только проверка типов                               |
 | `npm run format`    | привести код к одному стилю                         |
 
+## Сайт игры
+
+Игру можно открыть всем на GitHub Pages: <https://sdu1991.github.io/whatisgood/>. Включается один раз:
+
+1. Репозиторий **Settings → General → Danger Zone → Change visibility** сделать открытым (или перейти на GitHub Pro и оставить закрытым).
+2. **Settings → Pages → Source** выбрать **GitHub Actions**.
+3. **Actions → Сайт игры → Run workflow**.
+
+Дальше сайт обновляется сам после каждого изменения в ветке `main`.
+
 ## Как устроена игра
 
 - **Мешок с камнями.** Каждый грех становится камнем в мешке за спиной. Чем тяжелее мешок, тем медленнее герой и тем меньше света вокруг него ночью.
