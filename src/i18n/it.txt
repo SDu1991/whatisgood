@@ -2531,6 +2531,8 @@ Audio: no
 Audio: sì
 Sicuro? Si cancella tutto
 Ricomincia
+Il browser disegna senza la scheda grafica, perciò il gioco va più lento.
+Apri le impostazioni del browser, attiva l’accelerazione hardware e riavvia il browser.
 Chiesa
 La capanna di fra Luca
 Mulino
@@ -2558,6 +2560,8 @@ Ne hai: 0.
 Mangia
 Comprato
 Prima compra l’asinello
+Non è stato possibile attivare la grafica
+Se non basta, aggiorna il browser o provane un altro.
 Compiti
 Persone
 Coscienza

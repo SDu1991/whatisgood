@@ -1,5 +1,6 @@
 /** Небо: рассеянный свет, солнце, плывущие облака, звёзды. */
 import * as T from 'three';
+import { uLite } from '../core/pace';
 import { C, uT } from '../core/paint';
 import { coarse, sc } from '../core/render';
 import { V3 } from '../core/shapes';
@@ -13,6 +14,7 @@ export const skyU = {
   cov: { value: 0.45 },
   dark: { value: 0 },
   uT,
+  uLite,
 };
 export const sky = new T.Mesh(
   new T.SphereGeometry(1100, 48, 32),
@@ -23,11 +25,11 @@ export const sky = new T.Mesh(
     uniforms: skyU,
     vertexShader:
       'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec3 v;uniform vec3 a,b,s;uniform float n,cov,dark,uT;
+    fragmentShader: `varying vec3 v;uniform vec3 a,b,s;uniform float n,cov,dark,uT,uLite;
  float h(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5);}
  float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
  float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+1.),f.x),f.y);}
- float fb(vec2 p){float r=0.,k=.5;for(int i=0;i<${coarse ? 4 : 6};i++){r+=ns(p)*k;p=mat2(1.6,1.2,-1.2,1.6)*p+3.1;k*=.5;}return r;}
+ float fb(vec2 p){float r=0.,k=.5;for(int i=0;i<${coarse ? 4 : 6};i++){if(i>2&&uLite>.5)break;r+=ns(p)*k;p=mat2(1.6,1.2,-1.2,1.6)*p+3.1;k*=.5;}return r;}
  void main(){vec3 d=normalize(v);float y=max(d.y,0.),k=1.-exp(-y*3.4);vec3 c=mix(b,a,k);float q=max(dot(d,s),0.),day=1.-n;
  c+=vec3(1.,.72,.42)*(pow(q,14.)*.3+pow(q,90.)*.5)*day;c+=vec3(1.,.9,.72)*smoothstep(.9993,.9997,q)*14.*day*(1.-dark*.8);
  if(d.y>.015){vec2 p=d.xz/(d.y+.14)*1.25+uT*vec2(.006,.0025);float w=fb(p*.9+4.),f=fb(p*1.7+w*1.6),e=smoothstep(1.-cov,1.-cov+.3,f*.62+w*.62);

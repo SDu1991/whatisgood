@@ -1,5 +1,6 @@
 /** Краски: матовая основа, собственное свечение цвета и светлый ободок по краю формы. */
 import * as T from 'three';
+import { uDots, uLite } from './pace';
 
 export const uT = { value: 0 };
 export const uEm = { value: 0.24 };
@@ -19,6 +20,9 @@ export interface PaintOptions extends T.MeshStandardMaterialParameters {
   em?: number;
   /** Сила светлого ободка. */
   rim?: number;
+  /** Есть ли короткий путь и не зависит ли свет от стороны листа. */
+  short?: boolean;
+  soft?: boolean;
   /** Дополнительная правка шейдера. */
   patch?: (s: Shader) => void;
   key?: string;
@@ -34,10 +38,49 @@ const HAZE = `
  float sg=pow(saturate(dot(wd/max(fd,.001),uSun)),8.);
  gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor+uSunC*sg*.1,f);}
 #endif`;
-export function paint({ wind, em = 1, rim = 1, patch, key = '', uniforms, ...p }: PaintOptions = {}) {
+/**
+ * Короткий путь для слабых видеокарт: те же краски, солнце, тень, небо и дымка, но без бликов и мелкого рельефа.
+ * Дальше по шейдеру точка уже не идёт. leaf: лист светится насквозь и с изнанки освещён так же.
+ */
+const SHORT = (em: string, leaf: boolean) => `
+ if(uLite>.5){vec3 ln=normalize(vNormal);${!leaf ? '\n#ifdef DOUBLE_SIDED\nif(!gl_FrontFacing)ln=-ln;\n#endif\n' : ''}
+ vec3 lc=hemisphereLights[0].skyColor*(.5+.5*dot(ln,hemisphereLights[0].direction))+hemisphereLights[0].groundColor*(.5-.5*dot(ln,hemisphereLights[0].direction));
+ #ifdef USE_ENVMAP
+ lc+=vec3(2.4,2.65,2.75)*envMapIntensity;
+ #endif
+ float ld=saturate(dot(ln,directionalLights[0].direction));
+ #if defined(USE_SHADOWMAP)&&NUM_DIR_LIGHT_SHADOWS>0
+ if(ld>0.&&receiveShadow)ld*=getShadow(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,directionalLightShadows[0].shadowIntensity,directionalLightShadows[0].shadowBias,directionalLightShadows[0].shadowRadius,vDirectionalShadowCoord[0]);
+ #endif
+ lc+=directionalLights[0].color*ld;
+ #if NUM_POINT_LIGHTS>0
+ {vec3 lp=pointLights[0].position+vViewPosition;float pd=length(lp);lc+=pointLights[0].color*(saturate(dot(ln,lp/pd))*getDistanceAttenuation(pd,pointLights[0].distance,pointLights[0].decay));}
+ #endif
+ float lr=1.-saturate(dot(ln,normalize(vViewPosition)));
+ vec3 ls=directionalLights[0].color*ld*.011;
+ #ifdef USE_ENVMAP
+ ls+=vec3(.76,.85,.9)*envMapIntensity*(.04+.22*lr*lr*lr*lr);
+ #endif
+ gl_FragColor=vec4(diffuseColor.rgb*(lc*.31831+uEm*${em}${leaf ? '+uSunC*.05' : ''})+ls+emissive,diffuseColor.a);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+ ${HAZE}
+ return;}
+#include <roughnessmap_fragment>`;
+export function paint({
+  short = true,
+  soft: flat = false,
+  wind,
+  em = 1,
+  rim = 1,
+  patch,
+  key = '',
+  uniforms,
+  ...p
+}: PaintOptions = {}) {
   const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0, ...p });
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uT, uEm, uRim, uSun, uSunC, uMist }, uniforms);
+    Object.assign(s.uniforms, { uT, uEm, uRim, uSun, uSunC, uMist, uLite, uDots }, uniforms);
     if (wind) s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', WIND);
     s.vertexShader = 'uniform float uT;\n' + s.vertexShader;
     s.fragmentShader =
@@ -48,8 +91,12 @@ export function paint({ wind, em = 1, rim = 1, patch, key = '', uniforms, ...p }
  {float fr=1.-saturate(dot(normal,normalize(vViewPosition)));
  totalEmissiveRadiance+=diffuseColor.rgb*uEm*${em.toFixed(2)}+mix(diffuseColor.rgb,vec3(1.),.45)*fr*fr*fr*uRim*${rim.toFixed(2)};}`,
       );
+    if (short)
+      s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', SHORT(em.toFixed(2), flat));
     patch?.(s);
-    s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', HAZE);
+    s.fragmentShader =
+      '#ifndef LITE\n#define LITE\nuniform float uLite;\n#endif\nuniform float uDots;\n' +
+      s.fragmentShader.replace('#include <fog_fragment>', HAZE);
   };
   m.customProgramCacheKey = () => [wind ? 1 : 0, em, rim, key].join();
   return m;

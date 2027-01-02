@@ -2531,6 +2531,8 @@ Chơi
 Âm thanh: bật
 Chắc chứ? Sẽ xóa hết
 Bắt đầu lại
+Trình duyệt đang vẽ mà không dùng card đồ họa nên trò chơi chạy chậm hơn.
+Hãy mở cài đặt trình duyệt, bật tăng tốc phần cứng rồi khởi động lại trình duyệt.
 Nhà thờ
 Lều của thầy Luca
 Cối xay
@@ -2558,6 +2560,8 @@ Cối xay đang chạy nên bánh mì rẻ.
 Ăn
 Đã mua
 Hãy mua lừa con trước
+Không bật được đồ họa
+Nếu vẫn không được, hãy cập nhật trình duyệt hoặc thử trình duyệt khác.
 Việc
 Mọi người
 Lương tâm

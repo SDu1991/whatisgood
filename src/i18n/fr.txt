@@ -2531,6 +2531,8 @@ Son : non
 Son : oui
 Vraiment ? Tout sera effacé
 Recommencer
+Le navigateur dessine sans la carte graphique, le jeu est donc plus lent.
+Ouvre les paramètres du navigateur, active l’accélération matérielle et redémarre le navigateur.
 Église
 La cabane de frère Luc
 Moulin
@@ -2558,6 +2560,8 @@ Tu en as : 0.
 Manger
 Acheté
 Achète d’abord l’âne
+Impossible d’activer les graphismes
+Si cela ne suffit pas, mets le navigateur à jour ou essaies-en un autre.
 Tâches
 Gens
 Conscience

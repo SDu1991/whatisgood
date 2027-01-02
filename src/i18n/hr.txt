@@ -2531,6 +2531,8 @@ Zvuk: isklj.
 Zvuk: uklj.
 Sigurno? Sve će se izbrisati
 Počni iznova
+Preglednik crta bez grafičke kartice, zato igra radi sporije.
+Otvori postavke preglednika, uključi hardversko ubrzanje i ponovno pokreni preglednik.
 Crkva
 Koliba brata Luke
 Mlin
@@ -2558,6 +2560,8 @@ Imaš: 0.
 Pojedi
 Kupljeno
 Najprije kupi magarčića
+Grafiku nije bilo moguće uključiti
+Ako ne pomogne, ažuriraj preglednik ili isprobaj drugi.
 Zadaci
 Ljudi
 Savjest

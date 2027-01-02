@@ -29,7 +29,7 @@ export const FADE = {
   fragment: `
  {float fn=${NOISE};if(fn>=vFd.x||fn<vFd.y)discard;}`,
   /** Сквозь дерево виден герой: остаётся треть плотности. */
-  ghost: '\nif(vFd.z>1.)diffuseColor.a*=mix(1.,.3,vFd.z-1.);',
+  ghost: `\nif(vFd.z>1.){float gk=mix(1.,.3,vFd.z-1.);if(uDots>.5){if(1.-(1.-gk)*1.45<${NOISE})discard;}else diffuseColor.a*=gk;}`,
 };
 const plant = (key: string, still = false) =>
   paint({
@@ -40,6 +40,7 @@ const plant = (key: string, still = false) =>
     roughness: 0.82,
     rim: 0,
     em: 0.35,
+    soft: true,
     key,
     uniforms: { uHero },
     patch: (s) => {

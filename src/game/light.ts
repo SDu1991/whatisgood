@@ -2,8 +2,9 @@
 import * as T from 'three';
 import { clamp, lerp, PI, ss } from './core/math';
 import { matL, uEm, uMist, uRim, uSun, uSunC } from './core/paint';
+import { pace } from './core/pace';
 import { uHero } from './core/foliage';
-import { fog, glow, hemi, sc, SHADOW, sun } from './core/render';
+import { fog, glow, hemi, sc, sun } from './core/render';
 import { P, RT, S, soul } from './state';
 import { FAIR, inNave } from './world/layout';
 import { uDusk, winM } from './core/solid';
@@ -77,7 +78,7 @@ export function light() {
   side.set(toSun.z, 0, -toSun.x).normalize();
   up.crossVectors(toSun, side);
   at.set(P.x + Math.sin(P.yaw) * 6, P.y, P.z + Math.cos(P.yaw) * 6);
-  const texel = 88 / SHADOW;
+  const texel = 88 / pace.shadow;
   const u = at.dot(side);
   const v = at.dot(up);
   at.addScaledVector(side, Math.round(u / texel) * texel - u).addScaledVector(up, Math.round(v / texel) * texel - v);

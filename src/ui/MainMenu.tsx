@@ -18,6 +18,7 @@ import { wakeAudio } from '../game/audio';
 import { start } from '../game/engine';
 import { wipe } from '../game/state';
 import { hud, useUi } from '../game/store';
+import { noCard } from '../game/core/pace';
 import { LANGS, setLang, tr, useLang, type Lang } from '../i18n';
 import { useSave } from './useSave';
 
@@ -141,6 +142,12 @@ export function MainMenu() {
             </Button>
           )}
         </Stack>
+        {noCard && (
+          <Typography variant="body2" sx={{ bgcolor: '#fff1cf', borderRadius: 3, px: 2, py: 1.25 }}>
+            <span>Браузер рисует без видеокарты, поэтому игра идёт медленнее.</span>{' '}
+            <span>Открой настройки браузера, включи аппаратное ускорение и перезапусти браузер.</span>
+          </Typography>
+        )}
         {!touch && (
           <Typography variant="body2" color="text.secondary">
             {KEYS.map(([k, t], i) => (

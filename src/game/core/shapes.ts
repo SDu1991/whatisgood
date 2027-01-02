@@ -221,6 +221,25 @@ function far(q: Part[], pick: (o: Part) => number[]) {
   }
   return new T.BufferAttribute(I, 1);
 }
+/** Ширина детали: средняя из трёх сторон. Тонкая доска издалека тоньше точки экрана, даже если длинная. */
+const broad = new WeakMap<Part, boolean>();
+function big(o: Part) {
+  let y = broad.get(o);
+  if (y === undefined) {
+    const d = [0, 1, 2].map((k) => {
+      let [a, b] = [1e9, -1e9];
+      for (let i = k; i < o.p.length; i += 3) {
+        if (o.p[i] < a) a = o.p[i];
+        if (o.p[i] > b) b = o.p[i];
+      }
+      return b - a;
+    });
+    y = d.sort((a, b) => a - b)[1] > 0.15;
+    broad.set(o, y);
+  }
+  return y;
+}
+const NOTHING: number[] = [];
 /** Плоская глиняная черепица с закруглённым краем. */
 export const TILE: Raw = (() => {
   const p: number[] = [],
@@ -1041,7 +1060,8 @@ export class GB {
     if (b > 9000) {
       const near = q.some((o) => o.i === TILE.i) ? far(q, (o) => (o.i === TILE.i ? TILE_FAR[0] : o.i)) : null;
       const low = far(q, plain);
-      if (low.count < b * 0.8) g.userData.far = [near ?? g.index, low];
+      const tiny = far(q, (o) => (big(o) ? plain(o) : NOTHING));
+      if (tiny.count < b * 0.8) g.userData.far = [near ?? g.index, low, tiny.count < low.count * 0.9 ? tiny : low];
     }
     return g;
   }

@@ -74,6 +74,8 @@ const PRINTS = 70;
 const prints = new T.InstancedMesh(gF, matW, PRINTS);
 prints.frustumCulled = false;
 for (let i = 0; i < PRINTS; i++) prints.setMatrixAt(i, NONE);
+// не рисуем цветы, которых ещё нет
+prints.count = 0;
 sc.add(prints);
 let print = 0;
 /** Когда на душе светло, за героем распускаются цветы. */
@@ -83,6 +85,7 @@ export function flowerPrint() {
     print,
     M4(P.x + rr(-0.4, 0.4), hAt(P.x, P.z) - 0.02, P.z + rr(-0.4, 0.4), 0, rr(0, 6), 0, rr(0.8, 1.3)),
   );
+  prints.count = Math.max(prints.count, print + 1);
   prints.instanceMatrix.needsUpdate = true;
 }
 

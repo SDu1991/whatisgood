@@ -2531,6 +2531,8 @@ Sonido: no
 Sonido: sí
 ¿Seguro? Se borrará todo
 Empezar de nuevo
+El navegador dibuja sin la tarjeta gráfica, por eso el juego va más lento.
+Abre los ajustes del navegador, activa la aceleración por hardware y reinicia el navegador.
 Iglesia
 La cabaña del hermano Lucas
 Molino
@@ -2558,6 +2560,8 @@ Tienes: 0.
 Comer
 Comprado
 Primero compra el burrito
+No se han podido activar los gráficos
+Si no ayuda, actualiza el navegador o prueba con otro.
 Tareas
 Gente
 Conciencia

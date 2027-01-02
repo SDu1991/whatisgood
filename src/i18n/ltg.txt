@@ -2531,6 +2531,8 @@ Skaņa: izsl.
 Skaņa: īsl.
 Taišni? Vyss izadziess
 Suokt nu jauna
+Puorlyuks zeimoj bez videokartis, partū spēle īt lānuok.
+Atver puorlyuka īstatejumus, īslēdz aparaturys puotrynuojumu i palaid puorlyuku nu jauna.
 Bazneica
 Bruoļa Lukys byuda
 Dziernovys
@@ -2558,6 +2560,8 @@ Ir: 0.
 Apēst
 Nūpierkts
 Pyrma nūpierc ezeleiti
+Naizadeve īslēgt grafiku
+Ka tys napaleidz, atjaunoj puorlyuku voi paraugi cytu.
 Dorbi
 Ļauds
 Sirdsapziņa

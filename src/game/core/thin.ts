@@ -3,29 +3,41 @@
  * Форма, краски и фактура остаются, потому что меняется только список граней.
  */
 import * as T from 'three';
+import { pace } from './pace';
 import { cam, coarse, sc } from './render';
 
 /** Сторона клетки, в которой вершины сливаются, и расстояние, с которого это незаметно. */
 const LEVELS = [
   { cell: 0.03, from: coarse ? 12 : 17 },
   { cell: 0.085, from: coarse ? 36 : 52 },
+  // дальше пропадают детали уже 15 см: они тоньше точки экрана
+  { cell: 0.16, from: coarse ? 80 : 115 },
 ];
+/** Ближе этого не упрощаем даже на самой слабой видеокарте: стали бы видны щели. */
+const NEAR = [5, 15, 55];
 const MIN = 3000;
 interface Big {
   m: T.Mesh;
   levels: T.BufferGeometry[];
   ready: boolean;
+  /** Человек или зверь: вблизи всегда подробный. */
+  body: boolean;
 }
 const bigs: Big[] = [];
 const seen = new WeakSet<T.Mesh>();
 const done = new WeakMap<T.BufferGeometry, T.BufferGeometry[]>();
 
 /** Список граней, где близкие вершины одной стороны и одного материала заменены одной. */
-function* merge(g: T.BufferGeometry, cell: number): Generator<void, T.BufferAttribute> {
+function* merge(
+  g: T.BufferGeometry,
+  cell: number,
+  I: ArrayLike<number> = g.index!.array,
+): Generator<void, T.BufferAttribute> {
   const P = g.attributes.position.array;
   const N = g.attributes.normal.array;
-  const I = g.index!.array;
   const n = P.length / 3;
+  // волосы не сливаются с кожей, пряжка с поясом
+  const K = g.attributes.kind?.array;
   let [x0, y0, z0] = [1e9, 1e9, 1e9];
   for (let i = 0; i < P.length; i += 3) {
     if (P[i] < x0) x0 = P[i];
@@ -48,6 +60,7 @@ function* merge(g: T.BufferGeometry, cell: number): Generator<void, T.BufferAttr
     b |=
       ((u > 0.45 ? 1 : u < -0.45 ? 2 : 0) + (w > 0.45 ? 3 : w < -0.45 ? 6 : 0) + (e > 0.45 ? 9 : e < -0.45 ? 18 : 0)) <<
       15;
+    if (K) b |= K[v] << 20;
     A[v] = a;
     B[v] = b;
     let h = (Math.imul(a, 0x9e3779b1) ^ Math.imul(b, 0x85ebca6b)) >>> 0;
@@ -86,7 +99,9 @@ function* prepare(o: Big) {
     // у крыш свой готовый список граней
     const far = g.userData.far as T.BufferAttribute[] | undefined;
     for (const { cell } of LEVELS) {
-      const ix = far?.[L.length - 1] ?? (yield* merge(g, cell));
+      let ix = far?.[L.length - 1] ?? (yield* merge(g, cell));
+      // каменная кладка из отдельных деталей почти не худеет: вдали сливаем её вершины
+      if (far && L.length === LEVELS.length && ix.count > g.index!.count * 0.3) ix = yield* merge(g, cell, ix.array);
       const q = new T.BufferGeometry();
       for (const k in g.attributes) q.setAttribute(k, g.attributes[k]);
       q.setIndex(ix);
@@ -110,7 +125,7 @@ function gather() {
     // людей и статуи можно упрощать: они гладкие, и их грани сливаются сами
     const body = /human|statue/.test((m.material as T.Material).customProgramCacheKey?.() ?? '');
     if (!g.userData.far && !body) return;
-    bigs.push({ m, levels: [], ready: false });
+    bigs.push({ m, levels: [], ready: false, body });
   });
 }
 let work: Generator<void, unknown> | null = null;
@@ -142,7 +157,7 @@ export function thinTick() {
     if (work.next().done) work = null;
   } while (performance.now() < until);
   if (wait % 4) return;
-  const k = Math.tan((cam.fov * Math.PI) / 360) / 0.554;
+  const k = Math.tan((cam.fov * Math.PI) / 360) / 0.554 / Math.max(0.2, pace.reach * pace.scale);
   for (const o of bigs) {
     if (!o.ready) continue;
     if (!o.levels.includes(o.m.geometry)) {
@@ -153,12 +168,13 @@ export function thinTick() {
     }
     const { center, radius } = o.levels[0].boundingSphere!;
     at.copy(center).applyMatrix4(o.m.matrixWorld);
-    const d = (at.distanceTo(cam.position) - radius) * k;
+    const gap = at.distanceTo(cam.position) - radius;
+    const d = o.body && gap < 9 ? 0 : gap * k;
     let want = 0;
     for (let i = 0; i < LEVELS.length; i++) {
       // небольшой запас, чтобы не переключаться туда и обратно
       const on = o.m.geometry === o.levels[i + 1] || want > i + 1;
-      if (d > LEVELS[i].from - (on ? 2 : 0)) want = i + 1;
+      if (d > LEVELS[i].from - (on ? 2 : 0) && gap > NEAR[i]) want = i + 1;
     }
     const g = o.levels[want];
     if (o.m.geometry !== g) o.m.geometry = g;

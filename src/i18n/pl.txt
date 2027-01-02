@@ -2531,6 +2531,8 @@ Dźwięk: wył.
 Dźwięk: wł.
 Na pewno? Wszystko zniknie
 Zacznij od nowa
+Przeglądarka rysuje bez karty graficznej, dlatego gra działa wolniej.
+Otwórz ustawienia przeglądarki, włącz akcelerację sprzętową i uruchom przeglądarkę ponownie.
 Kościół
 Chata brata Łukasza
 Młyn
@@ -2558,6 +2560,8 @@ Masz: 0.
 Zjedz
 Kupione
 Najpierw kup osiołka
+Nie udało się włączyć grafiki
+Jeśli to nie pomoże, zaktualizuj przeglądarkę albo spróbuj innej.
 Sprawy
 Ludzie
 Sumienie

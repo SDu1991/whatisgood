@@ -2531,6 +2531,8 @@ Sound: off
 Sound: on
 Sure? Everything will be erased
 Start over
+The browser is drawing without the graphics card, so the game runs slower.
+Open the browser settings, turn on hardware acceleration and restart the browser.
 Church
 Brother Luke’s hut
 Mill
@@ -2558,6 +2560,8 @@ You have: 0.
 Eat
 Bought
 Buy the donkey first
+Could not turn on the graphics
+If that does not help, update the browser or try another one.
 Tasks
 People
 Conscience

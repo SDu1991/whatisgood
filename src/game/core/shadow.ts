@@ -3,8 +3,11 @@
  * а всё живое дорисовывается поверх готовой карты каждый кадр. Вид тот же, работы в разы меньше.
  */
 import * as T from 'three';
-import { ren, sc, SHADOW, sun } from './render';
+import { pace } from './pace';
+import { ren, sc, sun } from './render';
 
+/** Сторона карты теней. */
+let edge = pace.shadow;
 /** На сколько кадров растянута неподвижная карта. */
 const PARTS = 10;
 /** Слои: 2..11 части неподвижного мира, 12 живое. */
@@ -12,12 +15,12 @@ const BIT = 2;
 const LIVE = 1 << (BIT + PARTS);
 
 const target = () => {
-  const t = new T.WebGLRenderTarget(SHADOW, SHADOW, {
+  const t = new T.WebGLRenderTarget(edge, edge, {
     format: T.RedFormat,
     minFilter: T.NearestFilter,
     magFilter: T.NearestFilter,
   });
-  const d = (t.depthTexture = new T.DepthTexture(SHADOW, SHADOW, T.UnsignedShortType));
+  const d = (t.depthTexture = new T.DepthTexture(edge, edge, T.UnsignedShortType));
   d.compareFunction = T.LessEqualCompare;
   d.minFilter = d.magFilter = T.LinearFilter;
   return t;
@@ -25,7 +28,8 @@ const target = () => {
 /** Готовая неподвижная карта, строящаяся неподвижная карта и та, которую видит кадр. */
 let front = target();
 let back = target();
-const shown = target();
+let shown = target();
+sun.shadow.mapSize.set(edge, edge);
 /** Откуда светило солнце, когда карту рисовали. */
 class Anchor {
   from = new T.Vector3();
@@ -63,6 +67,7 @@ function census() {
       load[part] += weight(o);
       c = { o, m: new Float32Array(16), part, live: false, hidden: !!o.userData.shadowOnly, seen: false };
       known.set(o, c);
+      stir = true;
       o.layers.mask = (c.hidden ? 0 : 1) | (1 << (BIT + part));
     }
     casters.push(c);
@@ -93,6 +98,7 @@ function watch() {
       }
     if (!same && c.seen) {
       c.live = true;
+      stir = true;
       load[c.part] -= weight(c.o);
       c.o.layers.mask = (c.hidden ? 0 : 1) | LIVE;
     }
@@ -151,7 +157,7 @@ function measure(a: Anchor) {
     y0 = Math.min(y0, v - r);
     y1 = Math.max(y1, v + r);
   }
-  const px = (k: number, e: number) => Math.max(0, Math.min(SHADOW, Math.round((k * 0.5 + 0.5) * SHADOW) + e));
+  const px = (k: number, e: number) => Math.max(0, Math.min(edge, Math.round((k * 0.5 + 0.5) * edge) + e));
   now[0] = px(x0, -4);
   now[1] = px(y0, -4);
   now[2] = px(x1, 4);
@@ -166,7 +172,7 @@ function restore(whole: boolean) {
   ren.state.setScissorTest(false);
   ren.state.bindFramebuffer(gl.READ_FRAMEBUFFER, fb(front));
   ren.state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fb(shown));
-  const [a, b, c, d] = whole ? [0, 0, SHADOW, SHADOW] : was;
+  const [a, b, c, d] = whole ? [0, 0, edge, edge] : was;
   if (c > a && d > b) gl.blitFramebuffer(a, b, c, d, a, b, c, d, gl.DEPTH_BUFFER_BIT, gl.NEAREST);
   ren.state.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
 }
@@ -174,14 +180,35 @@ function restore(whole: boolean) {
 let step = 0;
 let tick = 0;
 let fresh = true;
+let beat = 0;
+/** Кто-то тронулся с места или появился: неподвижную карту пора обновить. */
+let stir = false;
+let since = 0;
 /** Всё сменилось разом: другая сцена или прыжок во времени. */
 export const shadowsAnew = () => {
   tick = 0;
   fresh = true;
 };
 ren.initRenderTarget(shown);
+/** Другая сторона карты: на слабых видеокартах меньше. */
+function remap() {
+  edge = pace.shadow;
+  for (const t of [front, back, shown]) {
+    t.depthTexture!.dispose();
+    t.dispose();
+  }
+  front = target();
+  back = target();
+  shown = target();
+  ren.initRenderTarget(shown);
+  sun.shadow.mapSize.set(edge, edge);
+  shadowsAnew();
+}
 ren.shadowMap.render = (_lights: T.Light[], scene: T.Scene, cam: T.Camera) => {
   if (scene !== sc) return;
+  if (edge !== pace.shadow) remap();
+  // слабой видеокарте хватает теней через кадр
+  if (++beat % pace.live && !fresh) return;
   if (tick-- <= 0) {
     census();
     tick = 12;
@@ -197,9 +224,15 @@ ren.shadowMap.render = (_lights: T.Light[], scene: T.Scene, cam: T.Camera) => {
   const all = fresh || lag > 16 || turn < 0.998;
   if (all) step = 0;
   let whole = false;
+  // стоим на месте, солнце почти не сдвинулось, ничего не изменилось: прошлая карта ещё верна
+  since++;
+  const calm =
+    !all && !step && !stir && since < 90 && lag < (pace.lite ? 3.5 : 2) && turn > (pace.lite ? 0.99999 : 0.999998);
   // быстро едем: догоняем большими частями
-  for (let n = all ? PARTS : lag > 5 ? 3 : 1; n > 0; n--) {
+  for (let n = calm ? 0 : all ? PARTS : lag > 5 ? 3 : 1; n > 0; n--) {
     if (!step) {
+      stir = false;
+      since = 0;
       rear.from.copy(from);
       rear.at.copy(at);
       dir.copy(from).sub(at).normalize();

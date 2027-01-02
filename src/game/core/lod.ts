@@ -1,5 +1,6 @@
 /** Дальность: рядом подробная модель, вдали та же форма попроще. Одна проступает сквозь другую, без скачка. */
 import * as T from 'three';
+import { pace } from './pace';
 import { cam, coarse, sc } from './render';
 import { onShadow } from './shadow';
 import { FINE, V3 } from './shapes';
@@ -24,6 +25,9 @@ interface Level {
   /** Видна от и до. */
   from: number;
   to: number;
+  /** Те же границы с поправкой на силу видеокарты. */
+  a: number;
+  b: number;
   n: number;
 }
 const LODS: Lod[] = [];
@@ -58,7 +62,7 @@ export class Lod {
       q.receiveShadow = true;
       q.renderOrder = 1;
       sc.add(q);
-      return { q, lv, from: edge[i], to: edge[i + 1], n: 0 };
+      return { q, lv, from: edge[i], to: edge[i + 1], a: 0, b: 0, n: 0 };
     });
     if (o.tree) this.shape = shapeOf(models[0]);
     // тень всегда от одной и той же модели, поэтому она тоже не меняется
@@ -86,8 +90,16 @@ export class Lod {
   /** Кто виден: камера в (x, z) смотрит вдоль (dx, dz), co и si задают ширину взгляда. */
   refresh(x: number, z: number, dx: number, dz: number, co: number, si: number) {
     const { a, g, levels, r } = this;
-    for (const l of levels) l.n = 0;
-    const end = (levels[levels.length - 1].to * BAND + SLACK) ** 2;
+    // слабой видеокарте подробные модели нужны только вблизи, но лес на холмах остаётся
+    const top = levels.length - 1,
+      near = pace.reach,
+      wide = 0.35 + 0.65 * near;
+    levels.forEach((l, j) => {
+      l.n = 0;
+      l.a = l.from * near;
+      l.b = l.to * (j < top ? near : wide);
+    });
+    const end = (levels[top].b * BAND + SLACK) ** 2;
     for (let i = 0; i < this.n; i++) {
       const k = i * 16,
         u = a[k + 12] - x,
@@ -101,13 +113,13 @@ export class Lod {
       const d = Math.sqrt(d2);
       for (let j = 0; j < levels.length; j++) {
         const l = levels[j];
-        if (d < l.from - SLACK || d > l.to * BAND + SLACK) continue;
+        if (d < l.a - SLACK || d > l.b * BAND + SLACK) continue;
         const A = l.q.instanceMatrix.array,
           o = l.n * 16;
         for (let q = 0; q < 16; q++) A[o + q] = a[k + q];
         const L = l.lv.array as Float32Array;
-        L[l.n * 3] = l.from;
-        L[l.n * 3 + 1] = l.to;
+        L[l.n * 3] = l.a;
+        L[l.n * 3 + 1] = l.b;
         L[l.n * 3 + 2] = this.shape ? 1 + g[i] : 0;
         if (!j) this.slots[l.n] = i;
         l.n++;
@@ -172,7 +184,7 @@ onShadow((at, side, up) => {
   for (const o of LODS) o.shade(at, side, up, 46);
 });
 
-const _ld = { x: 1e9, z: 0, a: 0, w: 0 },
+const _ld = { x: 1e9, z: 0, a: 0, w: 0, f: 0 },
   _dv = V3(0, 0, 0),
   _fc = V3(0, 0, 0);
 export function lodTick(force = false, dt = 0, hero?: T.Vector3) {
@@ -186,13 +198,15 @@ export function lodTick(force = false, dt = 0, hero?: T.Vector3) {
       force ||
       Math.hypot(p.x - _ld.x, p.z - _ld.z) > SLACK * 0.9 ||
       Math.abs(Math.sin((a - _ld.a) / 2)) > 0.06 ||
-      Math.abs(wide - _ld.w) > 0.05;
+      Math.abs(wide - _ld.w) > 0.05 ||
+      Math.abs(pace.reach - _ld.f) > 0.02 ||
+      (pace.reach === pace.far && _ld.f !== pace.far);
   if (mv) {
-    Object.assign(_ld, { x: p.x, z: p.z, a, w: wide });
+    Object.assign(_ld, { x: p.x, z: p.z, a, w: wide, f: pace.reach });
     for (const m of FINE) {
       const { center, radius } = m.geometry.boundingSphere!;
       _fc.copy(center).applyMatrix4(m.matrixWorld);
-      m.visible = Math.hypot(_fc.x - p.x, _fc.z - p.z) - radius < (coarse ? 45 : 85);
+      m.visible = Math.hypot(_fc.x - p.x, _fc.z - p.z) - radius < (coarse ? 45 : 85) * Math.max(0.45, pace.reach);
     }
   }
   const co = Math.cos(Math.min(wide, 1.55)),

@@ -2531,6 +2531,8 @@ Skaņa: izsl.
 Skaņa: iesl.
 Tiešām? Viss izdzēsīsies
 Sākt no jauna
+Pārlūks zīmē bez videokartes, tāpēc spēle darbojas lēnāk.
+Atver pārlūka iestatījumus, ieslēdz aparatūras paātrinājumu un restartē pārlūku.
 Baznīca
 Brāļa Lūkas būda
 Dzirnavas
@@ -2558,6 +2560,8 @@ Ir: 0.
 Apēst
 Nopirkts
 Vispirms nopērc ēzelīti
+Neizdevās ieslēgt grafiku
+Ja tas nepalīdz, atjaunini pārlūku vai pamēģini citu.
 Darbi
 Ļaudis
 Sirdsapziņa

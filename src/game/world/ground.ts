@@ -1,8 +1,9 @@
 /** Земля и вода. */
 import * as T from 'three';
 import { clamp, lerp, ns, PI, ss } from '../core/math';
+import { pace } from '../core/pace';
 import { paint } from '../core/paint';
-import { coarse, sc } from '../core/render';
+import { cam, coarse, sc } from '../core/render';
 import { normals, V3 } from '../core/shapes';
 import { LAYER, surfaces } from '../core/textures';
 import { CL, FAIR, FIELD, HALF, HAMLETS, hAt, HG, inField, N, roadD, woods, WY } from './layout';
@@ -116,7 +117,7 @@ export const earth = (weights: string, uniforms: Record<string, T.IUniform>, par
       );
     s.fragmentShader =
       `precision highp sampler2DArray;uniform sampler2DArray uSurf;varying vec3 vWP;float eh;${pars}
- vec4 lay(float l,vec2 p){vec4 a=texture(uSurf,vec3(p,l));${coarse ? 'return a;' : 'vec4 b=texture(uSurf,vec3(mat2(.8,.6,-.6,.8)*p*.37+.3,l));return mix(a,b,.42);'}}\n` +
+ vec4 lay(float l,vec2 p){vec4 a=texture(uSurf,vec3(p,l));${coarse ? 'return a;' : 'if(uLite>.5)return a;vec4 b=texture(uSurf,vec3(mat2(.8,.6,-.6,.8)*p*.37+.3,l));return mix(a,b,.42);'}}\n` +
       s.fragmentShader
         .replace(
           '#include <map_fragment>',
@@ -140,6 +141,54 @@ export const earth = (weights: string, uniforms: Record<string, T.IUniform>, par
         );
   },
 });
+/** Участок земли и его списки граней: вблизи каждая кочка, вдали реже. */
+interface Tile {
+  m: T.Mesh;
+  levels: T.BufferGeometry[];
+}
+const tiles: Tile[] = [];
+/** Шаг сетки вдали и расстояние, с которого разница меньше точки экрана. */
+const SPARSE = [
+  { s: 3, from: 95 },
+  { s: 5, from: 190 },
+];
+/** Редкая сетка участка. По краю остаются все точки, поэтому между соседями нет щелей. */
+function sparse(i0: number, j0: number, S: number, s: number) {
+  const q: number[] = [],
+    at = (i: number, j: number) => (j0 + j) * (N + 1) + i0 + i;
+  for (let j = s; j < S - s; j += s)
+    for (let i = s; i < S - s; i += s)
+      q.push(at(i, j), at(i, j + s), at(i + s, j), at(i + s, j), at(i, j + s), at(i + s, j + s));
+  // каёмка: частый край сшивается с редкой серединой
+  const sides: ((u: number, d: number) => number)[] = [
+    (u, d) => at(u, d),
+    (u, d) => at(S - d, u),
+    (u, d) => at(S - u, S - d),
+    (u, d) => at(d, S - u),
+  ];
+  for (const f of sides) {
+    let a = 0,
+      b = s;
+    while (a < S || b < S - s)
+      if (b >= S - s || (a < S && a + 0.5 < b + s / 2)) q.push(f(a, 0), f(b, s), f(++a, 0));
+      else q.push(f(a, 0), f(b, s), f((b += s), s));
+  }
+  return q;
+}
+/** Подробность земли по расстоянию до камеры. */
+export function groundTick() {
+  const k = Math.max(0.4, pace.reach),
+    c = cam.position;
+  for (const t of tiles) {
+    const b = t.levels[0].boundingSphere!,
+      d = Math.hypot(b.center.x - c.x, b.center.z - c.z) - b.radius;
+    let want = 0;
+    SPARSE.forEach((o, i) => {
+      if (d > o.from * k - (t.m.geometry === t.levels[i + 1] ? 4 : 0)) want = i + 1;
+    });
+    t.m.geometry = t.levels[want];
+  }
+}
 {
   const p = new Float32Array((N + 1) * (N + 1) * 3),
     u = new Float32Array((N + 1) * (N + 1) * 2),
@@ -186,7 +235,16 @@ export const earth = (weights: string, uniforms: Record<string, T.IUniform>, par
         V3((I_ + S / 2) * CL - HALF, (lo + hi) / 2, (J + S / 2) * CL - HALF),
         Math.hypot(w * 0.71, (hi - lo) / 2) + 2,
       );
+      const levels = [g];
+      for (const { s } of SPARSE) {
+        const e = new T.BufferGeometry();
+        for (const k in g.attributes) e.setAttribute(k, g.attributes[k]);
+        e.setIndex(sparse(I_, J, S, s));
+        e.boundingSphere = g.boundingSphere;
+        levels.push(e);
+      }
       const m = new T.Mesh(g, gm);
+      tiles.push({ m, levels });
       m.receiveShadow = true;
       // земля после всего, что на ней стоит: закрытые места видеокарта пропускает
       m.renderOrder = 2;
@@ -224,6 +282,7 @@ const wet = (uDeep: T.IUniform<T.DataTexture>, uSpan: T.IUniform<number>) =>
     roughness: 0.12,
     rim: 0,
     em: 0.25,
+    short: false,
     key: 'water',
     uniforms: { uDeep, uSpan },
     patch: (s) => {

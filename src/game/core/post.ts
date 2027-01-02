@@ -79,7 +79,7 @@ const raysM = pass(
   { tD: dt, tA: { value: null }, uS: { value: new T.Vector2() }, uK: { value: 0 } },
 );
 const lastM = pass(
-  `varying vec2 v;uniform sampler2D tC,tA,tB,tR;uniform vec3 uSunC;uniform float uAo,uT,uBig;uniform vec2 uPx;
+  `varying vec2 v;uniform sampler2D tC,tA,tB,tR;uniform vec3 uSunC;uniform float uAo,uT,uBig,uGlow;uniform vec2 uPx;
  ${FILM}
  // плавное увеличение, когда мир нарисован мельче холста
  vec3 big(vec2 u){vec2 z=1./uPx,p=u*z,q=floor(p-.5)+.5,f=p-q,w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),
@@ -87,11 +87,11 @@ const lastM = pass(
   vec3 c=texture2D(tC,vec2(b.x,a.y)).rgb*w.x*w0.y+texture2D(tC,vec2(a.x,b.y)).rgb*w0.x*w.y+texture2D(tC,b).rgb*w.x*w.y+texture2D(tC,vec2(d.x,b.y)).rgb*w3.x*w.y+texture2D(tC,vec2(b.x,d.y)).rgb*w.x*w3.y;
   return max(vec3(0.),c/(w.x*w0.y+w0.x*w.y+w.x*w.y+w3.x*w.y+w.x*w3.y));}
  void main(){vec3 c=uBig>.5?big(v):texture2D(tC,v).rgb;
- vec3 n=texture2D(tC,v+vec2(0.,uPx.y)).rgb+texture2D(tC,v-vec2(0.,uPx.y)).rgb+texture2D(tC,v+vec2(uPx.x,0.)).rgb+texture2D(tC,v-vec2(uPx.x,0.)).rgb;
- c=max(vec3(0.),c+clamp((c-n*.25)*.22,-.06*(c+.1),.06*(c+.1)));
+ if(uBig>-.5){vec3 n=texture2D(tC,v+vec2(0.,uPx.y)).rgb+texture2D(tC,v-vec2(0.,uPx.y)).rgb+texture2D(tC,v+vec2(uPx.x,0.)).rgb+texture2D(tC,v-vec2(uPx.x,0.)).rgb;
+ c=max(vec3(0.),c+clamp((c-n*.25)*.22,-.06*(c+.1),.06*(c+.1)));}
  // сквозь прозрачное дерево затенение листьев на героя не ложится
- float a=mix(1.,texture2D(tA,v).r,uAo*smoothstep(.82,.95,texture2D(tC,v).a));c*=mix(vec3(a),vec3(1.),vec3(.06,.03,.0)*(1.-a));
- c+=texture2D(tB,v).rgb*.1+texture2D(tR,v).r*uSunC*.16;
+ if(uAo>0.){float a=mix(1.,texture2D(tA,v).r,uAo*smoothstep(.82,.95,texture2D(tC,v).a));c*=mix(vec3(a),vec3(1.),vec3(.06,.03,.0)*(1.-a));}else c*=.9;
+ if(uGlow>0.)c+=texture2D(tB,v).rgb*uGlow+texture2D(tR,v).r*uSunC*.16;
  c=film(c);vec2 q=v-.5;c*=1.-dot(q,q)*.34;c+=(fract(sin(dot(v+fract(uT),vec2(12.9898,78.233)))*43758.5453)-.5)/255.;
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
@@ -105,6 +105,7 @@ const lastM = pass(
     uAo: { value: 0.92 },
     uT: { value: 0 },
     uBig: { value: 0 },
+    uGlow: { value: 0.1 },
     uPx: px,
   },
 );
@@ -113,8 +114,12 @@ export const target = () => (quality.post ? main : null);
 const size = new T.Vector2();
 export function resizePost() {
   ren.getDrawingBufferSize(size);
-  const w = Math.max(8, Math.round(size.x * pace.scale));
-  const h = Math.max(8, Math.round(size.y * pace.scale));
+  const w = Math.max(8, Math.round(size.x * pace.zoom));
+  const h = Math.max(8, Math.round(size.y * pace.zoom));
+  if (main.samples !== pace.msaa) {
+    main.samples = pace.msaa;
+    main.dispose();
+  }
   if (main.width === w && main.height === h) return;
   main.setSize(w, h);
   px.value.set(1 / w, 1 / h);
@@ -125,32 +130,8 @@ export function resizePost() {
 }
 const sp = new T.Vector3();
 let shone = true;
-/** Нарисовать кадр. На слабых устройствах без дополнительных проходов. */
-export function paintFrame(time: number) {
-  if (!quality.post) {
-    ren.setRenderTarget(null);
-    ren.render(sc, cam);
-    return;
-  }
-  resizePost();
-  ren.setRenderTarget(main);
-  ren.render(sc, cam);
-  inv.value.copy(cam.projectionMatrixInverse);
-  proj.value.copy(cam.projectionMatrix);
-  lastM.uniforms.uAo.value = pace.light ? 0 : 0.92;
-  if (!pace.light) {
-    draw(aoM, ao);
-    draw(blurM, ao2);
-  }
-  // лучи видны, когда смотришь в сторону солнца
-  sp.copy(uSun.value).multiplyScalar(500).add(cam.position).project(cam);
-  const ahead = sp.z < 1 && uSun.value.y > 0.02;
-  raysM.uniforms.uS.value.set(sp.x * 0.5 + 0.5, sp.y * 0.5 + 0.5);
-  const beam = ahead && !pace.light ? Math.max(0, 1.25 - Math.hypot(sp.x, sp.y) * 0.5) : 0;
-  raysM.uniforms.uK.value = beam;
-  // лучей не видно: достаточно один раз стереть прошлые
-  if (beam || shone) draw(raysM, rays);
-  shone = beam > 0;
+/** Сияние ярких мест. */
+function bloom() {
   let from: T.WebGLRenderTarget = main;
   mips.forEach((t, i) => {
     downM.uniforms.tA.value = from.texture;
@@ -166,7 +147,36 @@ export function paintFrame(time: number) {
     draw(upM, mips[i - 1]);
   }
   ren.autoClear = true;
+}
+/** Нарисовать кадр. На слабых устройствах без дополнительных проходов. */
+export function paintFrame(time: number) {
+  if (!quality.post) {
+    ren.setRenderTarget(null);
+    ren.render(sc, cam);
+    return;
+  }
+  resizePost();
+  ren.setRenderTarget(main);
+  ren.render(sc, cam);
+  inv.value.copy(cam.projectionMatrixInverse);
+  proj.value.copy(cam.projectionMatrix);
+  lastM.uniforms.uAo.value = pace.ao ? 0.92 : 0;
+  if (pace.ao) {
+    draw(aoM, ao);
+    draw(blurM, ao2);
+  }
+  // лучи видны, когда смотришь в сторону солнца
+  sp.copy(uSun.value).multiplyScalar(500).add(cam.position).project(cam);
+  const ahead = sp.z < 1 && uSun.value.y > 0.02;
+  raysM.uniforms.uS.value.set(sp.x * 0.5 + 0.5, sp.y * 0.5 + 0.5);
+  const beam = ahead && pace.rays ? Math.max(0, 1.25 - Math.hypot(sp.x, sp.y) * 0.5) : 0;
+  raysM.uniforms.uK.value = beam;
+  // лучей не видно: достаточно один раз стереть прошлые
+  if (beam || shone) draw(raysM, rays);
+  shone = beam > 0;
+  lastM.uniforms.uGlow.value = pace.bloom ? 0.1 : 0;
+  if (pace.bloom) bloom();
   lastM.uniforms.uT.value = time;
-  lastM.uniforms.uBig.value = pace.scale < 1 ? 1 : 0;
+  lastM.uniforms.uBig.value = pace.zoom < 0.999 ? 1 : pace.lite ? -1 : 0;
   draw(lastM, null);
 }

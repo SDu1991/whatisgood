@@ -31,6 +31,7 @@ import { closePanel, say } from './talk';
 import { findTarget, type Target } from './target';
 import { bell, hallView, sails } from './world/buildings';
 import { gy, inNave, solid, STAGE_X, zoneOf } from './world/layout';
+import { groundTick } from './world/ground';
 import { grassAt } from './world/nature';
 import { sky, skyU } from './world/sky';
 import { tr } from '../i18n';
@@ -206,7 +207,7 @@ export function frame(ms: number) {
   last = ms;
   RT.time += dt;
   uT.value = RT.time;
-  if (keepPace(raw) && !quality.post) resize();
+  if (keepPace(raw)) resize();
   if (RT.playing) playFrame(dt);
   else menuFrame(dt);
   sails.rotation.z = RT.time * (RT.rain ? 1.4 : 0.5);
@@ -214,6 +215,7 @@ export function frame(ms: number) {
   sky.position.copy(cam.position);
   lodTick(false, dt, RT.playing ? uHero.value : undefined);
   thinTick();
+  groundTick();
   warmTick();
   paintFrame(RT.time);
   if (!RT.playing) return;
@@ -229,7 +231,13 @@ export function frame(ms: number) {
 
 export function resize() {
   // без проходов после кадра чёткость меняет сам холст
-  ren.setPixelRatio(quality.ratio * (quality.post ? 1 : pace.scale));
+  // на слабой видеокарте и сам холст не больше, чем Full HD
+  const area = innerWidth * innerHeight;
+  const full = pace.lite ? Math.min(quality.ratio, Math.sqrt(2.1e6 / area)) : quality.ratio;
+  const world = full * pace.scale;
+  const sheet = quality.post ? Math.max(world, Math.min(full, Math.sqrt(pace.canvas / area))) : world;
+  pace.zoom = world / sheet;
+  ren.setPixelRatio(sheet);
   ren.setSize(innerWidth, innerHeight, false);
   cam.aspect = innerWidth / innerHeight;
   cam.fov = innerWidth < innerHeight ? 68 : 58;

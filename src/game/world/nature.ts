@@ -4,6 +4,7 @@ import { leafM, Plant, stillM, uHero } from '../core/foliage';
 import { Lod, type LodOptions } from '../core/lod';
 import { mul, ns, rr, sg } from '../core/math';
 import { paint } from '../core/paint';
+import { pace } from '../core/pace';
 import { coarse, sc } from '../core/render';
 import { GB, M4, V3 } from '../core/shapes';
 import { BARK, CELL } from '../core/textures';
@@ -348,6 +349,7 @@ const bladeM = paint({
   roughness: 1,
   rim: 0,
   em: 0.3,
+  soft: true,
   key: 'blade',
   uniforms: { uMap: { value: mapT }, uHero, uSown },
   patch: (s) => {
@@ -431,6 +433,8 @@ interface Patch {
   cz: number;
   x: number;
   z: number;
+  /** Сколько здесь растёт. */
+  n: number;
 }
 interface Carpet {
   cells: Patch[];
@@ -478,7 +482,7 @@ const carpet = (
         rr(0, 6),
       ]);
       sc.add(q);
-      cells.push({ q, d, cx: (a + 0.5) * side, cz: (b + 0.5) * side, x: 1e9, z: 1e9 });
+      cells.push({ q, d, cx: (a + 0.5) * side, cz: (b + 0.5) * side, x: 1e9, z: 1e9, n: 0 });
     }
   return { cells, tile, where, stage, reach: tile * (blade ? 0.48 : 0.47), half: side * 0.71 };
 };
@@ -553,7 +557,8 @@ export function grassAt(px: number, pz: number) {
       const sx = Math.round((px - c.cx) / tile) * tile,
         sz = Math.round((pz - c.cz) / tile) * tile;
       if (anew || sx !== c.x || sz !== c.z) sow(c, sx, sz, where, stage);
-      c.q.visible = c.q.count > 0 && Math.hypot(px - c.cx - sx, pz - c.cz - sz) < reach + half;
+      c.q.count = Math.ceil(c.n * pace.lawn);
+      c.q.visible = c.n > 0 && Math.hypot(px - c.cx - sx, pz - c.cz - sz) < reach + half;
     }
 }
 /** Засеять клетку на новом месте. */
@@ -581,7 +586,7 @@ function sow(c: Patch, sx: number, sz: number, where: Where, stage: boolean) {
     hi = Math.max(hi, h);
     q.setMatrixAt(n++, M4(x, h - 0.03, z, 0, e[3], 0, e[2]));
   }
-  q.count = n;
+  c.n = n;
   if (!n) return;
   q.instanceMatrix.needsUpdate = true;
   const r = Math.hypot(...[0, 1].map((k) => Math.max(...d.map((e) => Math.abs(e[k] - (k ? c.cz : c.cx))))));
