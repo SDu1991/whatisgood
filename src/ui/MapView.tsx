@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Box, Button, Typography } from '@mui/material';
 import { PI } from '../game/core/math';
+import { headFont, tr } from '../i18n';
 import { SAINTS } from '../game/data';
 import { gift, P, S } from '../game/state';
 import { quest } from '../game/story/quests';
@@ -61,8 +62,9 @@ function draw(x: CanvasRenderingContext2D, near: boolean) {
   Hs.forEach((h) => dot(h[0], h[1], '#d9775c', 7));
   HAMLET_HOUSES.forEach(([X, Z]) => dot(X, Z, '#d9775c', 6));
   dot(0, -72, '#6f9fc4', 12);
-  for (const [t, X, Z, size = 42] of PLACES) {
-    x.font = `700 ${size}px Philosopher, serif`;
+  for (const [name, X, Z, size = 42] of PLACES) {
+    const t = tr(name);
+    x.font = `700 ${size}px ${headFont()}, serif`;
     const pad = x.measureText(t).width / 2 + 14;
     const [px, py] = at(X, Z);
     if (px < 0 || py < 0 || px > SIZE || py > SIZE) continue;

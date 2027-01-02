@@ -1,4 +1,5 @@
 /** Состояние игры и сохранение в браузере. */
+import { form } from '../i18n';
 import type { Good, Vice } from './data';
 import { clamp } from './core/math';
 
@@ -273,9 +274,7 @@ export function wipe() {
 /** Слово по роду героя. */
 export const g = (m: string, f: string) => (S.sex === 'f' ? f : m);
 export const plural = (n: number, a: string, b: string, c: string) => {
-  const x = n % 100;
-  const y = n % 10;
-  return x > 10 && x < 20 ? c : y === 1 ? a : y > 1 && y < 5 ? b : c;
+  return [a, b, c][form(n)];
 };
 export const coins = (n: number) => n + ' ' + plural(n, 'монета', 'монеты', 'монет');
 export const stonesText = (n: number) => n + ' ' + plural(n, 'камень', 'камня', 'камней');

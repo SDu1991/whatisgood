@@ -1,4 +1,5 @@
 /** Праздник за широкими вратами: карусели, колесо, горки, шатёр, гирлянды. */
+import { headFont, tr, useLang } from '../../i18n';
 import * as T from 'three';
 import { lerp, mul, PI, sg, ss } from '../core/math';
 import { mat, matL } from '../core/paint';
@@ -1067,19 +1068,22 @@ at(bunch, BALLOONS[0] + 0.45, BALLOONS[1]);
     x.fillStyle = '#7a2f3c';
     x.fillRect(22, 22, 980, 116);
     x.fillStyle = '#ffe3a0';
-    x.font = '700 84px Philosopher, Georgia, serif';
+    x.font = `700 84px ${headFont()}, Georgia, serif`;
     x.textAlign = 'center';
     x.textBaseline = 'middle';
-    x.fillText('ГОРОД ДОВОЛЬСТВА', 512, 84);
+    x.fillText(tr('ГОРОД ДОВОЛЬСТВА'), 512, 84, 940);
   };
   text();
   const t = new T.CanvasTexture(c);
   t.colorSpace = T.SRGBColorSpace;
   t.anisotropy = 4;
-  document.fonts?.load('700 84px Philosopher').then(() => {
+  const fresh = () => {
     text();
     t.needsUpdate = true;
-  });
+  };
+  const load = () => void document.fonts?.load(`700 84px ${headFont()}`, tr('ГОРОД ДОВОЛЬСТВА')).then(fresh, fresh);
+  load();
+  useLang.subscribe(load);
   const g = new T.Group();
   for (const s of sg) {
     const m = new T.Mesh(new T.PlaneGeometry(10.4, 1.62), new T.MeshStandardMaterial({ map: t, roughness: 0.6 }));

@@ -1,6 +1,7 @@
 /** Только для разработки: в консоли браузера доступен window.game. В сборку не попадает. */
 import * as audio from './game/audio';
 import * as render from './game/core/render';
+import * as i18n from './i18n';
 import * as data from './game/data';
 import * as engine from './game/engine';
 import * as hero from './game/hero';
@@ -49,6 +50,7 @@ Object.assign(window, {
     ...presence,
     ...audio,
     ...render,
+    ...i18n,
     ...data,
     ...engine,
     ...hero,

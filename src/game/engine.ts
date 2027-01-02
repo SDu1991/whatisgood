@@ -33,6 +33,7 @@ import { bell, hallView, sails } from './world/buildings';
 import { gy, inNave, solid, STAGE_X, zoneOf } from './world/layout';
 import { grassAt } from './world/nature';
 import { sky, skyU } from './world/sky';
+import { tr } from '../i18n';
 
 let target: Target | null = null;
 export function act() {
@@ -266,7 +267,7 @@ export function start(name: string) {
   if (!RT.playing) {
     dropStage();
     if (fresh) {
-      S.name = name.trim() || g('Марк', 'Вера');
+      S.name = name.trim() || tr(g('Марк', 'Вера'));
       S.on = 1;
       S.t = 0.3;
       Object.assign(P, { x: -14, z: 15, yaw: 2.2, ride: false, carry: null });

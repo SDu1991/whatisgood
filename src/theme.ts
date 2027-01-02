@@ -13,7 +13,7 @@ declare module '@mui/material/styles' {
 }
 
 const ink = '#38405f';
-const heading = '"Philosopher", Georgia, serif';
+const heading = 'var(--head-font, "Philosopher"), Georgia, serif';
 
 export const theme = createTheme({
   palette: {
@@ -27,7 +27,7 @@ export const theme = createTheme({
   },
   shape: { borderRadius: 4 },
   typography: {
-    fontFamily: '"Golos Text", system-ui, sans-serif',
+    fontFamily: 'var(--body-font, "Golos Text"), system-ui, sans-serif',
     h1: { fontFamily: heading, fontWeight: 700, lineHeight: 1.05 },
     h2: { fontFamily: heading, fontWeight: 700, fontSize: 28, lineHeight: 1.1 },
     h3: { fontFamily: heading, fontWeight: 700, fontSize: 20, lineHeight: 1.2 },
@@ -39,6 +39,12 @@ export const theme = createTheme({
     MuiCssBaseline: {
       styleOverrides: {
         'html, body, #root': { height: '100%' },
+        // в Golos Text нет вьетнамских букв
+        'html:lang(lv), html:lang(ltg), html:lang(pl), html:lang(hr)': {
+          '--head-font': '"Alegreya"',
+          fontVariantNumeric: 'lining-nums',
+        },
+        'html:lang(vi)': { '--body-font': 'system-ui' },
         body: {
           overflow: 'hidden',
           overscrollBehavior: 'none',

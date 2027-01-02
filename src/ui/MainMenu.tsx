@@ -1,11 +1,24 @@
 import { useState } from 'react';
-import { Box, Button, Paper, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import {
+  Box,
+  Button,
+  MenuItem,
+  Paper,
+  Select,
+  Stack,
+  TextField,
+  ToggleButton,
+  ToggleButtonGroup,
+  Typography,
+} from '@mui/material';
+import Translate from '@mui/icons-material/Translate';
 import VolumeOff from '@mui/icons-material/VolumeOff';
 import VolumeUp from '@mui/icons-material/VolumeUp';
 import { wakeAudio } from '../game/audio';
 import { start } from '../game/engine';
 import { wipe } from '../game/state';
 import { hud, useUi } from '../game/store';
+import { LANGS, setLang, tr, useLang, type Lang } from '../i18n';
 import { useSave } from './useSave';
 
 const KEYS: [string, string][] = [
@@ -20,17 +33,39 @@ const KEYS: [string, string][] = [
   ['M', 'карта'],
 ];
 
+/** Каждый язык назван сам на себе, чтобы его нашёл и тот, кто не читает текущий. */
+function LangPick() {
+  const lang = useLang((s) => s.lang);
+  return (
+    <Select
+      value={lang}
+      size="small"
+      onChange={(e) => void setLang(e.target.value as Lang)}
+      startAdornment={<Translate sx={{ mr: 1, fontSize: 20, color: 'text.secondary' }} />}
+      inputProps={{ 'aria-label': 'Язык' }}
+      sx={{ justifySelf: 'start', height: 42, minWidth: 176 }}
+      MenuProps={{ slotProps: { paper: { sx: { maxHeight: 420 } } } }}
+    >
+      {LANGS.map(([code, name]) => (
+        <MenuItem key={code} value={code} lang={code}>
+          {name}
+        </MenuItem>
+      ))}
+    </Select>
+  );
+}
+
 export function MainMenu() {
   const s = useSave();
   const touch = useUi((u) => u.touch);
-  const [name, setName] = useState('Марк');
+  useLang((l) => l.lang);
+  const [typed, setName] = useState<string | null>(null);
+  const name = typed ?? tr(s.sex === 'f' ? 'Вера' : 'Марк');
   const [sure, setSure] = useState(false);
 
   const pickSex = (sex: 'm' | 'f' | null) => {
     if (!sex) return;
     s.sex = sex;
-    if (name === 'Марк' && sex === 'f') setName('Вера');
-    if (name === 'Вера' && sex === 'm') setName('Марк');
     hud();
   };
   const toggleSound = () => {
@@ -70,7 +105,8 @@ export function MainMenu() {
           boxShadow: '0 18px 50px rgba(90,110,150,.28)',
         }}
       >
-        <Typography variant="h1" sx={{ fontSize: 'clamp(44px, 9vw, 76px)' }}>
+        <LangPick />
+        <Typography variant="h1" sx={{ fontSize: 'clamp(40px, 9vw, 76px)' }}>
           Узкий путь
         </Typography>
         <Typography>
