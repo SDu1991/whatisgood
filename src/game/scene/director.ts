@@ -75,6 +75,11 @@ export class Actor {
   fixed: boolean;
   /** Идёт за героем на таком расстоянии. */
   follow = 0;
+  /** Идёт впереди героя на таком расстоянии: вол в упряжке. */
+  lead = 0;
+  /** Куда смотрит упряжка и куда повернуться, когда дошёл. */
+  aim = 0;
+  face: number | null = null;
   /** Поднять над землёй. */
   up = 0;
   /** Сидит верхом. */
@@ -119,7 +124,21 @@ export class Actor {
     let to = this.path as { x: number; z: number; done?: () => void } | null;
     const gap = Math.hypot(hx - this.x, P.z - this.z);
     if (!to && this.follow && gap > this.follow) to = { x: hx, z: P.z };
-    if (to) {
+    if (!to && this.lead) {
+      // место впереди поворачивает вместе с героем, но не рывком
+      this.aim += turn(this.aim, P.yaw) * Math.min(1, dt * 2.5);
+      const dx = hx + Math.sin(this.aim) * this.lead - this.x;
+      const dz = P.z + Math.cos(this.aim) * this.lead - this.z;
+      const d = Math.hypot(dx, dz);
+      const s = Math.min(d, clamp(d * 7, 0, 8) * dt);
+      if (d > 0.01) {
+        this.x += (dx / d) * s;
+        this.z += (dz / d) * s;
+      }
+      this.yaw += turn(this.yaw, this.aim) * Math.min(1, dt * 6);
+      going = Math.min(1, s / Math.max(dt, 1e-3));
+      this.ph += s * 2.3;
+    } else if (to) {
       const dx = to.x - this.x;
       const dz = to.z - this.z;
       const d = Math.hypot(dx, dz);
@@ -137,14 +156,20 @@ export class Actor {
         this.path = null;
         done();
       }
-    } else if (!this.fixed && this.rig && gap < 6 && this.pose === 'stand')
+    } else if (this.face !== null) this.yaw += turn(this.yaw, this.face) * Math.min(1, dt * 4);
+    else if (!this.fixed && this.rig && gap < 6 && this.pose === 'stand')
       this.yaw += turn(this.yaw, Math.atan2(hx - this.x, P.z - this.z)) * Math.min(1, dt * 4);
     const m = this.model;
     m.position.set(SX + this.x, hAt(SX + this.x, this.z) + this.up, this.z);
     m.rotation.set(0, this.yaw, 0);
     if (this.paws) trotAnim(m as Model<Paws>, this.ph, going);
     if (!this.rig) return;
-    walkAnim(m as Model<Rig>, this.ph, going);
+    walkAnim(
+      m as Model<Rig>,
+      this.ph,
+      going,
+      m.children.some((c) => c.userData.hands),
+    );
     const { aL, aR, fL, fR } = this.rig;
     const man = m as Model<Rig>;
     if (going) return;
@@ -214,6 +239,10 @@ export class Director {
     if (RT.stage) RT.stage.task = { text, x, z };
     hud();
   }
+  /** Дело сделано: метка на экране больше никуда не зовёт. */
+  private reached() {
+    if (this.id === run && RT.stage) RT.stage.task = { text: RT.stage.task.text };
+  }
   say(who: string, text: string, button = 'Дальше') {
     return new Promise<void>((done) => say(who, text, [[button, () => done()]])).then(() => this.live(undefined));
   }
@@ -230,6 +259,7 @@ export class Director {
   async go(text: string, x: number, z: number, r = 2.6) {
     this.task(text, x, z);
     await wait(() => !P.lock && Math.hypot(this.x - x, this.z - z) < r);
+    this.reached();
     return this.live(undefined);
   }
   /** Ждать, пока что-то случится. */
@@ -267,6 +297,7 @@ export class Director {
       uses.push(u);
     });
     stop();
+    this.reached();
     return this.live(undefined);
   }
   /** Несколько дел в любом порядке. */
@@ -314,6 +345,7 @@ export class Director {
       });
     });
     stop();
+    this.reached();
     return this.live(undefined);
   }
   /** Постоять на месте в тишине: молитва, ожидание. */
@@ -369,6 +401,14 @@ export class Director {
     P.z = z;
     P.y = gy(P.x, z);
     P.yaw = view.yaw = yaw;
+  }
+  /** Плавно повернуть героя и камеру. */
+  turn(yaw: number, sec = 0.7) {
+    const stop = this.tick((dt) => {
+      P.yaw += turn(P.yaw, yaw) * Math.min(1, dt * 7);
+      view.yaw += turn(view.yaw, yaw) * Math.min(1, dt * 7);
+      if ((sec -= dt) < 0) stop();
+    });
   }
   /** Снести в сторону, например течением. */
   drift(x: number) {
@@ -440,8 +480,14 @@ export class Director {
     });
     return a;
   }
-  beast(k: 'sheep' | 'goat' | 'wolf' | 'dog' | 'donkey' | 'pig' | 'ox' | 'hare', x: number, z: number, yaw = 0) {
-    return this.add(new Actor(BEAST[k](), x, z, yaw, { fixed: true }));
+  beast(
+    k: 'sheep' | 'goat' | 'wolf' | 'dog' | 'donkey' | 'pig' | 'ox' | 'hare',
+    x: number,
+    z: number,
+    yaw = 0,
+    col?: number,
+  ) {
+    return this.add(new Actor(k === 'ox' ? BEAST.ox(col) : BEAST[k](), x, z, yaw, { fixed: true }));
   }
   /** Вещь, которую можно двигать и прятать. */
   prop(f: (b: GB) => void, x: number, z: number, yaw = 0) {

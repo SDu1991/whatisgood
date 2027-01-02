@@ -116,9 +116,10 @@ const STUMPS: number[][] = [],
         p = hill
           ? z < -260
             ? 0
-            : 0.2
+            : 0.13
           : w > 0.4
-            ? 0.4 + w * 0.36
+            ? // светлый лес: между стволами видно и легко пройти
+              0.2 + w * 0.2
             : 0.022 + (ns(x * 0.03 + 50, z * 0.03) > 0.68 ? 0.16 : 0);
       if (dice > p || !okT(x, z)) continue;
       if (inCut(x, z)) {
@@ -129,10 +130,10 @@ const STUMPS: number[][] = [],
       const mix = ns(x * 0.017 + 60, z * 0.017 + 9);
       if (hill) put('fir', x, z);
       else if (w > 0.4) {
-        if (pick > 0.965) SNAGS.push([x, z]);
-        else if (pick > 0.93) STUMPS.push([x, z]);
-        else if (pick > 0.9) FALLEN.push([x, z]);
-        else if (pick > 0.82) put('young', x, z);
+        if (pick > 0.985) SNAGS.push([x, z]);
+        else if (pick > 0.955) STUMPS.push([x, z]);
+        else if (pick > 0.935) FALLEN.push([x, z]);
+        else if (pick > 0.87) put('young', x, z);
         else if (mix < 0.44) put(pick < 0.56 ? 'fir' : pick < 0.72 ? 'pine' : 'broad', x, z);
         else if (mix < 0.6) put(pick < 0.3 ? 'fir' : pick < 0.58 ? 'broad' : pick < 0.66 ? 'oak' : 'birch', x, z);
         else put(pick < 0.52 ? 'birch' : pick < 0.7 ? 'pine' : 'broad', x, z);
@@ -178,8 +179,8 @@ const iM = (
   return q;
 };
 const TREES: LodOptions = {
-  R: coarse ? 20 : 33,
-  R2: coarse ? 45 : 72,
+  R: coarse ? 18 : 28,
+  R2: coarse ? 42 : 64,
   max: coarse ? 170 : 280,
   tree: true,
   join: true,
@@ -244,7 +245,7 @@ const some = coarse ? 0.5 : 1,
   SHRUB: LodOptions = { R: coarse ? 16 : 26, max: coarse ? 90 : 170, join: true };
 iM(
   BUSH.hazel,
-  scatter(620 * some, 9000, (x, z) => low(x, z) && (edge(x, z) || R0() < 0.14)),
+  scatter(300 * some, 9000, (x, z) => low(x, z) && (edge(x, z) || R0() < 0.14)),
   leafM,
   [0.7, 1.5],
   0,
@@ -252,7 +253,7 @@ iM(
 );
 iM(
   BUSH.rose,
-  scatter(260 * some, 7000, (x, z) => low(x, z) && woods(x, z) < 0.5 && (roadD(x, z) < 11 || R0() < 0.12)),
+  scatter(180 * some, 7000, (x, z) => low(x, z) && woods(x, z) < 0.5 && (roadD(x, z) < 11 || R0() < 0.12)),
   leafM,
   [0.8, 1.4],
   0,
@@ -260,7 +261,7 @@ iM(
 );
 iM(
   BUSH.berry,
-  scatter(300 * some, 5000, (x, z) => low(x, z) && woods(x, z) > 0.2),
+  scatter(130 * some, 5000, (x, z) => low(x, z) && woods(x, z) > 0.2),
   leafM,
   [0.7, 1.3],
   0,
@@ -268,7 +269,7 @@ iM(
 );
 iM(
   BUSH.juniper,
-  scatter(260 * some, 5000, (x, z) => hAt(x, z) > 3),
+  scatter(150 * some, 5000, (x, z) => hAt(x, z) > 3),
   leafM,
   [0.6, 1.3],
   0,
@@ -469,7 +470,7 @@ const carpet = (
   shadow = false,
 ): Carpet => {
   const blade = m === bladeM,
-    K = blade ? 6 : 3,
+    K = blade ? 6 : n > 450 ? 3 : 2,
     side = tile / K,
     per = Math.round(n / (K * K)),
     cells: Patch[] = [];
@@ -542,17 +543,17 @@ export const GR: Carpet[] = [
   carpet(300 * k, 90, clump(CELL.flowers, 3, 0.62, 0.6, 1)(1), leafM, [0.7, 1.2], open(patch(3, 0.56)), true),
   carpet(340 * k, 90, clump(CELL.flowers, 3, 0.56, 0.6, 2)(1), leafM, [0.7, 1.2], open(patch(4, 0.5)), true),
   carpet(300 * k, 90, clump(CELL.flowers, 3, 0.95, 0.7, 3)(1), leafM, [0.7, 1.2], open(patch(5, 0.62)), false),
-  carpet(900 * k, 80, fern(1), leafM, [0.55, 1.25], wood(patch(6, 0.42, 0.08)), false, !coarse),
-  carpet(520 * k, 80, BUSH.bilberry(0), leafM, [0.7, 1.4], wood(patch(7, 0.5, 0.09))),
+  carpet(380 * k, 80, fern(1), leafM, [0.6, 1.25], wood(patch(6, 0.5, 0.08))),
+  carpet(200 * k, 80, BUSH.bilberry(0), leafM, [0.7, 1.4], wood(patch(7, 0.5, 0.09))),
   carpet(
-    240 * k,
+    70 * k,
     80,
     twigs(1),
     stillM,
     [0.7, 1.4],
     wood(() => true),
   ),
-  carpet(200 * k, 80, ROCKS.pebbles(0), rockM, [0.6, 2], (x, z, w) => w > 0.3 || roadD(x, z) < 2 || hAt(x, z) > 8),
+  carpet(130 * k, 80, ROCKS.pebbles(0), rockM, [0.6, 2], (x, z, w) => w > 0.3 || roadD(x, z) < 2 || hAt(x, z) > 8),
 ];
 export const NONE = new T.Matrix4().makeScale(0, 0, 0);
 let scene: unknown = null;

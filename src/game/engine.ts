@@ -140,7 +140,7 @@ function questMarker() {
   const el = live.marker;
   if (!el) return;
   const task = RT.stage?.task;
-  const q = task ? { x: task.x && task.x + STAGE_X, z: task.z } : quest();
+  const q = task ? { x: task.x === undefined ? undefined : task.x + STAGE_X, z: task.z } : quest();
   let show = false;
   if (q.x !== undefined && q.z !== undefined && !P.lock) {
     const d = Math.hypot(q.x - P.x, q.z - P.z);

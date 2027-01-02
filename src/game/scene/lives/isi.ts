@@ -1,15 +1,68 @@
-import { PI } from '../../core/math';
-import { KIND, V3 } from '../../core/shapes';
+import type { Mesh } from 'three';
+import { mul, PI } from '../../core/math';
+import { KIND, V3, type GB } from '../../core/shapes';
 import { BEAST } from '../../world/creatures';
 import type { Scene } from '../director';
 import { halo, wings } from '../looks';
 
 const ROWS = [-9, -4.5, 0];
+/** Где борозда начинается и кончается: за ней ещё должен поместиться вол. */
+const [EAST, WEST] = [6, -12.4];
+const STEPS = 48;
+const SOIL = [0x5e4532, 0x6a4e39, 0x503a2a, 0x735641];
 const dove = (c: number) => {
   const m = BEAST.raven(c, c);
   m.scale.setScalar(0.55);
   return m;
 };
+/** Плуг с дышлом: рукояти в руках у пахаря, вол впереди. */
+const plough = (b: GB) => {
+  b.tube(
+    [
+      [-0.2, 1.16, 0.38],
+      [-0.2, 0.62, 0.8],
+      [0, 0.1, 1.2],
+    ],
+    0.045,
+    0.045,
+    0x6e5238,
+  );
+  b.tube(
+    [
+      [0.2, 1.16, 0.38],
+      [0.2, 0.62, 0.8],
+      [0, 0.1, 1.2],
+    ],
+    0.045,
+    0.045,
+    0x6e5238,
+  );
+  b.as(KIND.iron, () => void b.box(0.1, 0.14, 0.62, 0, 0.08, 1.35, 0x6a6e74, 0.25, 0, 0, 0, 0.04));
+  b.tube(
+    [
+      [0, 0.16, 1.5],
+      [0, 0.5, 2],
+      [0, 0.86, 2.5],
+    ],
+    0.035,
+    0.03,
+    0x6e5238,
+  );
+  for (const q of [-1, 1])
+    b.tube(
+      [
+        [q * 0.04, 0.5, 2],
+        [q * 0.3, 0.72, 2.5],
+        [q * 0.34, 0.86, 3.5],
+      ],
+      0.012,
+      0.012,
+      0x4a3626,
+      { n: 5 },
+    );
+};
+/** Вол идёт на столько впереди пахаря. */
+const AHEAD = 3.5;
 /** Сначала молитва, потом плуг. За соседним плугом идут ангелы. */
 export const isi: Scene = {
   id: 'isi',
@@ -88,62 +141,75 @@ export const isi: Scene = {
       s.sparkle(24);
       await s.say('Работник', 'Половину мешка птицам? Смотрите, да мешок-то полный! Как это?', 'Не знаю. Идём пахать');
     } else for (const b of birds) b.hide();
-    ox.follow = 2.2;
     const angels: ReturnType<typeof s.man>[] = [];
     const teams: ReturnType<typeof s.beast>[] = [];
     for (const [i, z] of ROWS.entries()) {
-      await s.use(`Борозда ${i + 1} из 3: встань в начало`, { x: i % 2 ? -14 : 6, z }, 'Опустить плуг', { r: 2.6 });
+      // нечётные борозды идут обратно
+      const dir = i % 2 ? 1 : -1;
+      const yaw = (dir * PI) / 2;
+      ox.face = yaw;
+      void ox.walk((i % 2 ? WEST : EAST) + dir * AHEAD, z, 3);
+      await s.use(`Борозда ${i + 1} из 3: встань в начало`, { x: i % 2 ? WEST : EAST, z }, 'Опустить плуг', { r: 2.6 });
       s.stage.slow = 0.6;
-      const plough = s.hold((b) => {
-        b.tube(
-          [
-            [-0.2, 1.16, 0.38],
-            [-0.2, 0.62, 0.8],
-            [0, 0.1, 1.2],
-          ],
-          0.045,
-          0.045,
-          0x6e5238,
-        );
-        b.tube(
-          [
-            [0.2, 1.16, 0.38],
-            [0.2, 0.62, 0.8],
-            [0, 0.1, 1.2],
-          ],
-          0.045,
-          0.045,
-          0x6e5238,
-        );
-        b.as(KIND.iron, () => void b.box(0.1, 0.14, 0.62, 0, 0.08, 1.35, 0x6a6e74, 0.25, 0, 0, 0, 0.04));
-      });
+      s.turn(yaw);
+      ox.aim = yaw;
+      ox.lead = AHEAD;
+      ox.put(ox.x, ox.z);
+      const held = s.hold(plough);
       if (i === 1)
         for (const q of [0, 1]) {
           const ang = s.man(
             { c: 0xfffaf0, c2: 0xffd25a, robe: 1, hair: 0xf0c878 },
-            -13 - q * 1.5,
+            -14 - q * 1.5,
             -11 + q * 9,
             PI / 2,
             { fixed: true, gear: { back: wings, head: halo } },
           );
           angels.push(ang);
-          teams.push(s.beast('ox', -10.5 - q * 1.5, -11 + q * 9, PI / 2));
-          void ang.walk(3.5, ang.z, 1.9);
-          void teams[q].walk(6, ang.z, 1.9);
+          const gear = s.mesh(plough);
+          gear.userData.hands = true;
+          ang.model.add(gear);
+          teams.push(s.beast('ox', ang.x + AHEAD, ang.z, PI / 2, 0xf3efe6));
+          void ang.walk(2.5, ang.z, 1.9);
+          void teams[q].walk(2.5 + AHEAD, ang.z, 1.9);
         }
-      const end = i % 2 ? 6 : -14;
-      await s.go(i === 1 ? 'Веди борозду. Кто это пашет рядом?' : 'Веди борозду до конца поля', end, z, 2.2);
-      s.stage.slow = 1;
-      plough.removeFromParent();
-      s.prop(
+      const end = i % 2 ? EAST : WEST;
+      // земля переворачивается вслед за плугом
+      const earth = s.prop(
         (b) => {
-          for (let k = 0; k < 30; k++)
-            for (const q of [-0.55, 0, 0.55])
-              b.blob(0.34, -9.6 + k * 0.66, 0, q, k % 2 ? 0xb98a62 : 0xc4956c, { d: 2, s: V3(1.2, 0.5, 0.8) });
+          const r = mul(40 + i);
+          b.as(KIND.clean, () => {
+            // посередине бороздка, по краям отвалы из мелких комьев
+            for (let k = 0; k < STEPS; k++) {
+              const at = (q: number) => dir * ((k + q) * (18.5 / STEPS) - 9.2);
+              b.blob(0.5, at(0.5), -0.02, (r() - 0.5) * 0.12, SOIL[2], { d: 2, s: V3(0.8, 0.13, 1.25) });
+              for (let n = 0; n < 15; n++) {
+                const side = (n % 2 ? 1 : -1) * (0.2 + r() * 0.42);
+                const size = 0.035 + r() * r() * 0.085;
+                b.blob(size, at(r()), 0.05 + r() * 0.03, side, SOIL[(k + n * 5) % 4], {
+                  d: 1,
+                  s: V3(1 + r() * 0.5, 0.7 + r() * 0.3, 1),
+                });
+              }
+            }
+          });
         },
         -4,
         z,
       );
+      const soil = (earth.model.children[0] as Mesh).geometry;
+      const all = soil.index!.count;
+      let done = 0;
+      const dig = s.tick(() => {
+        done = Math.max(done, (dir * (s.x + 4) + 10.6) / 18.5);
+        soil.setDrawRange(0, Math.floor(Math.max(0, Math.min(1, done)) * STEPS) * (all / STEPS));
+      });
+      await s.go(i === 1 ? 'Веди борозду. Кто это пашет рядом?' : 'Веди борозду до конца поля', end, z, 2.2);
+      dig();
+      soil.setDrawRange(0, all);
+      s.stage.slow = 1;
+      ox.lead = 0;
+      held.removeFromParent();
     }
     void boss.walk(8.6, -1.5, 3.4);
     await s.use('Подойди к хозяину', boss, 'Выслушать хозяина');
