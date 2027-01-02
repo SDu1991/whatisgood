@@ -5,23 +5,23 @@
  */
 import { create } from 'zustand';
 
-/** Порядок выбрал Станислав. */
+/** По алфавиту, как просил Станислав: сначала латиница, потом кириллица, в конце китайский и корейский. */
 export const LANGS = [
-  ['lv', 'Latviešu'],
-  ['ltg', 'Latgalīšu'],
-  ['pl', 'Polski'],
-  ['it', 'Italiano'],
-  ['fr', 'Français'],
-  ['es', 'Español'],
-  ['hr', 'Hrvatski'],
-  ['sr', 'Српски'],
   ['en', 'English'],
-  ['uk', 'Українська'],
-  ['be', 'Беларуская'],
-  ['zh', '中文'],
+  ['es', 'Español'],
+  ['fr', 'Français'],
+  ['hr', 'Hrvatski'],
+  ['it', 'Italiano'],
+  ['ltg', 'Latgalīšu'],
+  ['lv', 'Latviešu'],
+  ['pl', 'Polski'],
   ['vi', 'Tiếng Việt'],
-  ['ko', '한국어'],
+  ['be', 'Беларуская'],
   ['ru', 'Русский'],
+  ['sr', 'Српски'],
+  ['uk', 'Українська'],
+  ['zh', '中文'],
+  ['ko', '한국어'],
 ] as const;
 export type Lang = (typeof LANGS)[number][0];
 
