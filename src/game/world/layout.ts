@@ -523,11 +523,12 @@ const loc = (c: Collider, x: number, z: number) => {
     dz = z - c.z;
   return [dx * c.c - dz * c.s, dx * c.s + dz * c.c];
 };
-export function push(p: { x: number; z: number }, r: number) {
+export function push(p: { x: number; z: number; y?: number }, r: number) {
   const L = GRID.get(gk(p.x, p.z));
   if (L)
     for (const c of L) {
-      if (c.off) continue;
+      // перила моста не мешают тому, кто плывёт под ним
+      if (c.off || (c.thin && (p.y ?? 0) < -1)) continue;
       if (c.r) {
         const dx = p.x - c.x,
           dz = p.z - c.z,
@@ -562,6 +563,8 @@ export function solid(x: number, y: number, z: number) {
 }
 
 export const GROT = [-27, -64];
+/** Кладбище под церковным холмом, в стороне от тропы: середина и половины сторон. Калитка смотрит на храм. */
+export const GRAVES = { x: 48, z: -76, w: 8, d: 6.5, gate: 1.5 };
 /** Пол храма. */
 export const FY = 5.12;
 export const inCh = (x: number, z: number) => Math.abs(x) < 8.4 && z > -88.4 && z < -55.6;

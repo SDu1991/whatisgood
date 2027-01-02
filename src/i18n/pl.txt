@@ -122,7 +122,7 @@ Kolegiata św. Izydora w Madrycie. Ponad sto lat, do 1993 roku, zastępowała mi
 Tamże, w Madrycie, razem z relikwiami jego żony, św. Marii de la Cabeza. W 2022 roku nienaruszone ciało pokazano ludziom po raz pierwszy od 1985 roku.
 Święty Krzysztof
 Według legendy olbrzym, który przenosił podróżnych przez rzekę i raz niósł na ramionach Dzieciątko Jezus.
-Chodzisz szybciej o jedną ósmą.
+Chodzisz o jedną ósmą szybciej. A kto przeżył jego historię, umie pływać.
 Kościół św. Krzysztofa nad kanałem Naviglio w Mediolanie. Świętemu przypisywano ocalenie miasta od zarazy w 1399 roku.
 Według tradycji głowa świętego spoczywa w pozłacanym relikwiarzu na wyspie Rab w Chorwacji, w muzeum kościoła św. Justyny. Opowiadają, że w 1075 roku wyniesiono ją na mury i oblężenie miasta się skończyło.
 Święty Antoni
@@ -316,12 +316,33 @@ Osiołek poczeka poza opowieścią
 Osiołka kupisz na targu
 Ogórek czeka na zewnątrz
 Ręce zajęte
+Ogórek nie wejdzie do wody
+Głęboko.
+Pływać uczy historia świętego Krzysztofa: jego figura stoi przy moście
+Z pełnymi rękami nie popłyniesz
+W koszyku nie ma jedzenia. Chleb jest na targu, jabłka w sadzie
+W koszyku nie ma jedzenia
+Na razie nie chce się jeść
+Chleb zjedzony
+Ryba zjedzona
+Miód zjedzony
+Truskawki zjedzone
+Warzywa zjedzone
+Jabłko zjedzone
+Grzyby zjedzone
+Godzina na poduszce i nogi znów są lekkie
+Chce się jeść. Dotknij paska sytości, żeby zjeść coś z koszyka
+Chce się jeść. F: zjeść coś z koszyka
+Wielki głód, nogi ledwo idą
+Chce się spać. Łóżko czeka w domu, przy placu w Lipówce
+Brak sił. Postój chwilę albo idź spać
 Dalej
 {0}: {1} z {2}
 Postój spokojnie
 Zacznij
 Wróć do doliny
 Przeżyte: {0}
+Teraz umiesz pływać: śmiało wchodź do wody
 Kazanie do ryb
 Jesteś Antonim
 „Kwiatki św. Franciszka”, rozdz. 40
@@ -2053,10 +2074,12 @@ Zabrać dwa razy tyle i odejść
 Ranny Gawryła porzucony w lesie
 Ranny w lesie został sam
 Położyć się spać
-Odpocząć do jutra
+Odpocząć
 Dom
-Do wieczora jeszcze daleko. Zakończyć dzień teraz?
-Tak, spać
+Do wieczora jeszcze daleko. Zakończyć dzień teraz czy tylko się zdrzemnąć?
+Zakończyć dzień i spać
+Zdrzemnąć się godzinkę
+siły
 Nie
 Wylać wodę
 Wiadro pełne. Możesz zanieść babci Tekli, do domu z czerwonym dachem, albo podlać grządki przy domu
@@ -2506,6 +2529,10 @@ Grzech
 Stan duszy: {0} od −100 do 100
 Świętość
 {0} w worku
+{0}: {1} ze 100
+Sytość
+Siły
+Zjeść coś z koszyka
 Kosz {0}/{1}: {2}
 Kosz {0}/{1}
 Wyjść z historii
@@ -2543,6 +2570,7 @@ działanie
 bieg
 spacja
 skok
+jeść
 osiołek
 modlitwa
 dziennik

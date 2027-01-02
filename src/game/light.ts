@@ -43,8 +43,10 @@ export function light() {
   skyU.cov.value = lerp(0.47, 0.86, Math.max(wet, sad * 0.8));
   skyU.dark.value = grey;
   fog.color.copy(skyU.b.value).multiplyScalar(lerp(1, 0.86, day));
-  fog.near = lerp(120, 30, wet);
-  fog.far = lerp(470, 190, Math.max(wet, sad * 0.8));
+  // на слабом компьютере лес кончается ближе, и туман ближе
+  const open = 0.55 + 0.45 * pace.reach;
+  fog.near = lerp(90, 30, wet) * open;
+  fog.far = lerp(330, 190, Math.max(wet, sad * 0.8)) * open;
   // дымка в низинах: на рассвете гуще
   uMist.value = lerp(0.12, 0.5, Math.max(gold * 0.8, wet * 0.7, 1 - day));
 

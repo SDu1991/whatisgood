@@ -1,13 +1,13 @@
 /** Небо: рассеянный свет, солнце, плывущие облака, звёзды. */
 import * as T from 'three';
 import { uLite } from '../core/pace';
-import { C, uT } from '../core/paint';
+import { uSkyA, uSkyB, uT } from '../core/paint';
 import { coarse, sc } from '../core/render';
 import { V3 } from '../core/shapes';
 
 export const skyU = {
-  a: { value: C(0x4f9bd9) },
-  b: { value: C(0xfbe9c6) },
+  a: uSkyA,
+  b: uSkyB,
   s: { value: V3(0, 1, 0) },
   n: { value: 0 },
   /** Сколько облаков и насколько они тёмные. */
@@ -24,7 +24,7 @@ export const sky = new T.Mesh(
     fog: false,
     uniforms: skyU,
     vertexShader:
-      'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);\n // за всем миром, как бы близко он ни кончался\n gl_Position.z=gl_Position.w*.99999;}',
     fragmentShader: `varying vec3 v;uniform vec3 a,b,s;uniform float n,cov,dark,uT,uLite;
  float h(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5);}
  float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}

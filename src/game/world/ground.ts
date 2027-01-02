@@ -246,6 +246,7 @@ export function groundTick() {
       const m = new T.Mesh(g, gm);
       tiles.push({ m, levels });
       m.receiveShadow = true;
+      m.userData.land = true;
       // земля после всего, что на ней стоит: закрытые места видеокарта пропускает
       m.renderOrder = 2;
       sc.add(m);

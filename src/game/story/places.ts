@@ -1,4 +1,5 @@
 /** Места и предметы, с которыми можно что-то сделать. */
+import { meal, nap } from '../needs';
 import { SFX, tone } from '../audio';
 import { mul, rr } from '../core/math';
 import type { Lod } from '../core/lod';
@@ -14,7 +15,7 @@ import { playScene } from '../scene/director';
 import './book';
 import './fair';
 import { part } from '../world/creatures';
-import { GROT, hAt, roadD } from '../world/layout';
+import { GRAVES, GROT, hAt, roadD } from '../world/layout';
 import { APPL, DRY, dryM, dryStumpM, wheatM, WSET } from '../world/nature';
 import { birdsUp, hareOff } from './animals';
 import { confess } from './confession';
@@ -26,10 +27,14 @@ it(
   -19.3,
   17.4,
   3,
-  () => (S.t > 0.68 || S.t < 0.2 ? 'Лечь спать' : 'Отдохнуть до завтра'),
+  () => (S.t > 0.68 || S.t < 0.2 ? 'Лечь спать' : 'Отдохнуть'),
   () => {
     if (S.t < 0.6 && S.t > 0.2)
-      say('Дом', 'До вечера ещё далеко. Закончить день сейчас?', [['Да, спать', sleep], ['Нет']]);
+      say('Дом', 'До вечера ещё далеко. Закончить день сейчас или только вздремнуть?', [
+        ['Закончить день и спать', sleep],
+        ['Вздремнуть часок', nap, 'бодрость'],
+        ['Нет'],
+      ]);
     else sleep();
   },
 );
@@ -128,9 +133,9 @@ it(
   },
 );
 it(
-  28.5,
-  -84,
-  5,
+  GRAVES.x,
+  GRAVES.z,
+  6,
   () => 'Помолиться за усопших',
   () => {
     prayers(0, 'dead');
@@ -474,7 +479,7 @@ const pieTable = () => {
           S.pies = (S.pies ?? 0) - 1;
           S.ate = n + 1;
           SFX.pick();
-          P.fed = 30;
+          meal(30);
           if (S.ate === 4) {
             res('pie', 'bad');
             sin('glut', 'Четвёртый пирог на глазах у голодного', 8, 'pie');

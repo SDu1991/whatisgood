@@ -47,6 +47,7 @@ export const SFX = {
   pick: () => tone(620, 0.09, 0.09, 'triangle', 0, 880),
   chop: () => tone(190, 0.12, 0.25, 'square', 0, 70),
   step: () => tone(110 + Math.random() * 30, 0.05, 0.05, 'triangle'),
+  splash: (n = 1) => tone(rr(300, 380), 0.16 * n, 0.035 * n, 'triangle', 0, 120),
   bell(n = 3) {
     const loud = [0.16, 0.1, 0.06, 0.05, 0.03];
     for (let i = 0; i < n; i++) [196, 392, 494, 588, 784].forEach((f, k) => tone(f, 3.2, loud[k], 'sine', i * 1.5));

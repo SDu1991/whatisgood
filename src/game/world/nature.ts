@@ -18,6 +18,7 @@ import {
   circ,
   FAIR,
   FLAT,
+  GRAVES,
   GROT,
   HALF,
   hAt,
@@ -65,6 +66,9 @@ const okT = (x: number, z: number, road = 2.4) => {
   if (x > YARD[0] - 3 && x < YARD[2] + 3 && z > YARD[1] - 2 && z < YARD[3] + 3) return false;
   if (inField(x, z, 3) || !far(x, z, FAIR[0], FAIR[1], 70) || !far(x, z, CHAPEL[0], CHAPEL[1], 13)) return false;
   for (const s of SAINTS) if (!far(x, z, s.x, s.z, 7.5)) return false;
+  if (Math.abs(x - GRAVES.x) < GRAVES.w + 2.5 && Math.abs(z - GRAVES.z) < GRAVES.d + 2.5) return false;
+  // здесь теперь стоит придорожный крест
+  if (!far(x, z, 120, 316, 7.5)) return false;
   for (const d of DRY) if (!far(x, z, d[0], d[1], 4)) return false;
   return (
     far(x, z, -118, 62, 10) &&
@@ -170,9 +174,16 @@ const iM = (
     q.setMatrixAt(i, M4(x, hAt(x, z) - sink * s, z, 0, R1() * 6.3, 0, s));
     if (col) circ(x, z, col * s);
   });
+  q.settle(m === stillM);
   return q;
 };
-const TREES: LodOptions = { R: coarse ? 20 : 33, R2: coarse ? 45 : 72, max: coarse ? 170 : 330, tree: true };
+const TREES: LodOptions = {
+  R: coarse ? 20 : 33,
+  R2: coarse ? 45 : 72,
+  max: coarse ? 170 : 280,
+  tree: true,
+  join: true,
+};
 const SIZE: Record<string, [number[], number]> = {
   broad: [[0.85, 1.4], 0.5],
   oak: [[0.85, 1.25], 0.85],
@@ -190,14 +201,14 @@ export const APPL = [
   [-39, 37],
 ];
 iM(TRG.apple, APPL, leafM, [0.9, 1.05], 0.35, TREES);
-export const dryM = iM(TRG.dry, DRY, leafM, [1, 1.01], 0.4, TREES);
+export const dryM = iM(TRG.dry, DRY, leafM, [1, 1.01], 0.4, { ...TREES, join: false });
 /** Пни на месте срубленных сухих деревьев. */
 export const dryStumpM = iM(stump, DRY, stillM, [0.8, 0.81], 0);
-iM(stump, STUMPS, stillM, [0.7, 1.25], 0.42);
-iM(snag, SNAGS, stillM, [0.8, 1.3], 0.4);
+iM(stump, STUMPS, stillM, [0.7, 1.25], 0.42, { join: true });
+iM(snag, SNAGS, stillM, [0.8, 1.3], 0.4, { join: true });
 /** Лежачее: препятствие повторяет длину ствола. */
 const lying = (f: (q: number) => T.BufferGeometry, L: number[][], l: number, d: number, sx = 0) => {
-  const q = new Lod([f(1), f(0)], L.length, stillM, { max: 190 });
+  const q = new Lod([f(1), f(0)], L.length, stillM, { max: 190, join: true });
   L.forEach(([x, z], i) => {
     const a = R1() * 6.3,
       c = Math.cos(a),
@@ -209,6 +220,7 @@ const lying = (f: (q: number) => T.BufferGeometry, L: number[][], l: number, d: 
     q.setMatrixAt(i, M4(x, (h0 + h1) / 2 - 0.06, z, 0, a, Math.atan2(h1 - h0, e * 2), k));
     obb(x + c * sx, z - s * sx, l * k, d * k, a, 0.9);
   });
+  q.settle(true);
 };
 lying(fallen, FALLEN, 7.6, 0.9);
 lying(logs, LOGS, 3.6, 2.1);
@@ -229,7 +241,7 @@ const some = coarse ? 0.5 : 1,
     const w = woods(x, z);
     return w > 0.08 && w < 0.95;
   },
-  SHRUB: LodOptions = { R: coarse ? 16 : 26, max: coarse ? 90 : 170 };
+  SHRUB: LodOptions = { R: coarse ? 16 : 26, max: coarse ? 90 : 170, join: true };
 iM(
   BUSH.hazel,
   scatter(620 * some, 9000, (x, z) => low(x, z) && (edge(x, z) || R0() < 0.14)),

@@ -122,7 +122,7 @@ Svātuo Izidora kolegialuo bazneica Madridē. Vaira par symtu godu, da 1993. god
 Tamā pošā Madridē kūpā ar juo sīvys, svātuos Marijis de la Kabesys, relikvejom. 2022. godā nasadrupynuojušū mīsu paruodeja ļaudim pyrmū reizi nu 1985. goda.
 Svātais Kristofors
 Legendā milzs, kas puornese ceļaveirus par upi i vīnreiz nese iz placu Bārnu Kristu.
-Ej par ostotū daļu dreižuok.
+Tu ej par ostoitū daļu dreižuok. I, kas izdzeivuojs juo stuostu, muok peldēt.
 Svātuo Kristofora bazneica pi Naviļo kanala Milanā. Svātajam pasacieja paļdis par piļsātys izgluobšonu nu 1399. goda miera.
 Stuosta, ka svātuo golvu glaboj apzaltietā škierstā Rab solā Horvatejā, Svātuos Justinys bazneicys muzejā. Runoj, ka 1075. godā jū iznese iz myura, i piļsātys aplenkšona sasabeidze.
 Svātais Antons
@@ -316,12 +316,33 @@ Ezeleits pagaideis uorpus stuosta
 Ezeleiti puordūd tiergā
 Gurkis gaida uorā
 Rūkys aizjimtys
+Gurkis iudinī naīs
+Dziļi.
+Peldēt vuica svātuo Kristofora stuosts: juo tāls stuov pi tylta
+Ar nosumu rūkuos napeldiesi
+Grūzā nav ēdīņa. Maize ir tiergā, uobuli dorzā
+Grūzā nav ēdīņa
+Pagaidom nasagrib
+Maize apāsta
+Zivs apāsta
+Mads apāsts
+Zemineicys apāstys
+Dorzuoji apāsti
+Uobuls apāsts
+Sienis apāstys
+Stuņde iz spylvyna, i kuojis otkon vīglys
+Gribīs ēst. Pīsadur suota jūslai, kab paēstu nu grūza
+Gribīs ēst. F: paēst nu grūza
+Lels izolkums, kuojis tik kū īt
+Nuok mīgs. Gulta gaida sātā, pi Lipovkys laukuma
+Spāka vairs nav. Breidi pastuovi voi ej gulātu
 Tuoļuok
 {0}: {1} nu {2}
 Pastuovi mīreigi
 Suokt
 Atsagrīzt īlejā
 Pīdzeivuots: {0}
+Tagad tu muoki peldēt: drūsai ej iudinī
 Sprediķs zivim
 Tu esi Antons
 „Franciska zīdeni”, 40. nod.
@@ -2053,10 +2074,12 @@ Atjimt divtik i aizīt
 Īvainuotais Gavrila, pamasts mežā
 Īvainuotais mežā palyka vīns
 Īt guļātu
-Atsapyust da reita
+Atsapyust
 Sāta
-Da vokoram vēļ tuoli. Pabeigt dīnu niu?
-Nui, guļāt
+Da vokora vēļ tuoli. Beigt dīnu tagad voi tik pasnaust?
+Beigt dīnu i gulēt
+Pasnaust stuņdeiti
+spāks
 Nā
 Izlīt iudini
 Spaņs piļns. Var aiznest bobai Teklai, iz sātu ar sorkonu jumtu, voi aplīt dūbis pi sātys
@@ -2506,6 +2529,10 @@ Grāks
 Dvēselis stuovūklis: {0} nu −100 da 100
 Svātums
 {0} maisā
+{0}: {1} nu 100
+Suots
+Spāks
+Paēst nu grūza
 Kurvs {0}/{1}: {2}
 Kurvs {0}/{1}
 Izīt nu stuosta
@@ -2543,6 +2570,7 @@ darbeiba
 skrīt
 atstorpe
 liecīņs
+paēst
 ezeleits
 lyugšona
 žurnals

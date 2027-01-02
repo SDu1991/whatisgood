@@ -1,3 +1,4 @@
+import { GRAVES } from '../game/world/layout';
 import { useState } from 'react';
 import { Button, Stack, Typography } from '@mui/material';
 import { tone } from '../game/audio';
@@ -21,7 +22,8 @@ function PrayerText({ prayer, back }: { prayer: Prayer; back: () => void }) {
     S.d.pray = (S.d.pray ?? 0) + 1;
     if (S.d.pray === 1) good('pray', 'Молитва от сердца', 3);
     else toast('Стало тише');
-    if (prayer.id === 'dead' && Math.hypot(P.x - 28, P.z + 84) < 16) good('dead', 'Молитва за усопших на кладбище', 3);
+    if (prayer.id === 'dead' && Math.hypot(P.x - GRAVES.x, P.z - GRAVES.z) < 16)
+      good('dead', 'Молитва за усопших на кладбище', 3);
   };
   return (
     <Stack sx={{ gap: 2, alignItems: 'flex-start' }}>

@@ -125,6 +125,9 @@ export interface Save {
   str: { id: string; x: number; z: number }[];
   /** Кого узнал под маской и с кем уже говорил. */
   masks: Marks;
+  /** Сытость и бодрость от 0 до 100. */
+  food: number;
+  rest: number;
   fin0?: number;
   fin1?: number;
 }
@@ -178,6 +181,8 @@ export const DEF = (): Save => ({
   tales: {},
   str: [],
   masks: {},
+  food: 80,
+  rest: 90,
 });
 /** Всё, что сохраняется между заходами. */
 export const S: Save = DEF();
@@ -202,6 +207,9 @@ export const P = {
   act: 0,
   fed: 0,
   freeT: 0,
+  /** Плывёт: 0 на суше, 1 в воде. Сколько секунд стоит на месте. */
+  swim: 0,
+  idle: 0,
   /** Фаза шага и доля движения. */
   ph: 0,
   mv: 0,

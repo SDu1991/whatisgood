@@ -122,7 +122,7 @@ The Collegiate Church of Saint Isidore in Madrid. For over a hundred years, unti
 Also in Madrid, together with the relics of his wife, Saint María de la Cabeza. In 2022 the incorrupt body was shown to people for the first time since 1985.
 Saint Christopher
 In legend, a giant who carried travellers across a river and once bore the Christ Child on his shoulders.
-You walk one eighth faster.
+You walk one eighth faster. And whoever has lived through his story can swim.
 The Church of Saint Christopher on the Naviglio canal in Milan. The saint was credited with saving the city from the plague of 1399.
 By tradition, the saint’s head is kept in a gilded reliquary on the island of Rab in Croatia, in the museum of Saint Justine’s Church. They say that in 1075 it was carried onto the walls and the siege ended.
 Saint Anthony
@@ -316,12 +316,33 @@ The donkey will wait outside the story
 The donkey is sold at the market
 Pickle is waiting outside
 Hands full
+Pickle won't go into the water
+It's deep.
+The story of Saint Christopher teaches you to swim: his statue stands by the bridge
+You can't swim with your hands full
+No food in the basket. There is bread at the market and apples in the orchard
+No food in the basket
+Not hungry yet
+Bread eaten
+Fish eaten
+Honey eaten
+Strawberries eaten
+Vegetables eaten
+Apple eaten
+Mushrooms eaten
+An hour on the pillow, and your legs feel light again
+You are hungry. Tap the food bar to eat from the basket
+You are hungry. F: eat from the basket
+Very hungry, your legs can barely carry you
+You are getting sleepy. Your bed is waiting at home, by the Lipovka square
+No strength left. Stand still for a while or go to bed
 Next
 {0}: {1} of {2}
 Stand still for a moment
 Begin
 Return to the valley
 Lived through: {0}
+Now you can swim: step into the water without fear
 The sermon to the fish
 You are Anthony
 “The Little Flowers of St Francis”, ch. 40
@@ -2053,10 +2074,12 @@ Take back double and leave
 Wounded Gavrila, left in the forest
 The wounded man was left alone in the forest
 Go to bed
-Rest until tomorrow
+Rest
 Home
-It’s still a long way to evening. End the day now?
-Yes, sleep
+Evening is still far off. End the day now, or just take a nap?
+End the day and sleep
+Take a short nap
+energy
 No
 Pour out the water
 The bucket is full. You can take it to Granny Thecla, in the house with the red roof, or water the beds at home
@@ -2506,6 +2529,10 @@ Sin
 State of the soul: {0}, from −100 to 100
 Holiness
 {0} in the sack
+{0}: {1} out of 100
+Food
+Energy
+Eat from the basket
 Basket {0}/{1}: {2}
 Basket {0}/{1}
 Leave the story
@@ -2543,6 +2570,7 @@ action
 run
 space
 jump
+eat
 donkey
 prayer
 journal

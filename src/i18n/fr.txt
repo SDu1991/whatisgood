@@ -122,7 +122,7 @@ La collégiale Saint-Isidore de Madrid. Pendant plus de cent ans, jusqu’en 199
 À Madrid aussi, avec les reliques de sa femme, sainte Marie de la Cabeza. En 2022, le corps intact fut montré au public pour la première fois depuis 1985.
 Saint Christophe
 Selon la légende, un géant qui faisait passer le fleuve aux voyageurs et porta un jour l’Enfant Jésus sur ses épaules.
-Tu marches un huitième plus vite.
+Tu marches un huitième plus vite. Et qui a vécu son histoire sait nager.
 L’église San Cristoforo sul Naviglio, à Milan. On attribuait au saint la fin de la peste de 1399.
 Selon la tradition, le chef du saint est gardé dans un reliquaire doré sur l’île de Rab, en Croatie, au musée de l’église Sainte-Justine. On raconte qu’en 1075 on le porta sur les remparts et que le siège prit fin.
 Saint Antoine
@@ -316,12 +316,33 @@ L’âne attendra en dehors de l’histoire
 L’âne se vend au marché
 Cornichon attend dehors
 Mains prises
+Cornichon refuse d'entrer dans l'eau
+C'est profond.
+L'histoire de saint Christophe apprend à nager : sa statue est près du pont
+On ne nage pas les mains pleines
+Rien à manger dans le panier. Il y a du pain au marché et des pommes au verger
+Rien à manger dans le panier
+Pas encore faim
+Le pain est mangé
+Le poisson est mangé
+Le miel est mangé
+Les fraises sont mangées
+Les légumes sont mangés
+La pomme est mangée
+Les champignons sont mangés
+Une heure sur l'oreiller, et les jambes sont de nouveau légères
+Tu as faim. Touche la barre de nourriture pour manger dans le panier
+Tu as faim. F : manger dans le panier
+Tu as très faim, tes jambes te portent à peine
+Le sommeil te gagne. Ton lit t'attend chez toi, sur la place de Lipovka
+Plus de forces. Reste immobile un moment ou va dormir
 Suite
 {0} : {1} sur {2}
 Reste un moment au calme
 Commencer
 Retourner dans la vallée
 Vécues : {0}
+Tu sais nager maintenant : entre dans l'eau sans crainte
 Le sermon aux poissons
 Tu es Antoine
 « Les Fioretti de saint François », ch. 40
@@ -2053,10 +2074,12 @@ Reprendre le double et partir
 Gavrila blessé, abandonné dans la forêt
 Le blessé est resté seul dans la forêt
 Aller dormir
-Se reposer jusqu’à demain
+Se reposer
 Maison
-Le soir est encore loin. Finir la journée maintenant ?
-Oui, dormir
+Le soir est encore loin. Finir la journée maintenant ou juste faire une sieste ?
+Finir la journée et dormir
+Faire une petite sieste
+énergie
 Non
 Vider l’eau
 Le seau est plein. On peut le porter à mémé Thècle, dans la maison au toit rouge, ou arroser les planches près de la maison
@@ -2506,6 +2529,10 @@ Péché
 État de l’âme : {0}, de −100 à 100
 Sainteté
 {0} dans le sac
+{0} : {1} sur 100
+Satiété
+Énergie
+Manger dans le panier
 Panier {0}/{1} : {2}
 Panier {0}/{1}
 Quitter l’histoire
@@ -2543,6 +2570,7 @@ action
 courir
 espace
 saut
+manger
 âne
 prière
 journal

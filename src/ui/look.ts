@@ -8,11 +8,13 @@ import { clamp } from '../game/core/math';
 import { act, pause } from '../game/engine';
 import { view } from '../game/hero';
 import { useSettings } from '../game/settings';
-import { ui, useUi } from '../game/store';
+import { setUi, ui, useUi } from '../game/store';
 
+/** Насколько можно поднять взгляд, радиан. */
+const SKYWARD = -1.1;
 const turn = (dx: number, dy: number, k: number) => {
   view.yaw -= dx * k;
-  view.pitch = clamp(view.pitch + dy * k * 0.7, 0.06, 1.2);
+  view.pitch = clamp(view.pitch + dy * k * 0.7, SKYWARD, 1.2);
 };
 /** Герой гуляет, окон нет. */
 const walking = () => {
@@ -51,6 +53,7 @@ export function look(el: HTMLElement) {
   };
   const onLock = () => {
     view.drift = 0;
+    setUi({ aim: locked() });
     if (locked()) want = true;
     else if (want) {
       want = false;

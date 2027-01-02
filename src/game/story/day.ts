@@ -1,4 +1,5 @@
 /** Смена дня: овцы, погода, вести утром и вечерний разбор совести. */
+import { rested } from '../needs';
 import { SFX } from '../audio';
 import { mul, rr } from '../core/math';
 import { ASK } from '../data';
@@ -104,6 +105,7 @@ function evening() {
       newDay();
     }
     S.t = 0.27;
+    rested();
     SFX.bell(2);
     save();
     toast('День ' + S.day);

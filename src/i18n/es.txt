@@ -122,7 +122,7 @@ La colegiata de San Isidro en Madrid. Más de cien años, hasta 1993, hizo de ca
 Allí mismo, en Madrid, junto a las reliquias de su esposa, santa María de la Cabeza. En 2022 el cuerpo incorrupto se mostró a la gente por primera vez desde 1985.
 San Cristóbal
 Según la leyenda, un gigante que pasaba a los viajeros al otro lado del río y un día llevó a hombros al Niño Jesús.
-Caminas un octavo más rápido.
+Caminas un octavo más rápido. Y quien ha vivido su historia sabe nadar.
 La iglesia de San Cristóbal del Naviglio en Milán. Al santo le atribuían el fin de la peste de 1399.
 Según la tradición, la cabeza del santo se guarda en un relicario dorado en la isla de Rab, Croacia, en el museo de la iglesia de Santa Justina. Cuentan que en 1075 la sacaron a la muralla y terminó el asedio.
 San Antonio
@@ -316,12 +316,33 @@ El burrito esperará fuera de la historia
 El burrito se vende en el mercado
 Pepino espera fuera
 Manos ocupadas
+Pepino no quiere entrar en el agua
+Es hondo.
+A nadar enseña la historia de san Cristóbal: su imagen está junto al puente
+Con las manos ocupadas no se puede nadar
+No hay comida en la cesta. Hay pan en el mercado y manzanas en el huerto
+No hay comida en la cesta
+Todavía no tienes hambre
+Te has comido el pan
+Te has comido el pescado
+Te has comido la miel
+Te has comido las fresas
+Te has comido las verduras
+Te has comido la manzana
+Te has comido las setas
+Una hora en la almohada y las piernas vuelven a ir ligeras
+Tienes hambre. Toca la barra de comida para comer de la cesta
+Tienes hambre. F: comer de la cesta
+Mucha hambre, las piernas apenas responden
+Te entra sueño. La cama te espera en casa, junto a la plaza de Lipovka
+No quedan fuerzas. Quédate quieto un rato o vete a dormir
 Seguir
 {0}: {1} de {2}
 Quédate un momento en calma
 Empezar
 Volver al valle
 Vividas: {0}
+Ahora sabes nadar: entra en el agua sin miedo
 El sermón a los peces
 Eres Antonio
 «Florecillas de san Francisco», cap. 40
@@ -2053,10 +2074,12 @@ Quitarle el doble e irse
 Gavrila herido, abandonado en el bosque
 El herido se quedó solo en el bosque
 Irse a dormir
-Descansar hasta mañana
+Descansar
 Casa
-Falta mucho para la noche. ¿Terminar ya el día?
-Sí, dormir
+Aún falta mucho para la noche. ¿Terminar el día ahora o solo echar una siesta?
+Terminar el día y dormir
+Echar una siesta corta
+energía
 No
 Tirar el agua
 El cubo está lleno. Puedes llevárselo a la abuela Tecla, en la casa del tejado rojo, o regar los bancales de casa
@@ -2506,6 +2529,10 @@ Pecado
 Estado del alma: {0} de −100 a 100
 Santidad
 {0} en el saco
+{0}: {1} de 100
+Saciedad
+Energía
+Comer de la cesta
 Cesta {0}/{1}: {2}
 Cesta {0}/{1}
 Salir de la historia
@@ -2543,6 +2570,7 @@ acción
 correr
 espacio
 salto
+comer
 burrito
 oración
 diario

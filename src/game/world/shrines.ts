@@ -6,7 +6,7 @@ import type * as T from 'three';
 import { C } from '../core/paint';
 import { KIND, V3 } from '../core/shapes';
 import { B, FLW, GL, W } from './kit';
-import { circ, FY, GROT, hAt, obb, roadD } from './layout';
+import { circ, FY, GRAVES, GROT, hAt, obb, roadD } from './layout';
 import { r0 } from '../core/math';
 import { BEAST } from './beasts';
 import { statueM } from './human/skin';
@@ -91,14 +91,94 @@ function shrine(x: number, z: number, ry: number, id: string) {
     B.box(2, 0.14, 0.52, x + s * 2.4, y + 0.5, z + 2.6, 0xc99a6a, 0, 0, 0, 0.03, 0.06);
     for (const q of sg) B.box(0.2, 0.5, 0.42, x + s * 2.4 + q * 0.7, y + 0.25, z + 2.6, 0xa8784e, 0, 0, 0, 0.03, 0.07);
   }
-  for (let k = 0; k < 8; k++) {
-    const gx = 24 + (k % 4) * 3,
-      gz = -82 - ((k / 4) | 0) * 4,
+}
+/* кладбище: могилы рядами, поминальный крест и кованая ограда на каменных столбах */
+{
+  const { x, z, w, d, gate } = GRAVES;
+  for (let k = 0; k < 12; k++) {
+    const gx = x - 4.2 + (k % 4) * 3 + (k % 4 > 1 ? 1.2 : 0),
+      gz = z - 3.3 + ((k / 4) | 0) * 3.9,
       g = hAt(gx, gz);
+    circ(gx, gz - 1, 0.35);
     B.blob(1, gx, g + 0.05, gz, 0x9ccc7a, { s: V3(0.62, 0.35, 1.1), a: 0.06 });
     B.cross(1.4, gx, g + 0.1, gz - 1, 0xc9c1b6);
     for (let q = 0; q < 3; q++) B.flower(gx - 0.2 + q * 0.2, g + 0.36, gz + 0.3 + (q % 2) * 0.2, FLW[(k + q) % 4], 1.5);
   }
+  const post = (px: number, pz: number, h: number) => {
+    const g = hAt(px, pz);
+    B.box(0.46, h, 0.46, px, g + h / 2 - 0.15, pz, 0xb9b0a4, 0, 0, 0, 0.03, 0.06);
+    B.box(0.62, 0.14, 0.62, px, g + h - 0.1, pz, 0xd8cfc0, 0, 0, 0, 0.02, 0.05);
+    B.ball(0.15, px, g + h + 0.1, pz, 0xd8cfc0, V3(1, 1, 1), 3);
+  };
+  const IRON = 0x2b2d33;
+  /** Пролёт решётки от a до b: две перекладины и прутья с остриями. */
+  const bars = (a: number[], b: number[]) => {
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
+      n = Math.round(l / 0.26),
+      ry = Math.atan2(b[0] - a[0], b[1] - a[1]);
+    for (let k = 1; k < n; k++) {
+      const [u, v] = [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n],
+        g = hAt(u, v);
+      B.cyl(0.016, 0.016, 1.15, u, g + 0.62, v, IRON, 5);
+      B.cyl(0.002, 0.034, 0.13, u, g + 1.25, v, IRON, 5);
+    }
+    const [ga, gb] = [hAt(a[0], a[1]), hAt(b[0], b[1])];
+    for (const q of [0.22, 1.05])
+      B.box(0.04, 0.05, l, (a[0] + b[0]) / 2, (ga + gb) / 2 + q, (a[1] + b[1]) / 2, IRON, Math.atan2(ga - gb, l), ry);
+  };
+  const ring = [
+    [x - w, z + gate],
+    [x - w, z + d],
+    [x, z + d],
+    [x + w, z + d],
+    [x + w, z],
+    [x + w, z - d],
+    [x, z - d],
+    [x - w, z - d],
+    [x - w, z - gate],
+  ];
+  ring.forEach((p, i) => {
+    const way = i === 0 || i === ring.length - 1;
+    post(p[0], p[1], way ? 2.3 : 1.45);
+    const b = ring[i + 1];
+    if (!b) return;
+    bars(p, b);
+    const sideways = p[0] === b[0];
+    const l = Math.abs(b[0] - p[0]) + Math.abs(b[1] - p[1]) + 0.46;
+    obb((p[0] + b[0]) / 2, (p[1] + b[1]) / 2, sideways ? 0.4 : l, sideways ? l : 0.4, 0, 1.2);
+  });
+  // над калиткой перекладина с крестом, створки распахнуты наружу
+  const g = hAt(x - w, z);
+  B.box(0.12, 0.14, gate * 2 + 0.3, x - w, g + 2.36, z, IRON);
+  B.cross(0.8, x - w, g + 2.42, z, 0xd9b45a, PI / 2);
+  for (const s of sg) bars([x - w - 0.25, z + s * gate], [x - w - 1.4, z + s * (gate + 0.55)]);
+  // большой крест посередине, вокруг цветы
+  const c = hAt(x, z);
+  B.box(1.5, 0.3, 1.5, x + 0.9, c + 0.1, z, 0xb9b0a4, 0, 0, 0, 0.03, 0.06);
+  B.box(1, 0.35, 1, x + 0.9, c + 0.4, z, 0xcac1b4, 0, 0, 0, 0.03, 0.06);
+  B.cross(2.9, x + 0.9, c + 0.55, z, 0xc9c1b6, PI / 2);
+  circ(x + 0.9, z, 0.8);
+  // плитки от церковной тропы к калитке
+  for (let k = 0; k < 9; k++) {
+    const px = 29.5 + k * 1.18 + (k % 2) * 0.1,
+      pz = -79 + k * 0.32 + (k % 2 ? 0.16 : -0.16);
+    B.blob(0.42, px, hAt(px, pz) + 0.01, pz, 0xb4aca0, { s: V3(1.1, 0.16, 0.9), a: 0.07 });
+  }
+}
+/* у конца тропы, где раньше стоял образ Христофора: придорожный крест и скамья */
+{
+  const [x, z] = [120, 316],
+    y = hAt(x, z);
+  B.box(1, 0.5, 1, x, y + 0.2, z, 0xb9b0a4, 0, 0.4, 0, 0.03, 0.07);
+  B.cross(2.6, x, y + 0.4, z, 0x8a6240, 0.4);
+  for (let k = 0; k < 7; k++) B.flower(x + Math.cos(k) * 0.8, y + 0.05, z + Math.sin(k) * 0.8, FLW[k % 4], 1.6);
+  const [bx, bz] = [x + 2.4, z - 1.2],
+    b = hAt(bx, bz);
+  B.box(1.7, 0.09, 0.42, bx, b + 0.48, bz, 0xa8784e, 0, 0.5, 0, 0.02, 0.03);
+  for (const s of sg)
+    B.box(0.12, 0.46, 0.36, bx + s * 0.6 * Math.cos(0.5), b + 0.22, bz - s * 0.6 * Math.sin(0.5), 0x8a6240, 0, 0.5);
+  circ(x, z, 0.6);
+  obb(bx, bz, 1.7, 0.45, 0.5, 0.5);
 }
 /* узкие врата и широкие врата */
 {

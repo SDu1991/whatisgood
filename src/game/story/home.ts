@@ -1,4 +1,5 @@
 /** Дом и сад: обустройство, грядки, стол для гостей, ночной стук. */
+import { meal } from '../needs';
 import { SFX } from '../audio';
 import { GOODS, VERSE, type Good } from '../data';
 import { sparkle } from '../effects';
@@ -280,7 +281,7 @@ it(
           'Никого. Съесть всё ' + g('самому', 'самой'),
           () => {
             serve();
-            P.fed = 60;
+            meal(60);
             sin('glut', 'Пир для одного при закрытой калитке', 6);
           },
           need() + ' продукта',

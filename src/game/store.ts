@@ -39,6 +39,8 @@ export interface UiState {
   /** Герой внутри истории. */
   stage: boolean;
   touch: boolean;
+  /** Курсор спрятан: игра рисует свой указатель. */
+  aim: boolean;
 }
 export const useUi = create<UiState>(() => ({
   screen: 'menu',
@@ -52,6 +54,7 @@ export const useUi = create<UiState>(() => ({
   curtain: null,
   stage: false,
   touch: false,
+  aim: false,
 }));
 export const ui = useUi.getState;
 export const setUi = useUi.setState;

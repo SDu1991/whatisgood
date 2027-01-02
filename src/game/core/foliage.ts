@@ -31,7 +31,19 @@ export const FADE = {
   /** Сквозь дерево виден герой: остаётся треть плотности. */
   ghost: `\nif(vFd.z>1.){float gk=mix(1.,.3,vFd.z-1.);if(uDots>.5){if(1.-(1.-gk)*1.45<${NOISE})discard;}else diffuseColor.a*=gk;}`,
 };
-const plant = (key: string, still = false) =>
+/** Границы видимости каждого вида в общем лесу: от, до, качается ли ветром. */
+export const uBand = { value: Array.from({ length: 24 }, () => V3(0, 0, 0)) };
+/** Общая модель участка: место растения, вид и лист или кора записаны у каждой вершины. */
+const GROVE = `#include <begin_vertex>
+ float gw=root.w+.5,gk=floor(gw/4.);int gi=int(gk);float gs=length(modelMatrix[0].xyz);vec3 wo=(modelMatrix*vec4(root.xyz/32767.,1.)).xyz;
+ vLeaf=floor(gw-gk*4.)-1.;vTint=dye.a;vWN=normal;vec3 gp=(position-root.xyz/32767.)*gs;vLoc=gp;vColor.rgb=dye.rgb*2.;
+ if(uBand[gi].z>.5){float hh=max(0.,gp.y),lf=max(vLeaf,0.);float sw=min(hh*hh*.0016,.3)+lf*.02*min(hh+.4,1.5);
+ transformed.x+=(sin(uT*1.1+wo.x*.07+hh*.12)*sw+lf*sin(uT*3.1+gp.z*2.3+wo.x)*.035*min(hh,1.))/gs;
+ transformed.z+=(cos(uT*.9+wo.z*.07+hh*.1)*sw*.8+lf*cos(uT*2.7+gp.x*2.1+wo.z)*.03*min(hh,1.))/gs;}
+ {float ld=distance(wo.xz,cameraPosition.xz);vec3 lv=uBand[gi];
+ vFd=vec3(clamp((ld-lv.x)/(lv.x*.12),0.,1.),clamp((ld-lv.y)/(lv.y*.12),0.,1.),0.);
+ if(vFd.x<=0.||vFd.y>=1.)transformed=vec3(0.,-40.,0.);}`;
+const plant = (key: string, still = false, grove = false) =>
   paint({
     map: atlas,
     alphaTest: 0.4,
@@ -42,14 +54,18 @@ const plant = (key: string, still = false) =>
     em: 0.35,
     soft: true,
     key,
-    uniforms: { uHero },
+    uniforms: { uHero, uBand },
     patch: (s) => {
       s.vertexShader =
-        FADE.head +
-        'attribute float leaf;varying float vLeaf,vTint;varying vec3 vLoc,vWN;\n' +
+        (grove
+          ? 'attribute vec4 root,dye;uniform vec3 uBand[24];varying vec3 vFd;\n'
+          : FADE.head + 'attribute float leaf;') +
+        'varying float vLeaf,vTint;varying vec3 vLoc,vWN;\n' +
         s.vertexShader.replace(
           '#include <begin_vertex>',
-          `#include <begin_vertex>
+          grove
+            ? GROVE
+            : `#include <begin_vertex>
  vLeaf=leaf;vLoc=position;vTint=.5;vWN=normal;
  #ifdef USE_INSTANCING
  vec3 wo=instanceMatrix[3].xyz;vTint=fract(sin(dot(wo.xz,vec2(12.98,78.23)))*43758.5);vWN=mat3(instanceMatrix)*normal;
@@ -100,6 +116,8 @@ const plant = (key: string, still = false) =>
 /** Листва качается, лежачее и пни стоят. */
 export const leafM = plant('leaf');
 export const stillM = plant('still', true);
+/** Дальний лес, склеенный по участкам (grove.ts). */
+export const groveM = plant('grove', false, true);
 
 type P3 = [number, number, number];
 interface Limb {

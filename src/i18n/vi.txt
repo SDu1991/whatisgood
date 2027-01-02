@@ -122,7 +122,7 @@ Nhà thờ Thánh Isiđôrô ở Madrid. Hơn một trăm năm, đến năm 1993
 Cũng ở Madrid, cùng với hài cốt vợ ngài, thánh María de la Cabeza. Năm 2022, thi thể không hư nát được trưng bày lần đầu kể từ 1985.
 Thánh Christôphôrô
 Theo truyền thuyết, ngài là người khổng lồ cõng khách qua sông và có lần đã vác Chúa Hài Đồng trên vai.
-Bạn đi nhanh hơn một phần tám.
+Bạn đi nhanh hơn một phần tám. Ai đã sống qua câu chuyện của ngài thì biết bơi.
 Nhà thờ Thánh Christôphôrô bên kênh Naviglio ở Milano. Người ta tin ngài đã cứu thành phố khỏi trận dịch hạch năm 1399.
 Tương truyền, đầu của thánh nhân được giữ trong hòm mạ vàng trên đảo Rab ở Croatia, tại bảo tàng nhà thờ Thánh Justina. Người ta kể năm 1075 đầu ngài được rước lên tường thành và cuộc vây hãm chấm dứt.
 Thánh Antôn
@@ -316,12 +316,33 @@ Chú lừa sẽ đợi bên ngoài câu chuyện
 Lừa được bán ở chợ
 Dưa Leo đợi bên ngoài
 Tay đang bận
+Dưa Leo không chịu xuống nước
+Nước sâu.
+Câu chuyện thánh Christôphôrô dạy ta bơi: tượng ngài đứng cạnh cây cầu
+Tay đang bê đồ thì không bơi được
+Trong giỏ không có đồ ăn. Bánh mì có ở chợ, táo có trong vườn
+Trong giỏ không có đồ ăn
+Bây giờ chưa đói
+Đã ăn bánh mì
+Đã ăn cá
+Đã ăn mật ong
+Đã ăn dâu tây
+Đã ăn rau củ
+Đã ăn táo
+Đã ăn nấm
+Ngả lưng một giờ, đôi chân lại nhẹ nhàng
+Đói bụng rồi. Chạm vào thanh no bụng để ăn đồ trong giỏ
+Đói bụng rồi. F: ăn đồ trong giỏ
+Đói lả, chân gần như không bước nổi
+Buồn ngủ rồi. Giường đang chờ ở nhà, bên quảng trường Lipovka
+Hết sức rồi. Hãy đứng yên một lát hoặc đi ngủ
 Tiếp
 {0}: {1} trên {2}
 Đứng yên một lát
 Bắt đầu
 Trở về thung lũng
 Đã trải qua: {0}
+Giờ bạn đã biết bơi: cứ mạnh dạn xuống nước
 Giảng cho cá
 Bạn là Antôn
 “Những bông hoa nhỏ của thánh Phanxicô”, ch. 40
@@ -2053,10 +2074,12 @@ Lấy lại gấp đôi rồi đi
 Gavrila bị thương, bị bỏ lại trong rừng
 Người bị thương ở lại một mình trong rừng
 Đi ngủ
-Nghỉ đến ngày mai
+Nghỉ ngơi
 Nhà
-Còn lâu mới tối. Kết thúc ngày bây giờ nhé?
-Ừ, đi ngủ
+Còn lâu mới đến tối. Kết thúc ngày bây giờ hay chỉ chợp mắt một lát?
+Kết thúc ngày và đi ngủ
+Chợp mắt một giờ
+sức lực
 Không
 Đổ nước đi
 Xô đầy rồi. Có thể mang cho bà Têcla ở ngôi nhà mái đỏ, hoặc tưới luống rau ở nhà
@@ -2506,6 +2529,10 @@ Tội lỗi
 Trạng thái tâm hồn: {0}, từ −100 đến 100
 Thánh thiện
 {0} trong bao
+{0}: {1} trên 100
+No bụng
+Sức lực
+Ăn đồ trong giỏ
 Giỏ {0}/{1}: {2}
 Giỏ {0}/{1}
 Rời câu chuyện
@@ -2543,6 +2570,7 @@ hành động
 chạy
 phím cách
 nhảy
+ăn
 lừa con
 cầu nguyện
 nhật ký

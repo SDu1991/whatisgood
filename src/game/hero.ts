@@ -1,10 +1,11 @@
 /** Герой: облик, ходьба, мешок с камнями, ослик. */
+import { pep } from './needs';
 import * as T from 'three';
 import { SFX, tone } from './audio';
 import { clamp, lerp, PI } from './core/math';
 import { sc } from './core/render';
 import { V3 } from './core/shapes';
-import { flowerPrint } from './effects';
+import { flowerPrint, ripple } from './effects';
 import { burden, gift, P, S, RT, soul, towing, type Carry } from './state';
 import { toast } from './store';
 import { cart, cartTick, donkey } from './story/animals';
@@ -19,6 +20,7 @@ import {
   raise,
   ride,
   sit,
+  swim,
   trotAnim,
   walkAnim,
   type Gear,
@@ -27,7 +29,7 @@ import {
   type Rig,
 } from './world/creatures';
 import { FLW } from './world/kit';
-import { beyond, deckAt, gy, inNave, LIM, push, STAGE_X } from './world/layout';
+import { beyond, deckAt, gy, hAt, inNave, LIM, push, STAGE_X, WY } from './world/layout';
 
 /** Ввод: клавиши и экранный джойстик. */
 export const input = { up: false, down: false, left: false, right: false, run: false, jump: false, joyX: 0, joyY: 0 };
@@ -192,6 +194,7 @@ export function callDonkey() {
   if (!S.up.donkey) return toast('Ослик продаётся на рынке');
   if (inNave(P.x, P.z)) return toast('Огурец ждёт снаружи');
   if (P.carry && !S.up.cart) return toast('Руки заняты');
+  if (P.swim) return toast('Огурец в воду не пойдёт');
   P.ride = !P.ride;
   if (!P.ride) {
     // встать рядом с осликом, а не внутри него
@@ -202,7 +205,32 @@ export function callDonkey() {
   tone(P.ride ? 300 : 240, 0.3, 0.08, 'sawtooth', 0, P.ride ? 190 : 300);
 }
 
-const walkable = (x: number, z: number) => gy(x, z) > -1.45 && gy(x, z) - P.y < 1.15 && !beyond(x, z);
+/** Плавать учит история святого Христофора. */
+const canSwim = () => !!S.tales.chr && !P.ride && !P.carry && !RT.stage;
+/** На этой глубине ноги ещё достают до дна. */
+const DEEP = WY - 0.9;
+/** Земля под ногами. Пловец видит дно, а не мост над головой. */
+const under = (x: number, z: number) => {
+  const g = gy(x, z);
+  return !RT.stage && P.y < -1 && g - P.y > 1.15 ? hAt(x, z) : g;
+};
+const walkable = (x: number, z: number) => {
+  const g = under(x, z);
+  return (g > -1.45 || canSwim()) && g - P.y < 1.15 && !beyond(x, z);
+};
+let hint = 0;
+/** Герой упёрся в глубокую воду: один раз подсказать почему. */
+function shore(x: number, z: number) {
+  if (RT.stage || under(x, z) > -1.45 || RT.time < hint) return;
+  hint = RT.time + 25;
+  toast(
+    P.ride
+      ? 'Огурец в воду не пойдёт'
+      : !S.tales.chr
+        ? 'Глубоко. Плавать учит история святого Христофора: его образ стоит у моста'
+        : 'С ношей в руках не поплывёшь',
+  );
+}
 let stride = 0;
 export function moveHero(dt: number) {
   const run = input.run || Math.hypot(input.joyX, input.joyY) > 0.93;
@@ -222,9 +250,11 @@ export function moveHero(dt: number) {
     (gift('chr') ? 1.125 : 1) *
     (P.fed > 0 ? 1.12 : 1) *
     (P.freeT > 0 ? 1.25 : 1) *
+    pep() *
     (1 - Math.min(0.48, b / 130));
   if (P.ride) speed = Math.max(speed, (gift('geo') ? 16.5 : 13) * (1 - Math.min(0.35, b / (S.up.cart ? 400 : 200))));
   if (P.carry === 'sack' && !P.ride) speed *= 0.62;
+  if (P.swim) speed *= 0.5;
   if (stage) speed = (run ? 7.6 : 4.8) * stage.slow;
 
   if (l > 0.05) {
@@ -240,6 +270,7 @@ export function moveHero(dt: number) {
     let nz = P.z + vz * s;
     // вдоль берега или обрыва скользим
     if (!walkable(nx, nz)) {
+      shore(nx, nz);
       if (walkable(nx, P.z)) nz = P.z;
       else if (walkable(P.x, nz)) nx = P.x;
       else {
@@ -274,15 +305,26 @@ export function moveHero(dt: number) {
     stride += s;
     if (stride > (P.ride ? 2.6 : 1.7)) {
       stride = 0;
-      SFX.step();
-      if (!stage && soul() > 35 && !inNave(P.x, P.z) && deckAt(P.x, P.z) < 0) flowerPrint();
+      if (P.swim) {
+        SFX.splash();
+        ripple();
+      } else SFX.step();
+      if (!stage && !P.swim && soul() > 35 && !inNave(P.x, P.z) && deckAt(P.x, P.z) < 0) flowerPrint();
     }
     if (view.hold <= 0 && mz > -0.4) view.yaw += turn(view.yaw, P.yaw) * Math.min(1, dt * 1.1);
   }
   P.mv = lerp(P.mv, l > 0.05 ? 1 : 0, Math.min(1, dt * 10));
 
-  const ground = gy(P.x, P.z);
-  if (input.jump && P.y <= ground + 0.05 && !P.lock) P.vy = P.ride ? 6.5 : 5.8 * (1 - Math.min(0.45, b / 110));
+  const bed = under(P.x, P.z);
+  const ground = canSwim() ? Math.max(bed, DEEP) : bed;
+  const afloat = ground > bed && P.y < ground + 0.3 ? 1 : 0;
+  if (afloat && !P.swim) {
+    SFX.splash(2);
+    ripple(3);
+  }
+  P.swim = afloat;
+  if (input.jump && !P.swim && P.y <= ground + 0.05 && !P.lock)
+    P.vy = P.ride ? 6.5 : 5.8 * (1 - Math.min(0.45, b / 110));
   input.jump = false;
   P.vy -= 16 * dt;
   P.y += P.vy * dt;
@@ -293,6 +335,7 @@ export function moveHero(dt: number) {
   } else if (P.vy <= 0 && P.y - ground < 0.35) P.y = ground;
 }
 
+let crawl = 0;
 export function poseHero(dt: number) {
   if (!hero) return;
   const { model, sack, stones, halo, carry } = hero;
@@ -326,13 +369,27 @@ export function poseHero(dt: number) {
     P.act -= dt;
     raise(model, 'R', -1.1 + Math.sin(P.act * 18) * 0.5, -0.9);
   }
+  crawl = lerp(crawl, P.swim, Math.min(1, dt * 5));
+  if (crawl > 0.02) {
+    swim(model, P.ph * 0.55, P.mv, crawl, RT.time);
+    // грудь у самой воды: лёжа ноги почти вровень с ней, стоя уходят вниз
+    const tilt = model.rotation.x;
+    const back = Math.sin(tilt) * 0.95 * crawl;
+    model.position.x -= Math.sin(P.yaw) * back;
+    model.position.z -= Math.cos(P.yaw) * back;
+    model.position.y = lerp(
+      P.y,
+      WY + 0.02 + P.mv * 0.03 - 1.28 * Math.cos(tilt) + Math.sin(RT.time * 2.1) * 0.03,
+      crawl,
+    );
+  }
   if (stage?.kneel) kneel(model);
   // чем тяжелее мешок, тем ниже наклон
   const lean = Math.min(0.4, b / 150);
   u.body.rotation.x += lean;
   u.head.rotation.x -= lean * 0.6;
   const k = 0.5 + Math.min(1, b / 70) * 0.75;
-  sack.visible = !stage && S.stones.length > 0;
+  sack.visible = !stage && crawl < 0.5 && S.stones.length > 0;
   sack.scale.setScalar(k);
   sack.position.set(0, 1.24 - HIP - k * 0.1, -0.12 - k * 0.24);
   stones.forEach((m, i) => (m.visible = i < S.stones.length));

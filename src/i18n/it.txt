@@ -122,7 +122,7 @@ La collegiata di Sant’Isidoro a Madrid. Per più di cent’anni, fino al 1993,
 Sempre a Madrid, insieme alle reliquie della moglie, santa Maria de la Cabeza. Nel 2022 il corpo incorrotto fu mostrato alla gente per la prima volta dal 1985.
 San Cristoforo
 Secondo la leggenda, un gigante che portava i viandanti oltre il fiume e un giorno ebbe sulle spalle Gesù Bambino.
-Cammini più veloce di un ottavo.
+Cammini più veloce di un ottavo. E chi ha vissuto la sua storia sa nuotare.
 La chiesa di San Cristoforo sul Naviglio a Milano. Al santo si attribuì la liberazione della città dalla peste del 1399.
 Secondo la tradizione, il capo del santo è in un reliquiario dorato sull’isola di Arbe, in Croazia, nel museo della chiesa di Santa Giustina. Si racconta che nel 1075 lo portarono sulle mura e l’assedio finì.
 Sant’Antonio
@@ -316,12 +316,33 @@ L’asinello aspetterà fuori dalla storia
 L’asinello si compra al mercato
 Cetriolo aspetta fuori
 Mani occupate
+Cetriolo non vuole entrare in acqua
+È profondo.
+A nuotare insegna la storia di san Cristoforo: la sua statua è vicino al ponte
+Con le mani occupate non si nuota
+Niente cibo nel cesto. Il pane è al mercato, le mele nel frutteto
+Niente cibo nel cesto
+Non hai ancora fame
+Pane mangiato
+Pesce mangiato
+Miele mangiato
+Fragole mangiate
+Verdure mangiate
+Mela mangiata
+Funghi mangiati
+Un'ora sul cuscino e le gambe sono di nuovo leggere
+Hai fame. Tocca la barra del cibo per mangiare dal cesto
+Hai fame. F: mangiare dal cesto
+Fame nera, le gambe si muovono a stento
+Ti viene sonno. Il letto ti aspetta a casa, sulla piazza di Lipovka
+Niente più forze. Stai fermo un po' o vai a dormire
 Avanti
 {0}: {1} di {2}
 Resta un attimo in pace
 Comincia
 Tornare nella valle
 Vissute: {0}
+Ora sai nuotare: entra in acqua senza paura
 La predica ai pesci
 Sei Antonio
 «I fioretti di san Francesco», cap. 40
@@ -2053,10 +2074,12 @@ Prendere il doppio e andarsene
 Gavrila ferito, abbandonato nel bosco
 Il ferito è rimasto solo nel bosco
 Andare a dormire
-Riposare fino a domani
+Riposare
 Casa
-Manca ancora molto alla sera. Finire la giornata adesso?
-Sì, dormire
+La sera è ancora lontana. Finire la giornata ora o solo fare un pisolino?
+Finire la giornata e dormire
+Fare un pisolino
+energia
 No
 Versare via l’acqua
 Il secchio è pieno. Puoi portarlo a nonna Tecla, nella casa dal tetto rosso, oppure annaffiare le aiuole di casa
@@ -2506,6 +2529,10 @@ Peccato
 Stato dell’anima: {0} da −100 a 100
 Santità
 {0} nel sacco
+{0}: {1} su 100
+Sazietà
+Energia
+Mangiare dal cesto
 Cesto {0}/{1}: {2}
 Cesto {0}/{1}
 Uscire dalla storia
@@ -2543,6 +2570,7 @@ azione
 corsa
 spazio
 salto
+mangiare
 asinello
 preghiera
 diario

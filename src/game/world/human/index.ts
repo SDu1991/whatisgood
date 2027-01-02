@@ -420,6 +420,28 @@ export function walkAnim(g: Person, ph: number, k: number, carry = false) {
   }
   level(g);
 }
+/** Плыть: на ходу кролем, на месте стоя в воде. k: насколько уже в воде. */
+export function swim(g: Person, ph: number, move: number, k: number, t: number) {
+  const u = g.parts;
+  g.rotation.order = 'YXZ';
+  g.rotation.x = (0.22 + move * 1.12) * k;
+  g.rotation.z = Math.sin(ph) * 0.16 * move * k;
+  const mix = (a: number, b: number) => a + (b - a) * k;
+  u.head.rotation.x = mix(u.head.rotation.x, -0.12 - move * 0.75);
+  for (const e of sg) {
+    const [leg, knee, arm, fore] = e < 0 ? [u.lL, u.kL, u.aL, u.fL] : [u.lR, u.kR, u.aR, u.fR];
+    const kick = Math.sin(t * (3 + move * 7) + (e > 0 ? Math.PI : 0));
+    leg.rotation.x = mix(leg.rotation.x, kick * (0.3 - move * 0.06) - 0.12 * (1 - move));
+    knee.rotation.x = mix(knee.rotation.x, 0.25 + Math.max(0, -kick) * 0.35);
+    // гребок: рука идёт над водой вперёд и под водой назад
+    const a = ph + (e > 0 ? Math.PI : 0);
+    const turn = ((((a % TAU) + TAU) % TAU) / TAU) * -TAU;
+    const over = Math.max(0, Math.sin(a + 0.4));
+    arm.rotation.x = mix(arm.rotation.x, move * turn + (1 - move) * (-0.75 + Math.sin(t * 2.2) * 0.12));
+    arm.rotation.z = mix(arm.rotation.z, e * (0.12 + (1 - move) * (0.75 + Math.cos(t * 2.2) * 0.25)));
+    fore.rotation.x = mix(fore.rotation.x, -0.15 - over * 0.7 * move - (1 - move) * 0.35);
+  }
+}
 /** Сесть: бёдра вперёд, голени вниз. Ноль модели остаётся на земле под сиденьем высотой 0.46. */
 export function sit(g: Person, arms = -0.45) {
   const u = g.parts,

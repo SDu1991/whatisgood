@@ -13,7 +13,7 @@ import { heroModel, input, view, wear, type Costume } from '../hero';
 import { P, RT, S, save, type Carry } from '../state';
 import { hud, setUi, toast, ui } from '../store';
 import { good } from '../soul';
-import { closePanel, say, shut } from '../talk';
+import { closePanel, later, say, shut } from '../talk';
 import { turn } from '../story/villagers';
 import {
   BEAST,
@@ -654,6 +654,7 @@ export async function playScene(s: Scene) {
   const first = !S.tales[s.id];
   S.tales[s.id] = (S.tales[s.id] ?? 0) + 1;
   if (first) good('tale_' + s.id, 'Пережито: ' + s.title, 5);
+  if (first && s.id === 'chr') later(() => toast('Теперь ты умеешь плавать: смело заходи в воду', 'good'), 2600);
   hud();
   save();
 }

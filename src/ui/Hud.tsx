@@ -1,11 +1,15 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Box, Button, IconButton, Paper, Stack, Typography, type SxProps, type Theme } from '@mui/material';
 import AutoStories from '@mui/icons-material/AutoStories';
+import Meal from '@mui/icons-material/Restaurant';
+import Bedtime from '@mui/icons-material/Bedtime';
 import Backpack from '@mui/icons-material/Backpack';
 import Church from '@mui/icons-material/Church';
 import Pause from '@mui/icons-material/Pause';
 import { clamp } from '../game/core/math';
 import { GOODS, type Good } from '../game/data';
+import { eat } from '../game/needs';
+import { AIM } from '../game/target';
 import { leaveStage } from '../game/scene/director';
 import { act, pause } from '../game/engine';
 import { live } from '../game/minimap';
@@ -80,6 +84,99 @@ function SoulBar() {
   );
 }
 
+const Meter = ({ icon, name, value, color }: { icon: ReactNode; name: string; value: number; color: string }) => (
+  <Box
+    role="img"
+    aria-label={`${name}: ${Math.round(value)} из 100`}
+    sx={{ display: 'flex', alignItems: 'center', gap: 0.6 }}
+  >
+    {icon}
+    <Box sx={{ width: 54, height: 8, borderRadius: 4, bgcolor: 'rgba(90,110,150,.2)', overflow: 'hidden' }}>
+      <Box
+        sx={{
+          width: `${value}%`,
+          height: '100%',
+          borderRadius: 4,
+          bgcolor: value < 25 ? '#d8604f' : color,
+          transition: 'width .6s, background-color .6s',
+        }}
+      />
+    </Box>
+  </Box>
+);
+/** Сытость и бодрость. Нажатие: поесть из корзины. */
+function Needs() {
+  const s = useSave();
+  return (
+    <Box
+      component="button"
+      onClick={eat}
+      aria-label="Поесть из корзины"
+      sx={{
+        position: 'relative',
+        display: 'flex',
+        gap: 1.5,
+        border: 0,
+        font: 'inherit',
+        color: 'inherit',
+        cursor: 'pointer',
+        pointerEvents: 'auto',
+        bgcolor: 'glass',
+        borderRadius: 3.5,
+        px: 1.5,
+        py: 0.9,
+        boxShadow: '0 4px 14px rgba(90,110,150,.18)',
+      }}
+    >
+      <Meter icon={<Meal sx={{ fontSize: 17, color: '#b5761f' }} />} name="Сытость" value={s.food} color="#f0b24a" />
+      <Meter
+        icon={<Bedtime sx={{ fontSize: 17, color: '#6d78b5' }} />}
+        name="Бодрость"
+        value={s.rest}
+        color="#8f9be0"
+      />
+      <Key name="F" />
+    </Box>
+  );
+}
+/** Указатель посреди экрана, пока курсор спрятан. Золотой, когда рядом есть дело. */
+function Pointer() {
+  const aim = useUi((s) => s.aim);
+  const hot = useUi((s) => !!s.prompt);
+  const calm = useUi((s) => !s.dialog && !s.panel && s.curtain === null);
+  if (!aim || !calm) return null;
+  return (
+    <Box
+      aria-hidden
+      data-aim
+      sx={{
+        position: 'absolute',
+        left: '50%',
+        top: `${50 - AIM * 50}%`,
+        width: hot ? 26 : 18,
+        height: hot ? 26 : 18,
+        transform: 'translate(-50%, -50%)',
+        borderRadius: '50%',
+        border: '2px solid',
+        borderColor: hot ? '#ffd25a' : 'rgba(255,255,255,.9)',
+        boxShadow: '0 0 0 1px rgba(40,40,60,.45), inset 0 0 0 1px rgba(40,40,60,.35)',
+        transition: 'width .15s, height .15s, border-color .15s',
+        '&::after': {
+          content: '""',
+          position: 'absolute',
+          inset: 0,
+          m: 'auto',
+          width: 4,
+          height: 4,
+          borderRadius: '50%',
+          bgcolor: hot ? '#ffd25a' : '#fff',
+          boxShadow: '0 0 0 1px rgba(40,40,60,.5)',
+        },
+      }}
+    />
+  );
+}
+
 function Pocket() {
   const s = useSave();
   const items = (Object.entries(s.inv) as [Good, number][])
@@ -100,6 +197,7 @@ function Pocket() {
           {items && ': ' + items}
         </Typography>
       </Pane>
+      <Needs />
       <Pane sx={{ py: 1, '@media (max-height:480px)': { display: 'none' } }}>
         <Typography variant="body2" sx={{ fontWeight: 600 }}>
           {q.n}
@@ -381,6 +479,7 @@ export function Hud() {
       <Box sx={{ position: 'absolute', right: 'calc(12px + env(safe-area-inset-right))', top }}>
         {stage ? <StageMenu /> : <MiniMap />}
       </Box>
+      <Pointer />
       <Toasts />
       <ActButton />
       {touch && <TouchControls />}

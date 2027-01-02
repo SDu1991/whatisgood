@@ -1074,6 +1074,8 @@ export class GB {
   chunks(size = 40, m: T.Material = mat) {
     const M = new Map<string, Part[]>(),
       g = new T.Group();
+    // участки стоят на месте: их можно подгружать (warm.ts)
+    g.userData.fixed = true;
     for (const o of this.q) {
       const l = o.p.length,
         h = ((l / 6) | 0) * 3,

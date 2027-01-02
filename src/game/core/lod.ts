@@ -1,7 +1,9 @@
 /** Дальность: рядом подробная модель, вдали та же форма попроще. Одна проступает сквозь другую, без скачка. */
 import * as T from 'three';
+import { groveTick, settleIn, type Kin } from './grove';
+import { uBand } from './foliage';
 import { pace } from './pace';
-import { cam, coarse, sc } from './render';
+import { cam, fog, coarse, sc } from './render';
 import { onShadow } from './shadow';
 import { FINE, V3 } from './shapes';
 import { ease, hides, look, shapeOf, type Shape } from './veil';
@@ -14,6 +16,8 @@ export interface LodOptions {
   max?: number;
   /** Дерево: становится прозрачным, когда заслоняет героя. */
   tree?: boolean;
+  /** Вдали входит в общую модель участка. */
+  join?: boolean;
 }
 /** Ширина перехода, та же доля в шейдере (foliage.ts). */
 const BAND = 1.12;
@@ -43,11 +47,17 @@ export class Lod {
   /** Прозрачность каждого дерева и места в ближнем списке. */
   private g: Float32Array;
   private slots: Int32Array;
+  private kin: Kin | null = null;
+  private id = 0;
+  private top: T.BufferGeometry;
+  private join: boolean;
   constructor(models: T.BufferGeometry[], n: number, m: T.Material, o: LodOptions = {}) {
     this.n = n;
     this.a = new Float32Array(n * 16);
     this.g = new Float32Array(n);
     this.slots = new Int32Array(n);
+    this.top = models[models.length - 1];
+    this.join = !!o.join && n > 0;
     const max = o.max || 300;
     const edge = [0, o.R || (coarse ? 27 : 46)];
     if (models.length > 2) edge.push(o.R2 || (coarse ? 60 : 95));
@@ -87,6 +97,20 @@ export class Lod {
     m.toArray(this.a, i * 16);
     this.dirty = true;
   }
+  /** Все места заданы: дальний вид можно отдать общему лесу. */
+  settle(still: boolean) {
+    if (!this.join) return;
+    this.kin = {
+      geo: this.top,
+      a: this.a,
+      n: this.n,
+      joined: new Uint8Array(this.n),
+      to: this.levels[this.levels.length - 1].to,
+      still,
+      wake: () => (this.dirty = true),
+    };
+    this.id = settleIn(this.kin);
+  }
   /** Кто виден: камера в (x, z) смотрит вдоль (dx, dz), co и si задают ширину взгляда. */
   refresh(x: number, z: number, dx: number, dz: number, co: number, si: number) {
     const { a, g, levels, r } = this;
@@ -99,7 +123,9 @@ export class Lod {
       l.a = l.from * near;
       l.b = l.to * (j < top ? near : wide);
     });
-    const end = (levels[top].b * BAND + SLACK) ** 2;
+    const joined = this.kin?.joined;
+    if (this.kin) uBand.value[this.id].set(levels[top].a, levels[top].b, this.kin.still ? 0 : 1);
+    const end = Math.min(levels[top].b * BAND + SLACK, fog.far + r) ** 2;
     for (let i = 0; i < this.n; i++) {
       const k = i * 16,
         u = a[k + 12] - x,
@@ -113,7 +139,7 @@ export class Lod {
       const d = Math.sqrt(d2);
       for (let j = 0; j < levels.length; j++) {
         const l = levels[j];
-        if (d < l.a - SLACK || d > l.b * BAND + SLACK) continue;
+        if (d < l.a - SLACK || d > l.b * BAND + SLACK || (j === top && joined?.[i])) continue;
         const A = l.q.instanceMatrix.array,
           o = l.n * 16;
         for (let q = 0; q < 16; q++) A[o + q] = a[k + q];
@@ -216,4 +242,5 @@ export function lodTick(force = false, dt = 0, hero?: T.Vector3) {
     if (mv || o.dirty) o.refresh(p.x, p.z, _dv.x / l, _dv.z / l, co, si);
     if (hero) o.veil(dt);
   }
+  groveTick(hero ? 1.5 : 5);
 }

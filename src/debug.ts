@@ -33,9 +33,12 @@ import * as director from './game/scene/director';
 import * as scenes from './game/scene';
 import * as strangers from './game/story/strangers';
 import * as layout from './game/world/layout';
+import * as grove from './game/core/grove';
 import * as lod from './game/core/lod';
 import * as post from './game/core/post';
 import * as nature from './game/world/nature';
+import * as needs from './game/needs';
+import * as warm from './game/core/warm';
 import * as thin from './game/core/thin';
 import * as pace from './game/core/pace';
 import * as settings from './game/settings';
@@ -78,9 +81,12 @@ Object.assign(window, {
     ...scenes,
     ...layout,
     ...lod,
+    ...grove,
     ...post,
     ...nature,
     ...thin,
+    ...warm,
+    ...needs,
     ...pace,
   },
 });

@@ -122,7 +122,7 @@ Kolegijalna crkva svetog Izidora u Madridu. Više od sto godina, do 1993., gradu
 Također u Madridu, zajedno s moćima njegove žene, svete Marije de la Cabeza. Godine 2022. neraspadnuto je tijelo pokazano ljudima prvi put od 1985.
 Sveti Kristofor
 Prema legendi div koji je prenosio putnike preko rijeke i jednom na ramenima nosio Dijete Isusa.
-Hodaš za osminu brže.
+Hodaš osminu brže. A tko je proživio njegovu priču, zna plivati.
 Crkva svetog Kristofora na kanalu Naviglio u Milanu. Svecu su pripisivali spas grada od kuge 1399. godine.
 Prema predaji, svečeva se glava čuva u pozlaćenom relikvijaru na otoku Rabu u Hrvatskoj, u muzeju crkve svete Justine. Priča se da su je 1075. iznijeli na zidine i da je opsada grada prestala.
 Sveti Antun
@@ -316,12 +316,33 @@ Magarčić će pričekati izvan priče
 Magarčić se prodaje na tržnici
 Krastavac čeka vani
 Ruke su zauzete
+Krastavac ne želi u vodu
+Duboko je.
+Plivati uči priča o svetom Kristoforu: njegov kip stoji kraj mosta
+S teretom u rukama ne možeš plivati
+U košari nema hrane. Kruha ima na tržnici, jabuka u voćnjaku
+U košari nema hrane
+Još nema gladi
+Kruh je pojeden
+Riba je pojedena
+Med je pojeden
+Jagode su pojedene
+Povrće je pojedeno
+Jabuka je pojedena
+Gljive su pojedene
+Sat na jastuku i noge su opet lake
+Jede ti se. Dodirni traku sitosti da pojedeš nešto iz košare
+Jede ti se. F: jesti iz košare
+Velika glad, noge jedva idu
+Spava ti se. Krevet čeka kod kuće, kraj trga u Lipovki
+Nema više snage. Zastani malo ili pođi spavati
 Dalje
 {0}: {1} od {2}
 Stoj mirno
 Započni
 Vrati se u dolinu
 Proživljeno: {0}
+Sada znaš plivati: slobodno uđi u vodu
 Propovijed ribama
 Ti si Antun
 „Cvjetići svetoga Franje”, pogl. 40
@@ -2053,10 +2074,12 @@ Uzeti dvostruko i otići
 Ranjeni Gavrilo, ostavljen u šumi
 Ranjenik je ostao sam u šumi
 Poći spavati
-Odmoriti se do sutra
+Odmoriti se
 Kuća
-Do večeri je još daleko. Završiti dan sada?
-Da, spavati
+Do večeri je još daleko. Završiti dan sada ili samo odrijemati?
+Završiti dan i spavati
+Odrijemati sat vremena
+snaga
 Ne
 Izliti vodu
 Vjedro je puno. Možeš ga odnijeti baki Tekli, u kuću s crvenim krovom, ili zaliti gredice kraj kuće
@@ -2506,6 +2529,10 @@ Grijeh
 Stanje duše: {0} od −100 do 100
 Svetost
 {0} u vreći
+{0}: {1} od 100
+Sitost
+Snaga
+Jesti iz košare
 Košara {0}/{1}: {2}
 Košara {0}/{1}
 Izaći iz priče
@@ -2543,6 +2570,7 @@ radnja
 trčanje
 razmaknica
 skok
+jesti
 magarčić
 molitva
 dnevnik

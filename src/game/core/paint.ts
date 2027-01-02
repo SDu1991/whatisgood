@@ -30,13 +30,17 @@ export interface PaintOptions extends T.MeshStandardMaterialParameters {
 }
 /** Воздух: даль синеет, у солнца теплеет, в низинах стоит дымка. */
 export const uMist = { value: 0.2 };
+/** Цвет неба над головой и у горизонта: дальние холмы понемногу светлеют до них. */
+export const uSkyA = { value: new T.Color(0x4f9bd9) };
+export const uSkyB = { value: new T.Color(0xfbe9c6) };
 const HAZE = `
 #ifdef USE_FOG
  {vec3 vd=-vViewPosition;float fd=length(vd);vec3 wd=vd*mat3(viewMatrix);float y=cameraPosition.y+wd.y;
  float f=smoothstep(fogNear,fogFar,fd);f=max(f,1.-exp(-fd*fd*3.2/(fogFar*fogFar)));
  f=max(f,uMist*exp(-max(0.,y-.5)*.16)*(1.-exp(-fd*.018)));
  float sg=pow(saturate(dot(wd/max(fd,.001),uSun)),8.);
- gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor+uSunC*sg*.1,f);}
+ vec3 sk=mix(uSkyB,uSkyA,1.-exp(-max(wd.y/max(fd,.001),0.)*3.4));
+ gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(fogColor+uSunC*sg*.1,sk,min(.7,1.-exp(-max(0.,fd/fogFar-.55)*1.3))),f);}
 #endif`;
 /**
  * Короткий путь для слабых видеокарт: те же краски, солнце, тень, небо и дымка, но без бликов и мелкого рельефа.
@@ -80,11 +84,11 @@ export function paint({
 }: PaintOptions = {}) {
   const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0, ...p });
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uT, uEm, uRim, uSun, uSunC, uMist, uLite, uDots }, uniforms);
+    Object.assign(s.uniforms, { uT, uEm, uRim, uSun, uSunC, uMist, uSkyA, uSkyB, uLite, uDots }, uniforms);
     if (wind) s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', WIND);
     s.vertexShader = 'uniform float uT;\n' + s.vertexShader;
     s.fragmentShader =
-      'uniform float uT,uEm,uRim,uMist;uniform vec3 uSun,uSunC;\n' +
+      'uniform float uT,uEm,uRim,uMist;uniform vec3 uSun,uSunC,uSkyA,uSkyB;\n' +
       s.fragmentShader.replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>

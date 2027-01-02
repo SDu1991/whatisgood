@@ -122,7 +122,7 @@ Svētā Izidora koleģiālā baznīca Madridē. Vairāk nekā simt gadu, līdz 1
 Turpat Madridē kopā ar viņa sievas, svētās Marijas de la Kavesas, relikvijām. 2022. gadā neiznīkušo ķermeni parādīja ļaudīm pirmoreiz kopš 1985. gada.
 Svētais Kristofors
 Leģendā milzis, kas pārnesa ceļiniekus pāri upei un reiz nesa uz pleciem Bērnu Kristu.
-Tu ej par astoto daļu ātrāk.
+Tu ej par astotdaļu ātrāk. Un, kas izdzīvojis viņa stāstu, prot peldēt.
 Svētā Kristofora baznīca pie Naviljo kanāla Milānā. Svētajam pateicās par pilsētas glābšanu no 1399. gada mēra.
 Nostāsts vēsta, ka svētā galvu glabā apzeltītā šķirstā Rabas salā Horvātijā, Svētās Justīnes baznīcas muzejā. Stāsta, ka 1075. gadā to iznesa uz mūra, un pilsētas aplenkums beidzās.
 Svētais Antons
@@ -316,12 +316,33 @@ WASD iet, pele ar nospiestu pogu: skatīties apkārt, E: darbība
 Ēzelīti pārdod tirgū
 Gurķis gaida ārā
 Rokas aizņemtas
+Gurķis ūdenī neies
+Dziļi.
+Peldēt māca svētā Kristofora stāsts: viņa tēls stāv pie tilta
+Ar nesamo rokās nepeldēsi
+Grozā nav ēdiena. Maize ir tirgū, āboli dārzā
+Grozā nav ēdiena
+Pagaidām negribas
+Maize apēsta
+Zivs apēsta
+Medus apēsts
+Zemenes apēstas
+Dārzeņi apēsti
+Ābols apēsts
+Sēnes apēstas
+Stunda uz spilvena, un kājas atkal vieglas
+Gribas ēst. Pieskaries sāta joslai, lai paēstu no groza
+Gribas ēst. F: paēst no groza
+Liels izsalkums, kājas tik tikko iet
+Nāk miegs. Gulta gaida mājās, pie Lipovkas laukuma
+Spēka vairs nav. Brīdi pastāvi vai ej gulēt
 Tālāk
 {0}: {1} no {2}
 Pastāvi mierīgi
 Sākt
 Atgriezties ielejā
 Piedzīvots: {0}
+Tagad tu proti peldēt: droši ej ūdenī
 Sprediķis zivīm
 Tu esi Antonijs
 „Franciska ziediņi”, 40. nod.
@@ -2053,10 +2074,12 @@ Atņemt divtik un aiziet
 Ievainotais Gavrila, pamests mežā
 Ievainotais mežā palika viens
 Likties gulēt
-Atpūsties līdz rītdienai
+Atpūsties
 Māja
-Līdz vakaram vēl tālu. Pabeigt dienu tagad?
-Jā, gulēt
+Līdz vakaram vēl tālu. Beigt dienu tagad vai tikai pasnaust?
+Beigt dienu un gulēt
+Pasnaust stundiņu
+spars
 Nē
 Izliet ūdeni
 Spainis pilns. Var aiznest vecmāmiņai Teklai, uz māju ar sarkano jumtu, vai apliet dobes pie mājas
@@ -2506,6 +2529,10 @@ Grēks
 Dvēseles stāvoklis: {0} no −100 līdz 100
 Svētums
 {0} maisā
+{0}: {1} no 100
+Sāts
+Spars
+Paēst no groza
 Grozs {0}/{1}: {2}
 Grozs {0}/{1}
 Iziet no stāsta
@@ -2543,6 +2570,7 @@ darbība
 skriet
 atstarpe
 lēciens
+paēst
 ēzelītis
 lūgšana
 žurnāls

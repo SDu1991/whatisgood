@@ -1,3 +1,4 @@
+import { eat } from '../game/needs';
 import { useEffect, type RefObject } from 'react';
 import { look } from './look';
 import { wakeAudio } from '../game/audio';
@@ -28,6 +29,7 @@ const PRESS: Record<string, () => unknown> = {
   KeyJ: () => ui().stage || journal(),
   KeyP: () => ui().stage || prayers(),
   KeyO: callDonkey,
+  KeyF: () => ui().stage || eat(),
   Escape: pause,
 };
 const release = () => Object.assign(input, { up: false, down: false, left: false, right: false, run: false });

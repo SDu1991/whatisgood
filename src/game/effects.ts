@@ -5,7 +5,7 @@ import { matW } from './core/paint';
 import { coarse, sc } from './core/render';
 import { M4 } from './core/shapes';
 import { P, RT } from './state';
-import { hAt, inNave } from './world/layout';
+import { hAt, inNave, WY } from './world/layout';
 import { gF, NONE } from './world/nature';
 
 const COUNT = 90;
@@ -40,6 +40,35 @@ export function sparkle(n = 26) {
     const r = rr(0.2, 0.9);
     pos.set([P.x + Math.cos(a) * r, P.y + rr(0.1, 1.4), P.z + Math.sin(a) * r], next * 3);
     vel[next] = [Math.cos(a) * 0.5, rr(0.8, 2), Math.sin(a) * 0.5, rr(1, 2)];
+  }
+}
+
+/** Круги на воде. */
+const RINGS = 14;
+const ringG = new T.RingGeometry(0.93, 1, 48).rotateX(-Math.PI / 2);
+const rings = Array.from({ length: RINGS }, () => {
+  const m = new T.Mesh(ringG, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false }));
+  m.visible = false;
+  m.userData.moves = true;
+  m.renderOrder = 4;
+  sc.add(m);
+  return { m, age: 9 };
+});
+let ring = 0;
+export function ripple(n = 1) {
+  for (let i = 0; i < n; i++) {
+    const r = rings[(ring = (ring + 1) % RINGS)];
+    r.age = -i * 0.16;
+    r.m.position.set(P.x, WY + 0.05, P.z);
+  }
+}
+function ringsTick(dt: number) {
+  for (const r of rings) {
+    if (r.age > 1.6) continue;
+    r.age += dt;
+    r.m.visible = r.age > 0 && r.age < 1.6;
+    r.m.scale.setScalar(0.25 + Math.max(0, r.age) * 0.75);
+    (r.m.material as T.MeshBasicMaterial).opacity = 0.26 * Math.max(0, 1 - r.age / 1.6);
   }
 }
 
@@ -90,6 +119,7 @@ export function flowerPrint() {
 }
 
 export function effectsTick(dt: number) {
+  ringsTick(dt);
   vel.forEach((v, i) => {
     if (v[3] <= 0) return;
     v[3] -= dt;

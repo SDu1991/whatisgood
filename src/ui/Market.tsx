@@ -1,3 +1,4 @@
+import { meal } from '../game/needs';
 import { Button, Stack, Typography } from '@mui/material';
 import { SFX } from '../game/audio';
 import { GOODS, UPS, type Good } from '../game/data';
@@ -83,7 +84,7 @@ export function Buy() {
   };
   const eat = () => {
     take('bread');
-    P.fed = 60;
+    meal(60);
     toast('Вкусно. Минуту бежишь быстрее.');
   };
   const buy = (u: (typeof UPS)[number]) => {

@@ -1,7 +1,8 @@
 /** Сердце игры: камера, кадр, старт и пауза. */
+import { needsTick } from './needs';
 import * as T from 'three';
 import { ambience, SFX, wakeAudio } from './audio';
-import { clamp, lerp } from './core/math';
+import { lerp } from './core/math';
 import { uHero } from './core/foliage';
 import { lodTick } from './core/lod';
 import { uT } from './core/paint';
@@ -13,7 +14,7 @@ import { shadowsAnew } from './core/shadow';
 import { thinTick } from './core/thin';
 import { prime, warmTick } from './core/warm';
 import { effectsTick } from './effects';
-import { buildHero, callDonkey, hideHero, moveHero, poseHero, view } from './hero';
+import { buildHero, callDonkey, hideHero, input, moveHero, poseHero, view } from './hero';
 import { light } from './light';
 import { drawMini, live } from './minimap';
 import { g, load, P, RT, S, save } from './state';
@@ -31,7 +32,7 @@ import { villagersTick } from './story/villagers';
 import { closePanel, say } from './talk';
 import { findTarget, type Target } from './target';
 import { bell, hallView, sails } from './world/buildings';
-import { gy, inNave, solid, STAGE_X, zoneOf } from './world/layout';
+import { gy, hAt, inNave, solid, STAGE_X, WY, zoneOf } from './world/layout';
 import { groundTick } from './world/ground';
 import { grassAt } from './world/nature';
 import { sky, skyU } from './world/sky';
@@ -57,8 +58,12 @@ let dip = 0;
 let swing = 0;
 function camera(dt: number) {
   const inside = inNave(P.x, P.z);
-  const want = inside ? Math.min(view.zoom, 7.5) : P.ride ? view.zoom + 1.5 : view.zoom;
-  const pitch = inside ? clamp(view.pitch, 0.16, 1.15) : view.pitch;
+  // ниже этого камера не опускается: дальше она поднимает взгляд к небу, стоя у героя за плечом
+  const low = inside ? 0.16 : 0.06;
+  const pitch = Math.min(Math.max(view.pitch, low), inside ? 1.15 : 1.2);
+  const lift = Math.max(0, low - view.pitch);
+  const near = 1 - 0.45 * Math.min(1, lift);
+  const want = (inside ? Math.min(view.zoom, 7.5) : P.ride ? view.zoom + 1.5 : view.zoom) * near;
   const ty = P.y + 1.45 + (P.ride ? 0.7 : 0);
   // внутри истории во время разговора смотрим сбоку, чтобы видеть обоих
   swing = lerp(swing, RT.stage && ui().dialog ? 0.7 : 0, Math.min(1, dt * 3));
@@ -80,9 +85,11 @@ function camera(dt: number) {
   const x = P.x - fx * dist;
   const z = P.z - fz * dist;
   // под сводом камера не поднимается выше карниза, и потолок остаётся на месте
-  const y = Math.max(ty + fy * dist, gy(x, z) + 0.4);
+  const wet = P.swim > 0 || hAt(x, z) < WY;
+  const y = Math.max(ty + fy * dist - lift * 0.5, (P.swim > 0 ? hAt(x, z) : gy(x, z)) + 0.4, wet ? WY + 0.5 : -99);
   cam.position.set(x, inside ? Math.min(y, P.y + 6.5) : y, z);
   cam.lookAt(P.x, ty - dip, P.z);
+  if (lift) cam.rotateX(lift);
   hallView(inside, cam.position, skyU.n.value > 0.5 ? 0 : 1 - skyU.n.value);
 }
 
@@ -107,6 +114,7 @@ function clock(dt: number) {
   }
   P.fed = Math.max(0, P.fed - dt);
   P.freeT = Math.max(0, P.freeT - dt);
+  needsTick(dt, input.run);
   view.hold -= dt;
 }
 function fishing(dt: number) {
@@ -136,8 +144,11 @@ function questMarker() {
   let show = false;
   if (q.x !== undefined && q.z !== undefined && !P.lock) {
     const d = Math.hypot(q.x - P.x, q.z - P.z);
-    mark.set(q.x, gy(q.x, q.z) + 2.9, q.z).project(cam);
-    show = mark.z < 1 && Math.abs(mark.x) < 0.94 && Math.abs(mark.y) < 0.9 && d > 5;
+    mark.set(q.x, gy(q.x, q.z) + 2.9, q.z).applyMatrix4(cam.matrixWorldInverse);
+    // цель видно и сквозь туман, но не за спиной
+    const ahead = mark.z < 0;
+    mark.applyMatrix4(cam.projectionMatrix);
+    show = ahead && Math.abs(mark.x) < 0.94 && Math.abs(mark.y) < 0.9 && d > 5;
     if (show) {
       el.textContent = Math.round(d) + ' м';
       const x = (mark.x * 0.5 + 0.5) * innerWidth;
@@ -226,7 +237,7 @@ export function frame(ms: number) {
   lodTick(false, dt, RT.playing ? uHero.value : undefined);
   thinTick();
   groundTick();
-  warmTick();
+  warmTick(RT.playing ? null : S.pos);
   paintFrame(RT.time);
   if (!RT.playing) return;
   if ((hudIn -= dt) < 0) {
