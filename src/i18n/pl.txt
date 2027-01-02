@@ -37,6 +37,30 @@ Za zmarłych
 Wieczny odpoczynek racz im dać, Panie,
 a światłość wiekuista niechaj im świeci.
 Odmawia się na cmentarzu i w domu, wspominając bliskich.
+Skład Apostolski
+Wierzę w Boga, Ojca wszechmogącego, Stworzyciela nieba i ziemi,
+i w Jezusa Chrystusa, Syna Jego Jedynego, Pana naszego,
+który się począł z Ducha Świętego, narodził się z Maryi Panny,
+umęczon pod Ponckim Piłatem, ukrzyżowan, umarł i pogrzebion,
+zstąpił do piekieł, trzeciego dnia zmartwychwstał,
+wstąpił na niebiosa, siedzi po prawicy Boga Ojca wszechmogącego,
+stamtąd przyjdzie sądzić żywych i umarłych.
+Wierzę w Ducha Świętego, święty Kościół powszechny,
+świętych obcowanie, grzechów odpuszczenie,
+ciała zmartwychwstanie, żywot wieczny.
+Skład Apostolski. Od niego zaczyna się różaniec, trzymając w ręku krzyż.
+Witaj, Królowo
+Witaj, Królowo, Matko miłosierdzia,
+życie, słodyczy i nadziejo nasza, witaj!
+Do Ciebie wołamy wygnańcy, synowie Ewy,
+do Ciebie wzdychamy, jęcząc i płacząc na tym łez padole.
+Przeto, Orędowniczko nasza, one miłosierne oczy Twoje na nas zwróć,
+a Jezusa, błogosławiony owoc żywota Twojego,
+po tym wygnaniu nam okaż.
+O łaskawa, o litościwa, o słodka Panno Maryjo!
+Dawna modlitwa Salve Regina. Nią kończy się różaniec.
+W imię Ojca i Syna, i Ducha Świętego. Amen.
+O mój Jezu, przebacz nam nasze grzechy, zachowaj nas od ognia piekielnego, zaprowadź wszystkie dusze do nieba i dopomóż szczególnie tym, którzy najbardziej potrzebują Twojego miłosierdzia. Amen.
 Radosne
 Zwiastowanie
 Anioł prosi, a nie rozkazuje. Maryja odpowiada „tak” z własnej woli.
@@ -284,7 +308,9 @@ Ranek w Lipówce
 {0}, po dziadku masz dom przy placu, pięć monet i pusty worek.
 Do worka same wpadają kamienie, kiedy postępujesz źle. A kiedy dobrze, wokół robi się jaśniej. Więcej nikt nic nie będzie tłumaczył: wybór należy do ciebie.
 Wyjść na plac
-Lewe kółko: chodzenie. Przeciągnij palcem: rozejrzeć się
+Lewe kółko: chodzenie.
+Przesuń palcem: rozglądanie się
+WASD: chodzenie, mysz: rozglądanie się, E lub kliknięcie: działanie
 WASD: chodzenie, mysz z wciśniętym przyciskiem: rozejrzeć się, E: działanie
 Osiołek poczeka poza opowieścią
 Osiołka kupisz na targu
@@ -2509,8 +2535,10 @@ Mieszkańcy pamiętają, jak ich traktujesz. Przyjaciele przychodzą z pomocą. 
 Tu zostaną odpowiedzi na wieczorne pytania. Zadaje je cisza przed snem.
 Budujemy wioski…
 chodzić
+mysz
 mysz z wciśniętym przyciskiem
 rozejrzeć się
+E lub kliknięcie
 działanie
 bieg
 spacja
@@ -2519,6 +2547,7 @@ osiołek
 modlitwa
 dziennik
 mapa
+menu
 Język
 Wiera
 Osiem wiosek, pole, las i kościół na wzgórzu. Tu można pomóc i można oszukać, a nikt nie zdecyduje za ciebie.
@@ -2529,6 +2558,7 @@ Kontynuuj
 Graj
 Dźwięk: wył.
 Dźwięk: wł.
+Ustawienia
 Na pewno? Wszystko zniknie
 Zacznij od nowa
 Przeglądarka rysuje bez karty graficznej, dlatego gra działa wolniej.
@@ -2582,16 +2612,52 @@ Modlitwa z serca
 Zrobiło się ciszej
 Modlitwa za zmarłych na cmentarzu
 Wstecz
-5 z 5
-{0} z 5
+Prosimy o wiarę.
+Prosimy o nadzieję.
+Prosimy o miłość.
+Początek różańca
+Weź w rękę krzyż.
+Zakończenie
+Weź w rękę medalik.
+{0} z 3
+{0} z 10
 Dziesiątka różańca: {0}
 Najpierw dokończ rozpoczętą dziesiątkę
+5 z 5
+{0} z 5
 Cały różaniec
 Pięć dziesiątek odmówionych. Cicho i dobrze.
-{0}, {1} z 10
 Zacznij od nowa
 Następny paciorek
+Od razu do tajemnic
 Dziś zwyczajowo odmawia się tajemnice {0}. Można przerwać po każdej dziesiątce.
+Dopasowuje się sama
+Najlżejsza
+Niska
+Średnia
+Wysoka
+Grafika
+Jakość obrazu
+Własne ustawienie
+Gra sama dobiera obraz, żeby działać płynnie.
+Obraz nie zmienia się sam. Jeśli gra się zacina, wybierz niższą jakość.
+Ostrość
+Gęstość trawy
+Zasięg szczegółów
+Cienie
+Proste
+Średnie
+Szczegółowe
+Szczegółowe światło i faktury
+Wygładzanie krawędzi
+Wyłączone
+Miękkie cienie w kątach
+Promienie słońca
+Blask jasnego światła
+Pokazuj FPS
+Mysz
+Rozglądanie się bez klikania
+Szybkość myszy
 Wejdź jeszcze raz
 Wejdź do historii
 Do tych historii można wejść i przeżyć je osobiście. Cokolwiek wybierzesz w środku, kamieni w worku nie przybędzie.

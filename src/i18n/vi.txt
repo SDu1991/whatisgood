@@ -37,6 +37,30 @@ Cầu cho người đã khuất
 Lạy Chúa, xin ban cho họ được nghỉ yên muôn đời,
 và cho ánh sáng ngàn thu chiếu soi trên họ.
 Đọc ở nghĩa trang và ở nhà, khi tưởng nhớ người thân.
+Kinh Tin Kính
+Tôi tin kính Đức Chúa Trời là Cha phép tắc vô cùng dựng nên trời đất.
+Tôi tin kính Đức Chúa Giêsu Kitô là Con Một Đức Chúa Cha cùng là Chúa chúng tôi;
+bởi phép Đức Chúa Thánh Thần mà Người xuống thai, sinh bởi bà Maria đồng trinh;
+chịu nạn đời quan Phongxiô Philatô, chịu đóng đinh trên cây thánh giá, chết và táng xác;
+xuống ngục tổ tông, ngày thứ ba bởi trong kẻ chết mà sống lại;
+lên trời ngự bên hữu Đức Chúa Cha phép tắc vô cùng;
+ngày sau bởi trời lại xuống phán xét kẻ sống và kẻ chết.
+Tôi tin kính Đức Chúa Thánh Thần. Tôi tin có Hội Thánh hằng có ở khắp thế này,
+các thánh thông công. Tôi tin phép tha tội.
+Tôi tin xác loài người ngày sau sống lại. Tôi tin hằng sống vậy.
+Kinh Tin Kính của các Thánh Tông Đồ. Chuỗi Mân Côi bắt đầu bằng kinh này, tay cầm thánh giá.
+Kinh Lạy Nữ Vương
+Lạy Nữ Vương, Mẹ nhân lành,
+làm cho chúng con được sống, được vui, được cậy, thân lạy Mẹ!
+Chúng con, con cháu Evà, ở chốn khách đày kêu đến cùng Bà;
+chúng con ở nơi khóc lóc than thở kêu khẩn Bà thương.
+Hỡi ôi! Bà là chủ bầu chúng con, xin ghé mặt thương xem chúng con.
+Đến sau khỏi đày,
+xin cho chúng con được thấy Đức Chúa Giêsu, Con lòng Bà gồm phúc lạ.
+Ôi khoan thay! Nhân thay! Dịu thay! Thánh Maria trọn đời đồng trinh!
+Kinh cổ Salve Regina. Chuỗi Mân Côi kết thúc bằng kinh này.
+Nhân danh Cha và Con và Thánh Thần. Amen.
+Lạy Chúa Giêsu, xin tha tội lỗi chúng con, xin cứu chúng con khỏi sa hỏa ngục, xin đem các linh hồn lên thiên đàng, nhất là những linh hồn cần đến lòng Chúa thương xót hơn. Amen.
 Vui
 Truyền tin
 Sứ thần xin chứ không ra lệnh. Đức Maria tự nguyện đáp “xin vâng”.
@@ -284,7 +308,9 @@ Buổi sáng ở Lipovka
 {0}, ông để lại cho bạn ngôi nhà bên quảng trường, năm đồng xu và một cái bao rỗng.
 Khi bạn làm điều xấu, đá tự rơi vào bao. Còn khi bạn làm điều tốt, xung quanh sáng hơn. Sẽ không ai giải thích gì thêm: bạn là người chọn.
 Ra quảng trường
-Vòng tròn bên trái: đi. Vuốt ngón tay: nhìn quanh
+Vòng tròn bên trái: đi.
+Vuốt ngón tay: nhìn quanh
+WASD để đi, chuột để nhìn quanh, E hoặc nhấp chuột để hành động
 WASD để đi, giữ nút chuột để nhìn quanh, E: hành động
 Chú lừa sẽ đợi bên ngoài câu chuyện
 Lừa được bán ở chợ
@@ -2509,8 +2535,10 @@ Dân làng nhớ cách bạn đối xử với họ. Bạn bè sẽ đến giúp
 Câu trả lời cho những câu hỏi buổi tối sẽ ở lại đây. Sự tĩnh lặng trước giấc ngủ là người hỏi.
 Đang dựng các ngôi làng…
 đi lại
+chuột
 giữ nút chuột
 nhìn quanh
+E hoặc nhấp chuột
 hành động
 chạy
 phím cách
@@ -2519,6 +2547,7 @@ lừa con
 cầu nguyện
 nhật ký
 bản đồ
+trình đơn
 Ngôn ngữ
 Vera
 Tám ngôi làng, cánh đồng, khu rừng và nhà thờ trên đồi. Ở đây bạn có thể giúp đỡ, cũng có thể lừa dối, và không ai quyết định thay bạn.
@@ -2529,6 +2558,7 @@ Tiếp tục
 Chơi
 Âm thanh: tắt
 Âm thanh: bật
+Cài đặt
 Chắc chứ? Sẽ xóa hết
 Bắt đầu lại
 Trình duyệt đang vẽ mà không dùng card đồ họa nên trò chơi chạy chậm hơn.
@@ -2582,16 +2612,52 @@ Lời cầu nguyện từ trái tim
 Lòng đã lắng xuống
 Cầu nguyện cho người đã khuất ở nghĩa trang
 Quay lại
-5/5
-{0}/5
+Xin ơn đức tin.
+Xin ơn đức cậy.
+Xin ơn đức mến.
+Bắt đầu chuỗi Mân Côi
+Cầm thánh giá trong tay.
+Kết thúc
+Cầm ảnh Đức Mẹ trong tay.
+{0}/3
+{0}/10
 Một chục kinh Mân Côi: {0}
 Hãy đọc xong chục kinh đã bắt đầu
+5/5
+{0}/5
 Trọn chuỗi Mân Côi
 Đã đọc xong năm chục kinh. Yên tĩnh và tốt lành.
-{0}, {1}/10
 Bắt đầu lại
 Hạt tiếp theo
+Đến ngay các mầu nhiệm
 Hôm nay theo lệ người ta đọc mầu nhiệm {0}. Có thể dừng sau bất kỳ chục kinh nào.
+Tự điều chỉnh
+Nhẹ nhất
+Thấp
+Trung bình
+Cao
+Đồ họa
+Chất lượng hình ảnh
+Tùy chỉnh riêng
+Trò chơi tự chọn hình ảnh để chạy mượt.
+Hình ảnh không tự thay đổi. Nếu trò chơi bị giật, hãy chọn chất lượng thấp hơn.
+Độ nét
+Độ dày của cỏ
+Khoảng cách chi tiết
+Bóng đổ
+Đơn giản
+Trung bình
+Chi tiết
+Ánh sáng và bề mặt chi tiết
+Khử răng cưa
+Tắt
+Bóng mềm ở các góc
+Tia nắng
+Quầng sáng rực
+Hiện FPS
+Chuột
+Nhìn quanh không cần nhấn
+Tốc độ chuột
 Vào lần nữa
 Vào câu chuyện
 Bạn có thể bước vào các câu chuyện này và tự mình trải qua. Dù chọn gì bên trong, đá trong bao cũng không thêm.

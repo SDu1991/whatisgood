@@ -37,6 +37,30 @@ Por los difuntos
 Dales, Señor, el descanso eterno,
 y brille para ellos la luz perpetua.
 Se reza en el cementerio y en casa, recordando a los seres queridos.
+Credo de los Apóstoles
+Creo en Dios, Padre todopoderoso, Creador del cielo y de la tierra.
+Creo en Jesucristo, su único Hijo, nuestro Señor,
+que fue concebido por obra y gracia del Espíritu Santo, nació de santa María Virgen,
+padeció bajo el poder de Poncio Pilato, fue crucificado, muerto y sepultado,
+descendió a los infiernos, al tercer día resucitó de entre los muertos,
+subió a los cielos y está sentado a la derecha de Dios, Padre todopoderoso.
+Desde allí ha de venir a juzgar a vivos y muertos.
+Creo en el Espíritu Santo, la santa Iglesia católica,
+la comunión de los santos, el perdón de los pecados,
+la resurrección de la carne y la vida eterna.
+El Credo de los Apóstoles. Con él se empieza el rosario, con la cruz en la mano.
+Salve, Reina
+Dios te salve, Reina y Madre de misericordia,
+vida, dulzura y esperanza nuestra; Dios te salve.
+A ti llamamos los desterrados hijos de Eva;
+a ti suspiramos, gimiendo y llorando en este valle de lágrimas.
+Ea, pues, Señora, abogada nuestra, vuelve a nosotros esos tus ojos misericordiosos;
+y después de este destierro
+muéstranos a Jesús, fruto bendito de tu vientre.
+¡Oh clementísima, oh piadosa, oh dulce Virgen María!
+La antigua oración Salve Regina. Con ella termina el rosario.
+En el nombre del Padre, y del Hijo, y del Espíritu Santo. Amén.
+Oh Jesús mío, perdona nuestros pecados, líbranos del fuego del infierno, lleva al cielo a todas las almas, especialmente a las más necesitadas de tu misericordia. Amén.
 Gozosos
 La Anunciación
 El ángel pide, no ordena. María responde «sí» por su propia voluntad.
@@ -284,7 +308,9 @@ Mañana en Lipovka
 {0}, tu abuelo te ha dejado una casa en la plaza, cinco monedas y un saco vacío.
 En el saco caen piedras solas cuando obras mal. Y cuando obras bien, todo alrededor se vuelve más claro. Nadie te explicará nada más: eliges tú.
 Salir a la plaza
-Círculo izquierdo: caminar. Desliza el dedo: mirar alrededor
+Círculo izquierdo: caminar.
+Desliza el dedo: mirar alrededor
+WASD para caminar, ratón para mirar, E o clic para actuar
 WASD para caminar, ratón con el botón pulsado para mirar, E: acción
 El burrito esperará fuera de la historia
 El burrito se vende en el mercado
@@ -2509,8 +2535,10 @@ Los vecinos recuerdan cómo los tratas. Los amigos vienen a ayudar. Los ofendido
 Aquí quedarán las respuestas a las preguntas de la noche. Las hace el silencio antes de dormir.
 Construimos las aldeas…
 caminar
+ratón
 ratón con el botón pulsado
 mirar alrededor
+E o clic
 acción
 correr
 espacio
@@ -2519,6 +2547,7 @@ burrito
 oración
 diario
 mapa
+menú
 Idioma
 Vera
 Ocho aldeas, un campo, un bosque y una iglesia en la colina. Aquí se puede ayudar y se puede engañar, y nadie decidirá por ti.
@@ -2529,6 +2558,7 @@ Continuar
 Jugar
 Sonido: no
 Sonido: sí
+Ajustes
 ¿Seguro? Se borrará todo
 Empezar de nuevo
 El navegador dibuja sin la tarjeta gráfica, por eso el juego va más lento.
@@ -2582,16 +2612,52 @@ Una oración del corazón
 Hay más silencio
 Oración por los difuntos en el cementerio
 Atrás
-5 de 5
-{0} de 5
+Pedimos la fe.
+Pedimos la esperanza.
+Pedimos el amor.
+Comienzo del rosario
+Toma la cruz en la mano.
+Final del rosario
+Toma la medalla en la mano.
+{0} de 3
+{0} de 10
 Decena del rosario: {0}
 Termina primero la decena empezada
+5 de 5
+{0} de 5
 Todo el rosario
 Cinco decenas rezadas. Silencio, y se está bien.
-{0}, {1} de 10
 Empezar de nuevo
 Siguiente cuenta
+Ir a los misterios
 Hoy, según la costumbre, se rezan los misterios {0}. Puedes parar después de cualquier decena.
+Se ajusta sola
+La más ligera
+Baja
+Media
+Alta
+Gráficos
+Calidad de imagen
+Personalizada
+El juego elige la imagen por sí mismo para ir fluido.
+La imagen no cambia sola. Si el juego va a tirones, elige una calidad más baja.
+Nitidez
+Densidad de la hierba
+Distancia de detalle
+Sombras
+Simples
+Medias
+Detalladas
+Luz y texturas detalladas
+Suavizado de bordes
+Desactivado
+Sombras suaves en los rincones
+Rayos de sol
+Resplandor de la luz intensa
+Mostrar FPS
+Ratón
+Mirar sin pulsar
+Velocidad del ratón
 Entrar otra vez
 Entrar en la historia
 En estas historias se puede entrar y vivirlas en persona. Elijas lo que elijas dentro, no habrá más piedras en el saco.

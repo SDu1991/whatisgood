@@ -37,6 +37,30 @@ Par mirušajiem
 Mūžīgo mieru dod viņiem, Kungs,
 un mūžīgā gaisma lai atspīd viņiem.
 Skaita kapos un mājās, pieminot tuviniekus.
+Apustuļu ticības apliecība
+Es ticu uz Dievu, visvareno Tēvu, debesu un zemes Radītāju,
+un uz Jēzu Kristu, Viņa vienīgo Dēlu, mūsu Kungu,
+kas ieņemts no Svētā Gara, dzimis no Jaunavas Marijas,
+cietis zem Poncija Pilāta, krustā sists, nomiris un apbedīts,
+nokāpis ellē, trešajā dienā augšāmcēlies no mirušajiem,
+uzkāpis debesīs, sēž pie Dieva, visvarenā Tēva, labās rokas,
+no kurienes Viņš atnāks tiesāt dzīvos un mirušos.
+Es ticu uz Svēto Garu, svēto katolisko Baznīcu,
+svēto sadraudzību, grēku piedošanu,
+miesas augšāmcelšanos un mūžīgo dzīvi.
+Apustuļu ticības apliecība. Ar to sāk rožukroni, turot rokā krustu.
+Esi sveicināta, Karaliene
+Esi sveicināta, Karaliene, žēlsirdības Māte,
+mūsu dzīvība, mūsu prieks un mūsu cerība, esi sveicināta!
+Uz Tevi saucam mēs, izraidītie Ievas bērni,
+pēc Tevis ilgojamies, vaidēdami un raudādami šajā asaru ielejā.
+Tāpēc, mūsu Aizstāve, pievērs mums savas žēlsirdīgās acis
+un Jēzu, svētīto Tavas miesas augli,
+parādi mums pēc šīs trimdas.
+Ak, lēnprātīgā, ak, žēlīgā, ak, mīļā Jaunava Marija!
+Sena lūgšana Salve Regina. Ar to beidz rožukroni.
+Dieva Tēva un Dēla, un Svētā Gara vārdā. Āmen.
+Ak, mans Jēzu, piedod mums mūsu grēkus, pasargā mūs no elles uguns, aizved debesīs visas dvēseles, īpaši tās, kurām visvairāk vajadzīga Tava žēlsirdība. Āmen.
 Priecīgie
 Pasludināšana
 Eņģelis lūdz, nevis pavēl. Marija atbild „jā” no brīvas gribas.
@@ -284,7 +308,9 @@ Rīts Lipovkā
 {0}, tev no vectēva palikusi māja pie laukuma, piecas monētas un tukšs maiss.
 Maisā paši no sevis krājas akmeņi, kad rīkojies slikti. Bet, kad labi, apkārt kļūst gaišāk. Vairāk neviens neko nepaskaidros: izvēlēties tev.
 Iziet laukumā
-Kreisais aplis: iet. Velc ar pirkstu: skatīties apkārt
+Kreisais aplis: staigāt.
+Velc ar pirkstu: apskatīties
+WASD staigāt, pele: apskatīties, E vai klikšķis: darbība
 WASD iet, pele ar nospiestu pogu: skatīties apkārt, E: darbība
 Ēzelītis pagaidīs ārpus stāsta
 Ēzelīti pārdod tirgū
@@ -2509,8 +2535,10 @@ Iedzīvotāji atceras, kā tu pret viņiem izturies. Draugi nāk palīgā. Aizva
 Šeit paliks atbildes uz vakara jautājumiem. Tos uzdod klusums pirms miega.
 Būvējam ciemus…
 iet
+pele
 pele ar piespiestu pogu
 skatīties apkārt
+E vai klikšķis
 darbība
 skriet
 atstarpe
@@ -2519,6 +2547,7 @@ lēciens
 lūgšana
 žurnāls
 karte
+izvēlne
 Valoda
 Vera
 Astoņi ciemi, lauks, mežs un baznīca kalnā. Te var palīdzēt un var apmānīt, un neviens neizlems tavā vietā.
@@ -2529,6 +2558,7 @@ Turpināt
 Spēlēt
 Skaņa: izsl.
 Skaņa: iesl.
+Iestatījumi
 Tiešām? Viss izdzēsīsies
 Sākt no jauna
 Pārlūks zīmē bez videokartes, tāpēc spēle darbojas lēnāk.
@@ -2582,16 +2612,52 @@ Lūgšana no sirds
 Kļuva klusāks
 Lūgšana par mirušajiem kapsētā
 Atpakaļ
-5 no 5
-{0} no 5
+Lūdzam ticību.
+Lūdzam cerību.
+Lūdzam mīlestību.
+Rožukroņa sākums
+Paņem rokā krustu.
+Noslēgums
+Paņem rokā medaljonu.
+{0} no 3
+{0} no 10
 Rožukroņa desmits: {0}
 Vispirms pabeidz iesākto desmitu
+5 no 5
+{0} no 5
 Viss rožukronis
 Pieci desmiti izlūgti. Klusi un labi.
-{0}, {1} no 10
 Sākt no jauna
 Nākamā lodīte
+Uzreiz pie noslēpumiem
 Šodien pēc paražas lūdzas šos noslēpumus: {0}. Var apstāties pēc jebkura desmita.
+Pielāgojas pati
+Pati vieglākā
+Zema
+Vidēja
+Augsta
+Grafika
+Attēla kvalitāte
+Savs iestatījums
+Spēle pati izvēlas attēlu, lai viss ritētu plūstoši.
+Attēls pats nemainās. Ja spēle raustās, izvēlies zemāku kvalitāti.
+Asums
+Zāles biezums
+Detaļu tālums
+Ēnas
+Vienkāršas
+Vidējas
+Detalizētas
+Detalizēta gaisma un faktūra
+Malu nogludināšana
+Izslēgta
+Maigas ēnas stūros
+Saules stari
+Spilgtas gaismas mirdzums
+Rādīt FPS
+Pele
+Skatīties apkārt bez klikšķa
+Peles ātrums
 Ieiet vēlreiz
 Ieiet stāstā
 Šajos stāstos var ieiet un izdzīvot tos pašam. Lai ko tu iekšā izvēlētos, akmeņu maisā vairāk nekļūs.

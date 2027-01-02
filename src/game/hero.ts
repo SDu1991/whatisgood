@@ -32,7 +32,7 @@ import { beyond, deckAt, gy, inNave, LIM, push, STAGE_X } from './world/layout';
 /** Ввод: клавиши и экранный джойстик. */
 export const input = { up: false, down: false, left: false, right: false, run: false, jump: false, joyX: 0, joyY: 0 };
 /** Камера: поворот, наклон, расстояние и пауза автоповорота после ручного осмотра. */
-export const view = { yaw: 2.4, pitch: 0.36, zoom: 7, hold: 0 };
+export const view = { yaw: 2.4, pitch: 0.36, zoom: 7, hold: 0, drift: 0 };
 
 interface Hero {
   model: Model<Rig>;

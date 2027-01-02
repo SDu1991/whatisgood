@@ -37,6 +37,30 @@ Za pokojne
 Pokoj vječni daruj im, Gospodine,
 i svjetlost vječna svijetlila njima.
 Moli se na groblju i kod kuće, u spomen na bližnje.
+Apostolsko vjerovanje
+Vjerujem u Boga, Oca svemogućega, Stvoritelja neba i zemlje.
+I u Isusa Krista, Sina njegova jedinoga, Gospodina našega,
+koji je začet po Duhu Svetom, rođen od Marije Djevice,
+mučen pod Poncijem Pilatom, raspet, umro i pokopan;
+sašao nad pakao; treći dan uskrsnuo od mrtvih;
+uzašao na nebesa, sjedi o desnu Boga Oca svemogućega;
+odonud će doći suditi žive i mrtve.
+Vjerujem u Duha Svetoga, svetu Crkvu katoličku,
+općinstvo svetih, oproštenje grijeha,
+uskrsnuće tijela i život vječni.
+Apostolsko vjerovanje. Njime počinje krunica, s križem u ruci.
+Zdravo, Kraljice
+Zdravo, Kraljice, majko milosrđa,
+živote, slasti i ufanje naše, zdravo!
+K tebi vapijemo prognani sinovi Evini,
+k tebi uzdišemo tugujući i plačući u ovoj suznoj dolini.
+Svrni, dakle, zagovornice naša, one svoje milostive oči na nas,
+te nam poslije ovoga progona
+pokaži Isusa, blagoslovljeni plod utrobe svoje.
+O blaga, o mila, o slatka Djevice Marijo!
+Drevna molitva Salve Regina. Njome završava krunica.
+U ime Oca i Sina i Duha Svetoga. Amen.
+O moj Isuse, oprosti nam naše grijehe, očuvaj nas od paklenog ognja, dovedi u raj sve duše, osobito one kojima je najpotrebnije tvoje milosrđe. Amen.
 Radosna
 Navještenje
 Anđeo moli, a ne zapovijeda. Marija odgovara „da” svojom voljom.
@@ -284,7 +308,9 @@ Jutro u Lipovki
 {0}, od djeda ti je ostala kuća kraj trga, pet novčića i prazna vreća.
 U vreću samo od sebe pada kamenje kad postupaš loše. A kad postupaš dobro, oko tebe postaje svjetlije. Više ti nitko ništa neće objašnjavati: na tebi je da biraš.
 Izaći na trg
-Lijevi krug: hodanje. Povuci prstom: razgledanje
+Lijevi krug: hodanje.
+Povuci prstom: razgledanje
+WASD za hodanje, miš za razgledanje, E ili klik za radnju
 WASD: hodanje, miš s pritisnutom tipkom: razgledanje, E: radnja
 Magarčić će pričekati izvan priče
 Magarčić se prodaje na tržnici
@@ -2509,8 +2535,10 @@ Stanovnici pamte kako se prema njima odnosiš. Prijatelji dolaze pomoći. Uvrije
 Ovdje će ostati odgovori na večernja pitanja. Postavlja ih tišina prije sna.
 Gradimo sela…
 hodanje
+miš
 miš s pritisnutom tipkom
 razgledanje
+E ili klik
 radnja
 trčanje
 razmaknica
@@ -2519,6 +2547,7 @@ magarčić
 molitva
 dnevnik
 karta
+izbornik
 Jezik
 Vera
 Osam sela, polje, šuma i crkva na brijegu. Ovdje možeš pomoći i možeš prevariti, i nitko neće odlučiti umjesto tebe.
@@ -2529,6 +2558,7 @@ Nastavi
 Igraj
 Zvuk: isklj.
 Zvuk: uklj.
+Postavke
 Sigurno? Sve će se izbrisati
 Počni iznova
 Preglednik crta bez grafičke kartice, zato igra radi sporije.
@@ -2582,16 +2612,52 @@ Molitva od srca
 Postalo je tiše
 Molitva za pokojne na groblju
 Natrag
-5 od 5
-{0} od 5
+Molimo za vjeru.
+Molimo za ufanje.
+Molimo za ljubav.
+Početak krunice
+Uzmi križ u ruku.
+Završetak
+Uzmi medaljicu u ruku.
+{0} od 3
+{0} od 10
 Desetica krunice: {0}
 Najprije završi započetu deseticu
+5 od 5
+{0} od 5
 Cijela krunica
 Pet desetica je izmoljeno. Tiho i dobro.
-{0}, {1} od 10
 Počni iznova
 Sljedeće zrno
+Odmah na otajstva
 Danas se po običaju mole {0} otajstva. Možeš stati nakon svake desetice.
+Sama se prilagođava
+Najlakša
+Niska
+Srednja
+Visoka
+Grafika
+Kvaliteta slike
+Vlastita postavka
+Igra sama bira sliku da bi radila glatko.
+Slika se ne mijenja sama. Ako igra zapinje, odaberi nižu kvalitetu.
+Oštrina
+Gustoća trave
+Udaljenost detalja
+Sjene
+Jednostavne
+Srednje
+Detaljne
+Detaljno svjetlo i teksture
+Zaglađivanje rubova
+Isključeno
+Meke sjene u kutovima
+Sunčeve zrake
+Sjaj jakog svjetla
+Prikaži FPS
+Miš
+Razgledanje bez klika
+Brzina miša
 Uđi opet
 Uđi u priču
 U ove priče možeš ući i proživjeti ih osobno. Što god unutra izabereš, kamenja u vreći neće biti više.

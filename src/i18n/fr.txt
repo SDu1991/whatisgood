@@ -37,6 +37,30 @@ Pour les défunts
 Donne-leur, Seigneur, le repos éternel,
 et que brille sur eux la lumière sans fin.
 On la dit au cimetière et à la maison, en pensant à ses proches.
+Symbole des Apôtres
+Je crois en Dieu, le Père tout-puissant, Créateur du ciel et de la terre,
+et en Jésus-Christ, son Fils unique, notre Seigneur,
+qui a été conçu du Saint-Esprit, est né de la Vierge Marie,
+a souffert sous Ponce Pilate, a été crucifié, est mort et a été enseveli,
+est descendu aux enfers, le troisième jour est ressuscité des morts,
+est monté aux cieux, est assis à la droite de Dieu le Père tout-puissant,
+d’où il viendra juger les vivants et les morts.
+Je crois en l’Esprit Saint, à la sainte Église catholique,
+à la communion des saints, à la rémission des péchés,
+à la résurrection de la chair, à la vie éternelle.
+Le Symbole des Apôtres. On commence le chapelet par lui, la croix à la main.
+Salut, ô Reine
+Salut, ô Reine, Mère de miséricorde,
+notre vie, notre douceur, notre espérance, salut !
+Enfants d’Ève, exilés, nous crions vers toi ;
+vers toi nous soupirons, gémissant et pleurant dans cette vallée de larmes.
+Ô toi, notre avocate, tourne vers nous ton regard miséricordieux.
+Et, après cet exil,
+montre-nous Jésus, le fruit béni de tes entrailles.
+Ô clémente, ô miséricordieuse, ô douce Vierge Marie !
+L’ancienne prière Salve Regina. Elle termine le chapelet.
+Au nom du Père, et du Fils, et du Saint-Esprit. Amen.
+Ô mon Jésus, pardonnez-nous nos péchés, préservez-nous du feu de l’enfer, conduisez au ciel toutes les âmes, surtout celles qui ont le plus besoin de votre miséricorde. Amen.
 Joyeux
 L’Annonciation
 L’ange demande, il n’ordonne pas. Marie répond « oui » librement.
@@ -284,7 +308,9 @@ Un matin à Lipovka
 {0}, ton grand-père t’a laissé une maison sur la place, cinq pièces et un sac vide.
 Des pierres tombent d’elles-mêmes dans le sac quand tu agis mal. Et quand tu agis bien, tout s’éclaire autour de toi. Personne n’expliquera rien de plus : c’est à toi de choisir.
 Sortir sur la place
-Cercle de gauche : marcher. Glisse le doigt : regarder autour
+Cercle de gauche : marcher.
+Glisse le doigt : regarder autour
+WASD pour marcher, souris pour regarder, E ou clic pour agir
 WASD pour marcher, souris bouton enfoncé pour regarder, E : action
 L’âne attendra en dehors de l’histoire
 L’âne se vend au marché
@@ -2509,8 +2535,10 @@ Les habitants se souviennent de la façon dont tu les traites. Les amis viennent
 Ici resteront les réponses aux questions du soir. C’est le silence d’avant le sommeil qui les pose.
 Nous bâtissons les villages…
 marcher
+souris
 souris, bouton enfoncé
 regarder autour
+E ou clic
 action
 courir
 espace
@@ -2519,6 +2547,7 @@ saut
 prière
 journal
 carte
+menu
 Langue
 Véra
 Huit villages, un champ, une forêt et une église sur la colline. Ici, on peut aider et on peut tromper, et personne ne décidera à ta place.
@@ -2529,6 +2558,7 @@ Continuer
 Jouer
 Son : non
 Son : oui
+Réglages
 Vraiment ? Tout sera effacé
 Recommencer
 Le navigateur dessine sans la carte graphique, le jeu est donc plus lent.
@@ -2582,16 +2612,52 @@ Une prière du cœur
 Le silence s’est fait
 Prière pour les défunts au cimetière
 Retour
-5 sur 5
-{0} sur 5
+Nous demandons la foi.
+Nous demandons l’espérance.
+Nous demandons l’amour.
+Début du chapelet
+Prends la croix dans ta main.
+Fin du chapelet
+Prends la médaille dans ta main.
+{0} sur 3
+{0} sur 10
 Dizaine du chapelet : {0}
 Termine d’abord la dizaine commencée
+5 sur 5
+{0} sur 5
 Tout le chapelet
 Cinq dizaines récitées. Tout est calme, tout est bien.
-{0}, {1} sur 10
 Recommencer
 Grain suivant
+Aller aux mystères
 Aujourd’hui, on récite d’habitude les mystères {0}. On peut s’arrêter après chaque dizaine.
+S’adapte seule
+La plus légère
+Basse
+Moyenne
+Haute
+Graphismes
+Qualité de l’image
+Personnalisée
+Le jeu choisit lui-même l’image pour rester fluide.
+L’image ne change pas toute seule. Si le jeu saccade, choisis une qualité plus basse.
+Netteté
+Densité de l’herbe
+Distance des détails
+Ombres
+Simples
+Moyennes
+Détaillées
+Lumière et textures détaillées
+Lissage des bords
+Désactivé
+Ombres douces dans les coins
+Rayons du soleil
+Halo de la lumière vive
+Afficher les FPS
+Souris
+Regarder sans cliquer
+Vitesse de la souris
 Y entrer encore
 Entrer dans l’histoire
 On peut entrer dans ces histoires et les vivre soi-même. Quoi que tu choisisses à l’intérieur, aucune pierre ne s’ajoutera à ton sac.

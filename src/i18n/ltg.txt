@@ -37,6 +37,30 @@ Par myrušim
 Myužeigū mīru dūd jim, Kungs,
 i myužeiguo gaisma lai atspeid jim.
 Skaita kopūs i sātā, atguodojūt tyvinīkus.
+Apostolu ticeibys aplīceiba
+Es tycu iz Dīvu, vysuvareigū Tāvu, debesu i zemis Radeituoju,
+i iz Jezu Kristu, Juo vīneigū Dālu, myusu Kungu,
+kas ījimts nu Svātuo Gora, dzims nu Jaunovys Marijis,
+cīts zam Poncija Pilata, pīkolts pi krysta, nūmiris i apglobuots,
+nūkuops ellē, trešuo dīnā augšamcēlīs nu myrušūs,
+uzkuops debesīs, sēd pi Dīva, vysuvareiguo Tāva, lobuos rūkys,
+nu kurīnis Jis atīs tīsuot dzeivūs i myrušūs.
+Es tycu iz Svātū Goru, svātū katuoliskū Bazneicu,
+svātūs sadraudzeibu, grāku atlaisšonu,
+mīsys augšamceļšonūs i myužeigū dzeivi.
+Apostolu ticeibys aplīceiba. Ar jū suoc rūžukrūni, turūt rūkā krystu.
+Esi sveicynuota, Karalīne
+Esi sveicynuota, Karalīne, žālsirdeibys Muote,
+myusu dzeiveiba, prīca i cereiba, esi sveicynuota!
+Iz Tevi saucam mes, izraideiti Īvys bārni,
+piec Tevis ilgojamēs, vaidādami i raudādami itamā osoru ījā.
+Tuodeļ, myusu Aizstuove, pīgrīz mums sovys žālsirdeiguos acs
+i Jezu, svieteitū Tovys mīsys augli,
+paruodi mums piec ituos trymdys.
+Ak, lānpruoteiguo, ak, žieleiguo, ak, mīluo Jaunova Marija!
+Seņ lyugšona Salve Regina. Ar jū beidz rūžukrūni.
+Dīva Tāva i Dāla, i Svātuo Gora vuordā. Amen.
+Ak, muns Jezu, atlaid mums myusu grākus, pasorgoj myusus nu elnis guņs, aizvad debesīs vysys dvēselis, seviški tuos, kurom vysvaira vajadzeiga Tova žālsirdeiba. Amen.
 Prīceigī
 Eņgeļa sludynuojums
 Eņgeļs lyudz, a napavielej. Marija atsoka „nui” ar sovu vaļu.
@@ -284,7 +308,9 @@ Reits Lipovkā
 {0}, tev nu vactāva palyka sāta pi laukuma, pīcys monetys i tukšs maiss.
 Maisā poši nu sevis krojās akmini, kod dori slikti. A kod lobi, apleik palīk gaišuok. Vaira nivīns nikuo naskaidruos: izalaseit tev.
 Izīt iz laukuma
-Kreisais rats: īt. Velc ar pierstu: vērtīs apleik
+Kairais aplis: staiguot.
+Velc ar pierstu: pasavērt apleik
+WASD staiguot, pele: pasavērt apleik, E voi klikšks: darbeiba
 WASD īt, pele ar nūspīstu puogu: vērtīs apleik, E: darbeiba
 Ezeleits pagaideis uorpus stuosta
 Ezeleiti puordūd tiergā
@@ -2509,8 +2535,10 @@ Vēļ nav atrosta
 Ite paliks atbiļdis iz vokora vaicuojumim. Jūs vaicoj klusums pyrma mīga.
 Ceļam sādžys…
 īt
+pele
 pele ar nūspīstu pūgu
 pasavērt apleik
+E voi klikšks
 darbeiba
 skrīt
 atstorpe
@@ -2519,6 +2547,7 @@ ezeleits
 lyugšona
 žurnals
 karte
+izvielne
 Volūda
 Vera
 Ostonis sādžys, teirums, mežs i bazneica iz kolna. Ite var paleidzēt i var apmuoneit, i nivīns tovā vītā naizlems.
@@ -2529,6 +2558,7 @@ Turpynuot
 Spieļuot
 Skaņa: izsl.
 Skaņa: īsl.
+Īstatejumi
 Taišni? Vyss izadziess
 Suokt nu jauna
 Puorlyuks zeimoj bez videokartis, partū spēle īt lānuok.
@@ -2582,16 +2612,52 @@ Lyugšona nu sirds
 Palyka kluseņuok
 Lyugšona par nūmyrušim kopūs
 Atpakaļ
-5 nu 5
-{0} nu 5
+Lyudzam ticeibu.
+Lyudzam cereibu.
+Lyudzam mīlesteibu.
+Rūžukrūņa suokums
+Pajem rūkā krystu.
+Nūslāgums
+Pajem rūkā medaļjonu.
+{0} nu 3
+{0} nu 10
 Rūžukrūņa desmits: {0}
 Pyrma pabeidz suoktū desmitu
+5 nu 5
+{0} nu 5
 Vyss rūžukrūņs
 Pīci desmiti nūskaiteiti. Klusi i lobi.
-{0}, {1} nu 10
 Suokt nu jauna
 Cyta lūdeite
+Iz reizis pi nūslāpumu
 Šudiņ piec īroduma skaita itūs nūslāpumus: {0}. Var apsastuot piec kotra desmita.
+Pīsamāroj poša
+Poša vīgluokuo
+Zama
+Videja
+Augsta
+Grafika
+Attāla kvalitate
+Sovs īstatejums
+Spieļs pats izalosa attālu, kab vyss ītu leigani.
+Attāls pats nasamaina. Ka spieļs rausteituos, izalosi zamuoku kvalitati.
+Osums
+Zuolis bīzums
+Detaļu tuolums
+Ieni
+Vīnkuorši
+Videji
+Detalizāti
+Detalizāta gaisma i faktura
+Molu nūgludynuošona
+Izslāgta
+Meiksti ieni styurūs
+Saulis stori
+Spūdrys gaismys spūžums
+Ruodeit FPS
+Pele
+Vērtīs apleik bez klikška
+Pelis uotrums
 Īīt vēļ reizi
 Īīt stuostā
 Ituos stuostūs var īīt i izdzeivuot jūs pošam. Lai kū tu vydā izavielātu, akmiņu maisā vaira nabyus.

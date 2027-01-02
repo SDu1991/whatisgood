@@ -7,6 +7,7 @@ import { lodTick } from './core/lod';
 import { uT } from './core/paint';
 import { cam, canvas, coarse, quality, ren } from './core/render';
 import { keepPace, pace, settle } from './core/pace';
+import { useSettings } from './settings';
 import { paintFrame } from './core/post';
 import { shadowsAnew } from './core/shadow';
 import { thinTick } from './core/thin';
@@ -43,6 +44,13 @@ export function act() {
   if (P.ride) callDonkey();
   target.act();
 }
+
+/** Курсор у края окна: камера поворачивается дальше сама. */
+const spin = (dt: number) => {
+  if (P.lock || !view.drift) return;
+  view.yaw -= view.drift * dt;
+  view.hold = 12;
+};
 
 let dist = 0;
 let dip = 0;
@@ -172,6 +180,7 @@ function stageFrame(dt: number) {
   poseHero(dt);
   stageTick(dt);
   light();
+  spin(dt);
   camera(dt);
   grassAt(P.x, P.z);
   effectsTick(dt);
@@ -192,6 +201,7 @@ function playFrame(dt: number) {
     robbery();
   }
   light();
+  spin(dt);
   camera(dt);
   grassAt(P.x, P.z);
   effectsTick(dt);
@@ -233,7 +243,7 @@ export function resize() {
   // без проходов после кадра чёткость меняет сам холст
   // на слабой видеокарте и сам холст не больше, чем Full HD
   const area = innerWidth * innerHeight;
-  const full = pace.lite ? Math.min(quality.ratio, Math.sqrt(2.1e6 / area)) : quality.ratio;
+  const full = pace.canvas < 1e9 ? Math.min(quality.ratio, Math.sqrt(2.1e6 / area)) : quality.ratio;
   const world = full * pace.scale;
   const sheet = quality.post ? Math.max(world, Math.min(full, Math.sqrt(pace.canvas / area))) : world;
   pace.zoom = world / sheet;
@@ -243,6 +253,9 @@ export function resize() {
   cam.fov = innerWidth < innerHeight ? 68 : 58;
   cam.updateProjectionMatrix();
 }
+
+// игрок поменял графику: размеры кадра тоже другие
+useSettings.subscribe((a, b) => (a.mode !== b.mode || a.look !== b.look) && resize());
 
 let ready = false;
 /** Вставить холст в страницу и запустить кадры. */
@@ -309,7 +322,9 @@ export function start(name: string) {
             toast(
               coarse
                 ? 'Левый круг: ходить. Проведи пальцем: осмотреться'
-                : 'WASD ходить, мышь с зажатой кнопкой: осмотреться, E: действие',
+                : useSettings.getState().free
+                  ? 'WASD ходить, мышь: осмотреться, E или щелчок: действие'
+                  : 'WASD ходить, мышь с зажатой кнопкой: осмотреться, E: действие',
             ),
         ],
       ],

@@ -5,6 +5,7 @@ import { useUi } from '../game/store';
 import { useLang } from '../i18n';
 import { Curtain } from './Curtain';
 import { Ending } from './Ending';
+import { Fps } from './Fps';
 import { Hud } from './Hud';
 import { MainMenu } from './MainMenu';
 import { PanelDialog } from './PanelDialog';
@@ -34,6 +35,7 @@ export default function Game() {
         <PanelDialog />
         <Curtain />
         {ending && <Ending kind={ending} />}
+        <Fps />
       </Fragment>
     </>
   );

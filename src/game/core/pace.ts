@@ -5,7 +5,7 @@
  */
 import { coarse, ren } from './render';
 
-interface Level {
+export interface Level {
   /** Доля полной чёткости. */
   scale: number;
   /** Сглаживание краёв, проб на точку. */
@@ -49,7 +49,7 @@ const row = (
   canvas,
   shadow,
 });
-const LEVELS: Level[] = [
+export const LEVELS: Level[] = [
   row(1, 4, 3, 1, 1, 1, 0),
   row(0.88, 4, 3, 1, 1, 1, 0),
   row(0.78, 4, 3, 0.86, 0.85, 1, 0),
@@ -102,6 +102,8 @@ export const pace = {
   lawn: 1,
   /** Средний кадр, мс. */
   ms: 16.7,
+  /** Кадров в секунду за последние полсекунды, для счётчика на экране. */
+  fps: 0,
 };
 
 let sum = 0;
@@ -117,13 +119,16 @@ let from: { step: number; ms: number } | null = null;
 /** Сколько ждать, если спуск не помог: предел задаёт не видеокарта, а, например, экономия заряда. */
 let hold = 60;
 let tried = false;
-function set(step: number, keep = true) {
-  pace.step = step;
-  Object.assign(pace, LEVELS[step]);
+function put(level: Level) {
+  Object.assign(pace, level);
   pace.reach = Math.min(pace.reach, pace.far);
   pace.lawn = Math.min(pace.lawn, pace.grass);
   uLite.value = pace.lite;
   uDots.value = coarse || pace.msaa ? 0 : 1;
+}
+function set(step: number, keep = true) {
+  pace.step = step;
+  put(LEVELS[step]);
   quiet = 0.35;
   slow = good = 0;
   if (!keep) return;
@@ -137,13 +142,23 @@ set(first(), false);
 pace.reach = pace.far;
 pace.lawn = pace.grass;
 quiet = 1.5;
-/** Только для проверок: держать один уровень. */
-let pinned = false;
-export const pin = (step: number) => {
-  pinned = true;
-  set(step, false);
+/** Графику выбрал игрок: сами ничего не меняем. */
+let fixed = false;
+/** Держать такую графику, а с null снова подбирать самим. */
+export function fix(level: Level | null) {
+  if (!level && !fixed) return;
+  fixed = !!level;
+  from = null;
+  tried = false;
+  if (level) put(level);
+  else set(first(), false);
   pace.reach = pace.far;
   pace.lawn = pace.grass;
+}
+/** Только для проверок: держать один уровень. */
+export const pin = (step: number) => {
+  pace.step = step;
+  fix(LEVELS[step]);
 };
 /** Сцена сменилась или вкладка вернулась: первые кадры не показательны. */
 export const settle = (sec = 1) => {
@@ -151,12 +166,20 @@ export const settle = (sec = 1) => {
   sum = 0;
   run = [];
 };
+let beats = 0;
+let span = 0;
 /** raw: сколько длился кадр. Вернёт true, если уровень изменился. */
 export function keepPace(raw: number) {
   const up = Math.min(raw, 50) / 1000;
   pace.reach = Math.min(pace.far, pace.reach + up * 0.12);
   pace.lawn = Math.min(pace.grass, pace.lawn + up * 0.2);
-  if (pinned) return false;
+  beats++;
+  span += raw;
+  if (span > 500) {
+    pace.fps = Math.round((beats * 1000) / span);
+    beats = span = 0;
+  }
+  if (fixed) return false;
   if (raw > 3000 || raw <= 0) {
     settle();
     return false;

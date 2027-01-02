@@ -37,6 +37,30 @@ For the departed
 Eternal rest grant unto them, O Lord,
 and let perpetual light shine upon them.
 Said at the cemetery and at home, remembering loved ones.
+The Apostles’ Creed
+I believe in God, the Father almighty, Creator of heaven and earth,
+and in Jesus Christ, his only Son, our Lord,
+who was conceived by the Holy Spirit, born of the Virgin Mary,
+suffered under Pontius Pilate, was crucified, died and was buried;
+he descended into hell; on the third day he rose again from the dead;
+he ascended into heaven, and is seated at the right hand of God the Father almighty;
+from there he will come to judge the living and the dead.
+I believe in the Holy Spirit, the holy catholic Church,
+the communion of saints, the forgiveness of sins,
+the resurrection of the body, and life everlasting.
+The Apostles’ Creed. The rosary begins with it, holding the crucifix in your hand.
+Hail, Holy Queen
+Hail, holy Queen, Mother of mercy,
+hail, our life, our sweetness and our hope!
+To thee do we cry, poor banished children of Eve;
+to thee do we send up our sighs, mourning and weeping in this valley of tears.
+Turn then, most gracious advocate, thine eyes of mercy toward us;
+and after this our exile,
+show unto us the blessed fruit of thy womb, Jesus.
+O clement, O loving, O sweet Virgin Mary!
+The ancient prayer Salve Regina. The rosary ends with it.
+In the name of the Father, and of the Son, and of the Holy Spirit. Amen.
+O my Jesus, forgive us our sins, save us from the fires of hell; lead all souls to heaven, especially those in most need of thy mercy. Amen.
 Joyful
 The Annunciation
 The angel asks, he does not command. Mary says “yes” of her own free will.
@@ -284,7 +308,9 @@ Morning in Lipovka
 {0}, your grandfather left you a house by the square, five coins and an empty sack.
 Stones drop into the sack by themselves when you do wrong. And when you do good, everything around grows brighter. Nobody will explain any more than that: the choice is yours.
 Go out to the square
-Left circle: walk. Drag your finger: look around
+Left circle: walk.
+Drag your finger: look around
+WASD to walk, mouse to look around, E or click to act
 WASD to walk, mouse with the button held to look around, E: action
 The donkey will wait outside the story
 The donkey is sold at the market
@@ -2509,8 +2535,10 @@ People remember how you treat them. Friends come to help. Those you’ve hurt cl
 Your answers to the evening questions will stay here. The silence before sleep asks them.
 Building the villages…
 walk
+mouse
 mouse with button held
 look around
+E or click
 action
 run
 space
@@ -2519,6 +2547,7 @@ donkey
 prayer
 journal
 map
+menu
 Language
 Vera
 Eight villages, a field, a forest and a church on the hill. Here you can help and you can deceive, and nobody will decide for you.
@@ -2529,6 +2558,7 @@ Continue
 Play
 Sound: off
 Sound: on
+Settings
 Sure? Everything will be erased
 Start over
 The browser is drawing without the graphics card, so the game runs slower.
@@ -2582,16 +2612,52 @@ A prayer from the heart
 It’s quieter now
 A prayer for the departed at the cemetery
 Back
-5 of 5
-{0} of 5
+We ask for faith.
+We ask for hope.
+We ask for love.
+The rosary begins
+Take the crucifix in your hand.
+Closing prayers
+Take the medal in your hand.
+{0} of 3
+{0} of 10
 Decade of the rosary: {0}
 Finish the decade you started first
+5 of 5
+{0} of 5
 The whole rosary
 Five decades prayed. It’s quiet and good.
-{0}, {1} of 10
 Start again
 Next bead
+Straight to the mysteries
 By custom, the {0} mysteries are prayed today. You can stop after any decade.
+Adjusts itself
+Lightest
+Low
+Medium
+High
+Graphics
+Picture quality
+Custom
+The game picks the picture itself so that it runs smoothly.
+The picture will not change by itself. If the game stutters, choose a lower quality.
+Sharpness
+Grass density
+Detail distance
+Shadows
+Simple
+Medium
+Detailed
+Detailed light and textures
+Edge smoothing
+Off
+Soft shadows in corners
+Sun rays
+Glow of bright light
+Show FPS
+Mouse
+Look around without clicking
+Mouse speed
 Enter again
 Enter the story
 You can step into these stories and live them yourself. Whatever you choose inside, no stones will be added to your sack.

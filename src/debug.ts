@@ -38,9 +38,11 @@ import * as post from './game/core/post';
 import * as nature from './game/world/nature';
 import * as thin from './game/core/thin';
 import * as pace from './game/core/pace';
+import * as settings from './game/settings';
 
 Object.assign(window, {
   game: {
+    ...settings,
     ...chapelModel,
     ...homestead,
     ...chapel,

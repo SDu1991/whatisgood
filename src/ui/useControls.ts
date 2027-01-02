@@ -1,9 +1,9 @@
 import { useEffect, type RefObject } from 'react';
+import { look } from './look';
 import { wakeAudio } from '../game/audio';
-import { clamp } from '../game/core/math';
 import { coarse } from '../game/core/render';
 import { act, pause } from '../game/engine';
-import { callDonkey, input, view } from '../game/hero';
+import { callDonkey, input } from '../game/hero';
 import { setUi, ui } from '../game/store';
 import { bigMap, choose, closePanel, journal, prayers } from '../game/talk';
 
@@ -32,7 +32,7 @@ const PRESS: Record<string, () => unknown> = {
 };
 const release = () => Object.assign(input, { up: false, down: false, left: false, right: false, run: false });
 
-/** Клавиатура, мышь и осмотр пальцем. */
+/** Клавиатура; мышь и палец в look.ts. */
 export function useControls(host: RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -72,36 +72,5 @@ export function useControls(host: RefObject<HTMLDivElement | null>) {
     };
   }, []);
 
-  useEffect(() => {
-    const el = host.current!;
-    let drag: { id: number; x: number; y: number } | null = null;
-    const start = (e: PointerEvent) => {
-      wakeAudio();
-      drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
-      el.setPointerCapture(e.pointerId);
-    };
-    const move = (e: PointerEvent) => {
-      if (drag?.id !== e.pointerId) return;
-      const k = e.pointerType === 'touch' ? 0.006 : 0.0045;
-      view.yaw -= (e.clientX - drag.x) * k;
-      view.pitch = clamp(view.pitch + (e.clientY - drag.y) * k * 0.7, 0.06, 1.2);
-      view.hold = 2.5;
-      drag.x = e.clientX;
-      drag.y = e.clientY;
-    };
-    const end = () => (drag = null);
-    const wheel = (e: WheelEvent) => (view.zoom = clamp(view.zoom + e.deltaY * 0.006, 3.5, 13));
-    el.addEventListener('pointerdown', start);
-    el.addEventListener('pointermove', move);
-    el.addEventListener('pointerup', end);
-    el.addEventListener('pointercancel', end);
-    el.addEventListener('wheel', wheel, { passive: true });
-    return () => {
-      el.removeEventListener('pointerdown', start);
-      el.removeEventListener('pointermove', move);
-      el.removeEventListener('pointerup', end);
-      el.removeEventListener('pointercancel', end);
-      el.removeEventListener('wheel', wheel);
-    };
-  }, [host]);
+  useEffect(() => look(host.current!), [host]);
 }

@@ -149,10 +149,38 @@ function StageMenu() {
         aria-label="Пауза"
       >
         <Pause />
+        <Key name="Esc" />
       </IconButton>
     </Stack>
   );
 }
+
+/** Клавиша на кнопке: пока курсор спрятан, нажимают её. */
+const Key = ({ name }: { name: string }) => {
+  const touch = useUi((s) => s.touch);
+  if (touch) return null;
+  return (
+    <Box
+      component="kbd"
+      aria-hidden
+      sx={{
+        position: 'absolute',
+        right: -3,
+        bottom: -3,
+        px: 0.7,
+        borderRadius: 1.5,
+        bgcolor: 'primary.light',
+        color: 'primary.contrastText',
+        font: 'inherit',
+        fontSize: 11,
+        fontWeight: 600,
+        lineHeight: 1.5,
+      }}
+    >
+      {name}
+    </Box>
+  );
+};
 
 function MiniMap() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -197,12 +225,15 @@ function MiniMap() {
       <Stack direction={touch ? 'column' : 'row'} sx={{ gap: 0.75 }}>
         <IconButton sx={button} onClick={() => prayers()} aria-label="Молитва">
           <Church />
+          <Key name="P" />
         </IconButton>
         <IconButton sx={button} onClick={() => journal()} aria-label="Журнал">
           <AutoStories />
+          <Key name="J" />
         </IconButton>
         <IconButton sx={button} onClick={pause} aria-label="Пауза">
           <Pause />
+          <Key name="Esc" />
         </IconButton>
       </Stack>
     </Stack>

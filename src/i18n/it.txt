@@ -37,6 +37,30 @@ Per i defunti
 L’eterno riposo dona loro, o Signore,
 e splenda ad essi la luce perpetua.
 Si recita al cimitero e a casa, ricordando i propri cari.
+Simbolo degli Apostoli
+Io credo in Dio, Padre onnipotente, creatore del cielo e della terra;
+e in Gesù Cristo, suo unico Figlio, nostro Signore,
+il quale fu concepito di Spirito Santo, nacque da Maria Vergine,
+patì sotto Ponzio Pilato, fu crocifisso, morì e fu sepolto;
+discese agli inferi; il terzo giorno risuscitò da morte;
+salì al cielo, siede alla destra di Dio Padre onnipotente;
+di là verrà a giudicare i vivi e i morti.
+Credo nello Spirito Santo, la santa Chiesa cattolica,
+la comunione dei santi, la remissione dei peccati,
+la risurrezione della carne, la vita eterna.
+Il Simbolo degli Apostoli. Il rosario comincia così, con la croce in mano.
+Salve, Regina
+Salve, Regina, Madre di misericordia,
+vita, dolcezza e speranza nostra, salve.
+A te ricorriamo, esuli figli di Eva;
+a te sospiriamo, gementi e piangenti in questa valle di lacrime.
+Orsù dunque, avvocata nostra, rivolgi a noi gli occhi tuoi misericordiosi.
+E mostraci, dopo questo esilio,
+Gesù, il frutto benedetto del tuo seno.
+O clemente, o pia, o dolce Vergine Maria!
+L’antica preghiera Salve Regina. Con essa termina il rosario.
+Nel nome del Padre e del Figlio e dello Spirito Santo. Amen.
+Gesù mio, perdona le nostre colpe, preservaci dal fuoco dell’inferno, porta in cielo tutte le anime, specialmente le più bisognose della tua misericordia. Amen.
 Gaudiosi
 L’annunciazione
 L’angelo chiede, non comanda. Maria risponde «sì» di sua volontà.
@@ -284,7 +308,9 @@ Mattina a Lipovka
 {0}, dal nonno hai ereditato una casa sulla piazza, cinque monete e un sacco vuoto.
 Nel sacco cadono da sole delle pietre quando agisci male. E quando agisci bene, intorno si fa più luce. Nessuno ti spiegherà altro: la scelta è tua.
 Uscire in piazza
-Cerchio sinistro: cammina. Trascina il dito: guardati intorno
+Cerchio sinistro: camminare.
+Fai scorrere il dito: guardarsi intorno
+WASD per camminare, mouse per guardare, E o clic per agire
 WASD per camminare, mouse con il tasto premuto per guardarti intorno, E: azione
 L’asinello aspetterà fuori dalla storia
 L’asinello si compra al mercato
@@ -2509,8 +2535,10 @@ Gli abitanti ricordano come li tratti. Gli amici vengono ad aiutare. Chi è offe
 Qui resteranno le risposte alle domande della sera. Le fa il silenzio prima del sonno.
 Costruiamo i villaggi…
 camminare
+mouse
 mouse con il tasto premuto
 guardarsi intorno
+E o clic
 azione
 corsa
 spazio
@@ -2519,6 +2547,7 @@ asinello
 preghiera
 diario
 mappa
+menu
 Lingua
 Vera
 Otto villaggi, un campo, un bosco e una chiesa sulla collina. Qui si può aiutare e si può ingannare, e nessuno deciderà al posto tuo.
@@ -2529,6 +2558,7 @@ Continua
 Gioca
 Audio: no
 Audio: sì
+Impostazioni
 Sicuro? Si cancella tutto
 Ricomincia
 Il browser disegna senza la scheda grafica, perciò il gioco va più lento.
@@ -2582,16 +2612,52 @@ Preghiera dal cuore
 C’è più silenzio
 Preghiera per i defunti al cimitero
 Indietro
-5 su 5
-{0} su 5
+Chiediamo la fede.
+Chiediamo la speranza.
+Chiediamo la carità.
+Inizio del rosario
+Prendi in mano la croce.
+Conclusione
+Prendi in mano la medaglia.
+{0} su 3
+{0} su 10
 Decina del rosario: {0}
 Prima finisci la decina iniziata
+5 su 5
+{0} su 5
 Tutto il rosario
 Cinque decine recitate. C’è silenzio, e si sta bene.
-{0}, {1} su 10
 Ricomincia
 Grano successivo
+Subito ai misteri
 Oggi per tradizione si recitano i misteri {0}. Ci si può fermare dopo ogni decina.
+Si adatta da sola
+La più leggera
+Bassa
+Media
+Alta
+Grafica
+Qualità dell’immagine
+Personalizzata
+Il gioco sceglie da solo l’immagine per restare fluido.
+L’immagine non cambia da sola. Se il gioco va a scatti, scegli una qualità più bassa.
+Nitidezza
+Densità dell’erba
+Distanza dei dettagli
+Ombre
+Semplici
+Medie
+Dettagliate
+Luce e superfici dettagliate
+Bordi levigati
+Disattivato
+Ombre morbide negli angoli
+Raggi di sole
+Bagliore della luce forte
+Mostra FPS
+Mouse
+Guardarsi intorno senza premere
+Velocità del mouse
 Entra di nuovo
 Entra nella storia
 In queste storie si può entrare e viverle di persona. Qualunque cosa tu scelga dentro, le pietre nel sacco non aumenteranno.
